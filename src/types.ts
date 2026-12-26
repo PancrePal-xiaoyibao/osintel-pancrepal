@@ -21,6 +21,7 @@ export interface OSINTItem {
   url: string;
   source: string;
   publishedAt: string;
+  translationZh?: string;
   country: string;
   category: OSINTCategory;
   entities: string[]; // e.g., ["KRAS WT", "ATR inhibitor", "ATM mutation"]

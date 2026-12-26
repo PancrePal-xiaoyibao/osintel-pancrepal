@@ -74,3 +74,6 @@ Plan 007 P1-05/06 部分实现。旧页面仍需逐步迁移。未启用 CloudBa
 
 ## 2026-12-27
 服务密钥只保留在 Actions Secrets。核验写库以 sync_runs 和来源游标为准，部分成功须分渠道检查。
+
+## 2026-12-27 · 翻译边界
+上海体验版点击 hy-mt2-lite 显示升级套餐，已取消。体验对话禁用，无真实模型输出。保持 VITE_CLOUDBASE_TRANSLATION 为空。本机 Translator 返回 downloadable，需用户单独确认下载。演示数据来自 2026-12-26 搜索缓存，非自动更新，过期后可查看历史。

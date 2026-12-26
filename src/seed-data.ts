@@ -1,134 +1,126 @@
 import { OSINTItem, ResourceCenter, SystemReport15Day } from './types';
 
+// Selected from the public pancreatic cancer search cache. Dates are from the search provider.
+export const demoNewsSnapshotAt = "2026-12-26T13:18:35.800Z";
 export const INITIAL_OSINT_FEED: OSINTItem[] = [
   {
-    id: "osint-1",
-    title: "FDA Grants Breakthrough Therapy Designation for MRTX1133 in KRAS G12D-Mutant Advanced Pancreatic Ductal Adenocarcinoma (PDAC)",
-    url: "https://www.fda.gov/news-events/press-announcements",
-    source: "FDA Newsroom",
-    publishedAt: "2026-06-21T08:30:00Z",
-    country: "USA",
-    category: "drug",
-    entities: ["MRTX1133", "KRAS G12D", "PDAC", "Breakthrough Therapy"],
-    importanceScore: 9.8,
-    summary: "美国FDA授予强效非共价KRAS G12D抑制剂MRTX1133突破性疗法认定。临床I期早期数据显示，在经治的KRAS G12D突变晚期胰腺癌患者中客观缓解率（ORR）达到31%，且安全性良好。这标志着直接针对胰腺癌最常见突变（KRAS G12D占比约40%）的靶向治疗取得重大突破。",
-    evidenceLevel: "B",
-    clickable: true
+    "id": "sample-www.france24.com",
+    "title": "France to get accelerated access to pancreatic cancer treatment Rasonque - France 24",
+    "url": "https://www.france24.com/en/health/20261224-france-accelerated-access-to-pancreatic-cancer-treatment-rasonque",
+    "source": "France 24",
+    "publishedAt": "2026-12-25T07:27:54",
+    "country": "Global",
+    "category": "policy",
+    "entities": [
+      "PDAC"
+    ],
+    "importanceScore": 0,
+    "summary": "Coverage of access to Rasonque in France.",
+    "evidenceLevel": "C",
+    "clickable": true,
+    "translationZh": "法国将加快胰腺癌治疗药物 Rasonque 的准入\n\n报道法国有关 Rasonque 的药物准入安排。"
   },
   {
-    id: "osint-2",
-    title: "Phase III NAPOLI-3 Trial Confirms NALIRIFOX (Liposomal Irinotecan + 5-FU/LV + Oxaliplatin) Over Gem+Nab-Paclitaxel as First-Line Treatment for Metastatic PDAC",
-    url: "https://www.thelancet.com/journals/lanonc",
-    source: "The Lancet Oncology",
-    publishedAt: "2026-06-20T14:15:00Z",
-    country: "Global",
-    category: "trial",
-    entities: ["NALIRIFOX", "Metastatic PDAC", "ASCO GI", "First-Line Chemotherapy"],
-    importanceScore: 9.2,
-    summary: "发表于《柳叶刀·肿瘤学》的NAPOLI-3随机III期临床试验结果确认：相比于传统的吉西他滨联合白蛋白Paclitaxel（Gem+Nab-P），采用NALIRIFOX方案作为转移性胰腺导管腺癌的一线治疗可显著改善中位总生存期（mOS: 11.1个月 vs 9.2个月，HR=0.75，p=0.04）。该研究确定了NALIRIFOX在适合高强度化疗的转移性胰腺癌患者中的一线标准地位。",
-    evidenceLevel: "A",
-    clinicalTrialId: "NCT04083235",
-    clickable: true
+    "id": "sample-www.sciencenews.org",
+    "title": "Pancreatic cancer research leapt forward in 2026",
+    "url": "https://www.sciencenews.org/article/pancreatic-cancer-research-vaccine-daraxonrasib",
+    "source": "Science News",
+    "publishedAt": "2026-12-24T16:00:00",
+    "country": "Global",
+    "category": "oncology",
+    "entities": [
+      "PDAC"
+    ],
+    "importanceScore": 0,
+    "summary": "A year in review covering vaccine research and daraxonrasib.",
+    "evidenceLevel": "C",
+    "clickable": true,
+    "translationZh": "2026 年胰腺癌研究取得进展\n\n回顾过去一年的疫苗和 daraxonrasib 研究。"
   },
   {
-    id: "osint-3",
-    title: "Targeting ATM/ATR DNA Hazard Repair Pathway in Pancreatic Cancer: Phase II Trial Involving M6620 (Berzosertib) Initiated",
-    url: "https://clinicaltrials.gov/study/NCT04895641",
-    source: "ClinicalTrials.gov",
-    publishedAt: "2026-06-22T02:00:00Z",
-    country: "USA / Europe",
-    category: "trial",
-    entities: ["M6620", "Berzosertib", "ATR inhibitor", "ATM deficiency"],
-    importanceScore: 8.5,
-    summary: "一项最新的II期临床招募宣告启动，重点研究ATR选择性抑制剂Berzosertib（M6620）联合奥沙利铂在携带ATM缺陷（ATM loss/mutation，约占胰腺癌的10%）的晚期胰腺癌患者中的疗效。ATM/ATR通路是合成致死策略中的明星靶点，该研究旨在探索无化疗或低毒敏感联合靶向方案。",
-    evidenceLevel: "B",
-    clinicalTrialId: "NCT04895641",
-    clickable: true
+    "id": "sample-www.scientificamerican.com",
+    "title": "A pancreatic cancer drug is one of the biggest breakthroughs of 2026 | Scientific American",
+    "url": "https://www.scientificamerican.com/article/a-pancreatic-cancer-drug-is-one-of-the-biggest-breakthroughs-of-2026/",
+    "source": "Scientific American",
+    "publishedAt": "2026-12-24T15:05:49",
+    "country": "Global",
+    "category": "drug",
+    "entities": [
+      "PDAC"
+    ],
+    "importanceScore": 0,
+    "summary": "A science magazine looks back at drug development in 2026.",
+    "evidenceLevel": "C",
+    "clickable": true,
+    "translationZh": "一种胰腺癌药物入选 2026 年重大突破\n\n科学杂志回顾 2026 年的药物研发进展。"
   },
   {
-    id: "osint-4",
-    title: "Heidelberg University Hospital Updates Surgical Resection Protocol for Borderline Resectable Pancreas Tumors: Focus on MDT & Neoadjuvant Therapy Timing",
-    url: "https://www.heidelberg-university-hospital.com/surgical-guidelines",
-    source: "Heidelberg Pancreas Center",
-    publishedAt: "2026-06-18T11:00:00Z",
-    country: "Germany",
-    category: "surgery",
-    entities: ["Borderline Resectable", "Neoadjuvant Therapy", "R0 Resection", "MDT Decision"],
-    importanceScore: 8.0,
-    summary: "海德堡大学胰腺外科中心修订了交界可切除胰腺癌（Borderline Resectable PDAC）的临床路径。新指南强调必须先由多学科门诊（MDT）评估，实施至少4-6周的改良FOLFIRINOX新辅助化疗加放疗提高R0切除率，并建议应用三维虚拟成像技术进行精细胰十二指肠切除术（Whipple术）规划，从而减少术后胰漏率至10%以下。",
-    evidenceLevel: "B",
-    clickable: true
+    "id": "sample-www.news-medical.net",
+    "title": "New guidelines standardize pathological assessment of pancreatic cancer",
+    "url": "https://www.news-medical.net/news/20261222/New-guidelines-standardize-pathological-assessment-of-pancreatic-cancer.aspx",
+    "source": "News Medical",
+    "publishedAt": "Wed, 23 Dec 2026 02:47:00 GMT",
+    "country": "Global",
+    "category": "oncology",
+    "entities": [
+      "PDAC"
+    ],
+    "importanceScore": 0,
+    "summary": "A report on standardizing pancreatic cancer pathology assessments.",
+    "evidenceLevel": "C",
+    "clickable": true,
+    "translationZh": "新指南规范胰腺癌病理评估\n\n介绍胰腺癌病理评估的标准化工作。"
   },
   {
-    id: "osint-5",
-    title: "Comprehensive Nutritional Assessment & Pancreatic Enzyme Replacement Therapy (PERT) Optimization Protocol Released",
-    url: "https://www.esmo.org/guidelines/supportive-care",
-    source: "ESMO Open / Supportive Care",
-    publishedAt: "2026-06-17T09:45:00Z",
-    country: "EU",
-    category: "nutrition",
-    entities: ["PERT", "EPI", "Supportive Care", "Cachexia"],
-    importanceScore: 7.8,
-    summary: "欧洲肿瘤内科学会（ESMO）在最新指南中重申了外源性胰腺功能不全（EPI）对胰腺癌患者生存期的潜在负面危害。由于胰头肿瘤压迫或胰腺切除，约80%晚期患者存在严重吸收不良导致贫血和恶病质。指南给出量化指标：每餐推荐立即随餐服用5-7.5万单位活性胰酶（PERT），可使患者体重流失速度降低50%，总生存期间接延长约3.2个月。",
-    evidenceLevel: "A",
-    clickable: true
+    "id": "sample-news.ki.se",
+    "title": "New mechanism of pancreatic cancer discovered | Karolinska Institutet",
+    "url": "https://news.ki.se/new-mechanism-of-pancreatic-cancer-discovered",
+    "source": "Karolinska Institutet",
+    "publishedAt": "Tue, 22 Dec 2026 05:00:16 GMT",
+    "country": "Global",
+    "category": "oncology",
+    "entities": [
+      "PDAC"
+    ],
+    "importanceScore": 0,
+    "summary": "An institutional research update on disease mechanisms.",
+    "evidenceLevel": "C",
+    "clickable": true,
+    "translationZh": "研究发现胰腺癌的新机制\n\n研究机构发布的疾病机制研究动态。"
   },
   {
-    id: "osint-6",
-    title: "Kyoto University Hospital Reports Robotic-Assisted Distal Pancreatectomy Shortened Hospitalization with Minimal Bleeding in RCT Study",
-    url: "https://jrct.niph.go.jp/search",
-    source: "jRCT (Japan)",
-    publishedAt: "2026-06-15T06:20:00Z",
-    country: "Japan",
-    category: "surgery",
-    entities: ["Robotic Pancreatectomy", "Distal Pancreatectomy", "Aesthetic Resection"],
-    importanceScore: 8.2,
-    summary: "日本京都大学附院在jRCT日本临床试验数据库发布了一项前瞻性随机对照临床研究结果。在胰体尾部占位切除术中，达芬奇机器人辅助的微创切除相比传统开腹手术，术中出血量减少68%，出院周程平均缩短4天，术后半年患者生存质量（SF-36评分）在疼痛程度和精神健康维度表现优势显著。",
-    evidenceLevel: "B",
-    clinicalTrialId: "jRCTs031250123",
-    clickable: true
+    "id": "sample-www.ssmhealth.com",
+    "title": "What new therapies offer hope for pancreatic cancer? | SSM Health",
+    "url": "https://www.ssmhealth.com/newsroom/blogs/ssm-health-matters/december-2026/new-therapies-hope-for-pancreatic-cancer",
+    "source": "SSM Health",
+    "publishedAt": "Mon, 21 Dec 2026 00:00:00 GMT",
+    "country": "Global",
+    "category": "patient_resource",
+    "entities": [
+      "PDAC"
+    ],
+    "importanceScore": 0,
+    "summary": "A patient-facing overview of emerging treatments.",
+    "evidenceLevel": "C",
+    "clickable": true,
+    "translationZh": "哪些新疗法给胰腺癌带来希望？\n\n面向患者介绍正在研究的新疗法。"
   },
   {
-    id: "osint-7",
-    title: "National Comprehensive Cancer Network (NCCN) Integrates Systematic Psychological Support Schemes into Pancreatic Patient Guidance Standard",
-    url: "https://www.nccn.org/guidelines",
-    source: "NCCN Clinical Practice Guidelines",
-    publishedAt: "2026-06-12T10:00:00Z",
-    country: "USA",
-    category: "psychology",
-    entities: ["NCCN", "Distress Distress Screen", "Psychology Support"],
-    importanceScore: 7.2,
-    summary: "NCCN发布了针对高恶性肿瘤（如胰腺癌）患者的多维度心理筛查标准。鉴于“癌王”给患者带来的剧烈心理恐慌和抑郁（发病率高过60%），指南强烈建议在确诊后3天内、化疗每周期开展 Distress Thermometer（心理痛苦温度计）测评。并要求设立绿色通道，引入基于正念减压（MBSR）的专业心理辅导和轻度精神调节药物，能有效缓解患者的顽固性胃肠神经反应。",
-    evidenceLevel: "B",
-    clickable: true
-  },
-  {
-    id: "osint-8",
-    title: "Cancer Care Quality Assessment: Global Disparity in Survival Rates Highlights Urgency of MDT Standard Dissemination",
-    url: "https://www.who.int/cancer/publications",
-    source: "WHO Oncology Reports",
-    publishedAt: "2026-06-10T15:30:00Z",
-    country: "Global",
-    category: "policy",
-    entities: ["Survival Rate Disparity", "MDT Dissemination", "UHC", "Global Cancer Policy"],
-    importanceScore: 6.8,
-    summary: "世界卫生组织（WHO）发布的全球胰腺癌治疗指南指出，发达地区与欠发达地区在胰腺癌5年生存率方面仍然存在显著隔阂（13% vs 3%）。由于本病诊断延迟且缺乏标准的区域协作（MDT），早期手术筛查率极低。报告呼吁将多学科联合诊疗（MDT）方案和腹腔灌注化疗等标准技术列入基本卫生保障和医保报销范畴。",
-    evidenceLevel: "C",
-    clickable: true
-  },
-  {
-    id: "osint-9",
-    title: "Exocrine Pancreatic Cancer Supportive Guidebook Released by PanCan Patient Foundation",
-    url: "https://www.pancan.org/patient-resources",
-    source: "Pancreatic Cancer Action Network",
-    publishedAt: "2026-06-08T13:00:00Z",
-    country: "USA",
-    category: "patient_resource",
-    entities: ["PanCan Guide", "Survivor Strategy", "Caregiver Toolkit"],
-    importanceScore: 7.5,
-    summary: "著名患者援助基金会PanCan发布了2026最新生存者攻略礼包。包含三大高价值板块：免费的专业营养师定制菜谱（解决化疗期间的丧失胃口问题）、一键式临床招募筛查助理（PanCan Clinical Trial Finder）、以及全国患者互助小组（Peer-to-Peer Support）联系通道。已验证该礼包对新确诊患者的心理舒缓与自救效能提升十分关键。",
-    evidenceLevel: "D",
-    clickable: true
+    "id": "sample-www.cancerresearchuk.org",
+    "title": "Symptoms of pancreatic cancer | Cancer Research UK",
+    "url": "https://www.cancerresearchuk.org/about-cancer/pancreatic-cancer/symptoms",
+    "source": "Cancer Research UK",
+    "publishedAt": "Mon, 21 Dec 2026 00:00:00 GMT",
+    "country": "Global",
+    "category": "patient_resource",
+    "entities": [
+      "PDAC"
+    ],
+    "importanceScore": 0,
+    "summary": "Patient information from Cancer Research UK.",
+    "evidenceLevel": "C",
+    "clickable": true,
+    "translationZh": "胰腺癌的症状\n\n英国癌症研究中心提供的患者科普资料。"
   }
 ];
 

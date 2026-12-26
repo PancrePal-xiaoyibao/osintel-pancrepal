@@ -63,3 +63,5 @@
 整理提交并推送近期全部已完成工作（交互配色统一、首页地球恢复、i18next 与本机翻译、20 项胰腺癌药物证据及 9,918 条临床试验联动、中心数据库设计文档与 `v1_public_trials` 视图迁移、内化 4 渠道适配器与 CloudBase 直写、GitHub Actions 每 12 小时增量同步、PDAC 新闻时效与质量排序）。
 
 - 2026-12-27 Harden scheduled trial writes and preserve domestic cursors，校验前置并限制调度参数。
+
+- 2026-12-27 近 30 天演示搜索快照，新闻日期滑条与双语显示，增加日期和本机翻译权限测试。

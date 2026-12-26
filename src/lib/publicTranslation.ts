@@ -10,6 +10,11 @@ export function publicNews(item: { id: string; reviewStatus?: string; url: strin
     (!item.reviewStatus || item.reviewStatus === 'approved') && /^https?:\/\//i.test(item.url);
 }
 
+// Unreviewed provider results are eligible for on-device translation only.
+export function localNewsOnly(item: { id: string; reviewStatus?: string; url: string }) {
+  return item.reviewStatus === 'pending' && !!item.id && !item.id.startsWith('manual-') && /^https?:\/\//i.test(item.url);
+}
+
 export function translatePublic(item: PublicText, target: Target, generate: Provider, engine: string = translationModel) {
   const text = [item.title, item.summary].filter(Boolean).join('\n\n').trim();
   if (!text || !item.id || item.id.startsWith('manual-')) throw Error('invalid');

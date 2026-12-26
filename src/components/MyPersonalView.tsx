@@ -1,5 +1,5 @@
 import PublicTranslation from './PublicTranslation';
-import { publicNews } from '../lib/publicTranslation';
+import { localNewsOnly, publicNews } from '../lib/publicTranslation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   HeartPulse,
@@ -535,7 +535,7 @@ const NewsCard: React.FC<{ item: OSINTItem }> = ({ item }) => {
           )}
         </div>
       </a>
-      {publicNews(item) && <PublicTranslation id={item.id} title={item.title} summary={item.summary} />}
+      {(publicNews(item) || localNewsOnly(item)) && <PublicTranslation localOnly={localNewsOnly(item)} translationZh={item.translationZh} id={item.id} title={item.title} summary={item.summary} />}
     </div>
   );
 }
@@ -714,7 +714,7 @@ function TrialsSection({
                     <p className="text-[10px] text-zinc-500 mt-1.5 line-clamp-1">{t.locations[0]}</p>
                   )}
                 </a>
-                <PublicTranslation id={t.nct} title={t.title} />
+                <PublicTranslation trial id={t.nct} title={t.title} />
               </div>
             );
           })}

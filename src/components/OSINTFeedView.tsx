@@ -1,5 +1,6 @@
+import { newsByDate } from '../lib/news/dateWindow';
 import PublicTranslation from './PublicTranslation';
-import { publicNews } from '../lib/publicTranslation';
+import { localNewsOnly, publicNews } from '../lib/publicTranslation';
 import React, { useState, useRef, useEffect } from 'react';
 import { OSINTItem, OSINTCategory, EvidenceLevel, PatientProfile } from '../types';
 import { filterAndRankFeedItems } from '../lib/news/qualityRanking';
@@ -780,6 +781,7 @@ export default function OSINTFeedView({
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedEvidence, setSelectedEvidence] = useState<string>('all');
   const [minImportance, setMinImportance] = useState<number>(0);
+  const [days, setDays] = useState(30);
   const [includeArchive, setIncludeArchive] = useState<boolean>(false);
   const [selectedItem, setSelectedItem] = useState<OSINTItem | null>(null);
   const [summaryOutput, setSummaryOutput] = useState<string>('');
@@ -869,7 +871,7 @@ export default function OSINTFeedView({
   );
 
   // Filter Items
-  const filteredItems = qualityResult.items.filter(item => {
+  const filteredItems = newsByDate(qualityResult.items, includeArchive ? null : days).filter(item => {
     const matchesSearch = 
       item.title.toLowerCase().includes(activeSearch.toLowerCase()) ||
       item.summary.toLowerCase().includes(activeSearch.toLowerCase()) ||
@@ -882,40 +884,11 @@ export default function OSINTFeedView({
     return matchesSearch && matchesCategory && matchesEvidence && matchesImportance;
   });
 
-  // Dynamic sorting based on patient profile matchmaking when personalized vision is selected
-  const sortedItems = React.useMemo(() => {
-    if (perspective !== 'personalized' || !patientProfile) {
-      return filteredItems;
-    }
-    return [...filteredItems].sort((a, b) => {
-      const reasonsA = getItemMatchReason(a);
-      const reasonsB = getItemMatchReason(b);
-      const scoreA = reasonsA ? reasonsA.length : 0;
-      const scoreB = reasonsB ? reasonsB.length : 0;
-      if (scoreB !== scoreA) {
-        return scoreB - scoreA;
-      }
-      if (b.importanceScore !== a.importanceScore) {
-        return b.importanceScore - a.importanceScore;
-      }
-      return (Date.parse(b.publishedAt || '') || 0) - (Date.parse(a.publishedAt || '') || 0);
-    });
-  }, [filteredItems, patientProfile, perspective]);
-
   const handleFetch = async () => {
     setIngestSuccessText(null);
     await onFetchNew();
     setIngestSuccessText('采集请求已结束，请查看数据刷新时间和来源状态。');
     setTimeout(() => setIngestSuccessText(null), 5000);
-  };
-
-  const formatFreshness = (minutes?: number) => {
-    if (typeof minutes !== 'number' || Number.isNaN(minutes)) return '—';
-    if (minutes < 60) return `${minutes}m`;
-    if (minutes < 24 * 60) return `${Math.round(minutes / 60)}h`;
-    const days = Math.floor(minutes / 1440);
-    if (days >= 365) return language === 'EN' ? Math.floor(days / 365) + 'y ago' : Math.floor(days / 365) + ' 年前';
-    return language === 'EN' ? days + 'd ago' : days + ' 天前';
   };
 
   const handleGenerateSummary = async () => {
@@ -940,16 +913,27 @@ export default function OSINTFeedView({
           <div className="rounded-xl border border-white/10 bg-black/40 p-3 space-y-2">
             <div role="status" className="text-sm text-zinc-200 tabular-nums">
               {language === 'EN' ? 'Last updated' : '数据刷新时间'}
-              {refreshedAt && Number.isFinite(Date.parse(refreshedAt)) && (newsRefreshMode === 'real' || newsRefreshMode === 'graceful_fallback')
+              {refreshedAt && Number.isFinite(Date.parse(refreshedAt))
                 ? <time className="block font-semibold" dateTime={refreshedAt}>{new Date(refreshedAt).toLocaleString(language === 'EN' ? 'en-GB' : 'zh-CN', {hour12: false, timeZoneName: 'short'})}</time>
                 : <span className="ml-2">{language === 'EN' ? 'Unavailable' : '暂无记录'}</span>}
             </div>
-            <div className="flex items-center justify-between text-xs text-zinc-400">
-              <span>{language === 'EN' ? 'Refresh window' : '情报时间范围'}</span>
-              <span>{newsWindowLabel || '30d'}</span>
+            <label className="block space-y-2 text-xs text-zinc-300">
+              <span className="flex justify-between">
+                {language === 'EN' ? 'Newest first' : '最新发布优先'}
+                <strong>{includeArchive ? (language === 'EN' ? 'All dates' : '全部日期') : language === 'EN' ? `Past ${days} days` : `近 ${days} 天`}</strong>
+              </span>
+              <input type="range" min="1" max="30" value={days}
+                aria-label={language === 'EN' ? 'Publication window in days' : '发布日期范围（天）'}
+                onChange={e => { setDays(Number(e.target.value)); setIncludeArchive(false); }}
+                className="w-full accent-(--action) cursor-pointer" />
+            </label>
+            <div className="flex gap-1">
+              {[1, 7, 14, 30].map(n => <button key={n} type="button" aria-pressed={!includeArchive && days === n}
+                className="flex-1 rounded py-1 text-xs aria-pressed:bg-indigo-600 aria-pressed:text-white hover:bg-indigo-500/20"
+                onClick={() => { setDays(n); setIncludeArchive(false); }}>{n}{language === 'EN' ? 'd' : '天'}</button>)}
             </div>
             <div className="flex items-center justify-between text-xs text-zinc-300">
-              <span className="font-medium">Source mode</span>
+              <span className="font-medium">{language === 'EN' ? 'Source mode' : '数据来源'}</span>
               <span className={newsRefreshMode === 'real' ? 'text-emerald-400' : newsRefreshMode === 'graceful_fallback' ? 'text-amber-400' : 'text-rose-300'}>
                 {newsRefreshMode === 'real'
                   ? 'Source-backed'
@@ -963,7 +947,7 @@ export default function OSINTFeedView({
             {(newsRefreshMode === 'demo_only' || newsRefreshMode === 'unavailable') && (
               <p role="status" className="text-[10px] leading-relaxed text-amber-300/80">
                 {newsRefreshMode === 'demo_only'
-                  ? 'Bundled sample records are for demonstration and may be outdated.'
+                  ? (language === 'EN' ? 'Selected search snapshot · Dates from search providers' : '演示精选快照 · 日期来自搜索结果，原文为准')
                   : 'No source-backed feed is currently available.'}
               </p>
             )}
@@ -1192,7 +1176,7 @@ export default function OSINTFeedView({
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4">
-            {sortedItems.map((item) => {
+            {filteredItems.map((item) => {
               const cat = CATEGORY_MAP[item.category] || { label: item.category, color: 'text-zinc-400', border: 'border-white/10', bg: 'bg-zinc-900' };
               const ev = EVIDENCE_MAP[item.evidenceLevel] || { label: item.evidenceLevel, desc: '暂无等级详细解读说明', color: 'text-zinc-400', bg: 'bg-zinc-900' };
               const matchReasons = getItemMatchReason(item);
@@ -1259,7 +1243,7 @@ export default function OSINTFeedView({
                     )}
                     <span className="text-[10px] text-zinc-500 ml-auto flex items-center gap-1 font-mono">
                       <Calendar className="h-3 w-3" />
-                      {formatFreshness(item.freshnessMinutes)}
+                      {Number.isFinite(Date.parse(item.publishedAt)) ? <time dateTime={item.publishedAt}>{new Date(item.publishedAt).toLocaleDateString(language === 'EN' ? 'en-GB' : 'zh-CN')}</time> : '—'}
                     </span>
                   </div>
 
@@ -1273,7 +1257,7 @@ export default function OSINTFeedView({
                     {item.summary || (language === 'EN' ? 'No abstract available' : '暂无摘要')}
                   </p>
 
-                  {publicNews(item) && <PublicTranslation id={item.id} title={item.title} summary={item.summary} />}
+                  {language !== 'EN' && (publicNews(item) || localNewsOnly(item)) && <PublicTranslation localOnly={localNewsOnly(item)} translationZh={item.translationZh} id={item.id} title={item.title} summary={item.summary} />}
 
                   {/* Entities tags & Importance */}
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
@@ -1392,7 +1376,7 @@ export default function OSINTFeedView({
               <div className="p-3.5 bg-black border border-white/5 rounded-xl space-y-1.5">
                 <div className="flex justify-between text-xs text-zinc-400">
                   <span>情报捕获来源：<strong className="text-white">{selectedItem.source}</strong></span>
-                  <span>收集时间: {new Date(selectedItem.publishedAt).toLocaleDateString('zh-CN')}</span>
+                  <span>{language === 'EN' ? 'Published' : '发布日期'} · {selectedItem.publishedAt ? new Date(selectedItem.publishedAt).toLocaleDateString(language === 'EN' ? 'en-GB' : 'zh-CN') : '—'}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <a 

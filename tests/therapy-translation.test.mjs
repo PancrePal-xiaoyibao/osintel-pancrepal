@@ -67,3 +67,12 @@ test('local model requires explicit download consent and releases the translator
   assert.match(translationPrompt('试验', 'en'), /翻译成英文/);
   assert.match(translationPrompt('trial', 'zh-CN'), /翻译成简体中文/);
 });
+
+test('pending public results stay local and private submissions are excluded', async () => {
+  const {localNewsOnly} = await import('../src/lib/publicTranslation.ts');
+  const news = { id: 'cached-1', reviewStatus: 'pending', url: 'https://example.org/article' };
+  assert.equal(localNewsOnly(news), true);
+  assert.equal(publicNews(news), false);
+  assert.equal(localNewsOnly({...news, id: 'manual-2'}), false);
+  assert.equal(localNewsOnly({...news, reviewStatus: 'rejected'}), false);
+});

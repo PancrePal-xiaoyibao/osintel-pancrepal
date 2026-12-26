@@ -229,7 +229,7 @@ export default function ClinicalTrialsView({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <h2 className="text-base font-semibold leading-6 text-zinc-100">{row.title || text(p.title) || label('未提供标题', 'Title unavailable')}</h2>
-                <PublicTranslation id={row.record_key} title={row.title || text(p.title)} />
+                <PublicTranslation trial id={row.record_key} title={row.title || text(p.title)} />
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
                   <span className="rounded-md bg-white/5 px-2 py-1">{DISEASES.find(d => d.id === row.disease_code)?.[english ? 'en' : 'zh']} · {row.source_id} · {row.registry_id}</span>
                   {row.phase && <span>{row.phase}</span>}

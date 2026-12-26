@@ -5,7 +5,7 @@ import OSINTFeedView from './components/OSINTFeedView';
 import UserAuth from './components/UserAuth';
 import { domestic, cloudReady, cloudPublicDatabase, cloudUser, firebaseReady } from './lib/accountRegion';
 import { getLlmProvider, LLM_PROVIDER_IDS } from './lib/llm-providers';
-import { MOCK_15DAY_REPORT, INITIAL_OSINT_FEED, INITIAL_RESOURCE_CENTERS } from './seed-data';
+import { MOCK_15DAY_REPORT, demoNewsSnapshotAt, INITIAL_OSINT_FEED, INITIAL_RESOURCE_CENTERS } from './seed-data';
 import { 
   Sun, Moon, Monitor,
   Activity, 
@@ -201,6 +201,7 @@ export default function App() {
     return () => { active = false; unsubscribe?.(); };
   }, []);
 
+  const showDemoNews = isDemoUser && newsRefreshMode !== 'real' && !items.some(item => item.id.startsWith('manual-'));
   const preferenceUid = domestic || isDemoUser ? undefined : currentUser?.uid;
   useEffect(() => {
     if (!preferenceUid) return;
@@ -492,11 +493,17 @@ export default function App() {
         const healthObj = await healthRes.json();
 
         const feedItems = Array.isArray(feedObj.data) ? feedObj.data : [];
-        setItems(feedItems);
-        setRefreshedAt(feedObj.refreshedAt ?? null);
-        setNewsRefreshMode(feedObj.mode || (feedItems.length ? 'real' : 'unavailable'));
-        setNewsSources(feedObj.sources || []);
-        setNewsWindowLabel((feedObj.selectedWindow || feedObj.windows?.[0]?.label || '30d') as '24h' | '7d' | '30d');
+        if (feedItems.length) {
+          setItems(feedItems);
+          setRefreshedAt(feedObj.refreshedAt ?? null);
+          setNewsRefreshMode(feedObj.mode || (feedItems.length ? 'real' : 'unavailable'));
+          setNewsSources(feedObj.sources || []);
+          setNewsWindowLabel((feedObj.selectedWindow || feedObj.windows?.[0]?.label || '30d') as '24h' | '7d' | '30d');
+        } else {
+          setItems(INITIAL_OSINT_FEED);
+          setRefreshedAt(demoNewsSnapshotAt);
+          setNewsRefreshMode('demo_only');
+        }
         const publishedCenters = await loadPublishedResourceCenters();
         setCenters(publishedCenters.length ? publishedCenters : (coordObj.data?.length ? coordObj.data : INITIAL_RESOURCE_CENTERS));
         setWatchdog(dogObj.data || null);
@@ -504,7 +511,7 @@ export default function App() {
       } catch (err) {
         console.error('Failed to sync state from full-stack server endpoints, utilizing offline fallback:', err);
         // Bundled content is demo-only and must never be presented as current intelligence.
-        setRefreshedAt(null);
+        setRefreshedAt(demoNewsSnapshotAt);
         setItems(INITIAL_OSINT_FEED);
         setNewsRefreshMode(INITIAL_OSINT_FEED.length ? 'demo_only' : 'unavailable');
         setNewsWindowLabel('30d');
@@ -526,7 +533,7 @@ export default function App() {
       fetch('/api/osint/feed/cached')
         .then((res) => res.json())
         .then((obj) => {
-          if (obj.status === 'ok' || obj.status === 'unavailable') {
+          if (obj.status === 'ok' && obj.data?.length) {
             setItems(obj.data || []);
             setRefreshedAt(obj.refreshedAt ?? null);
             setNewsRefreshMode(obj.mode || ((obj.data || []).length ? 'real' : 'unavailable'));
@@ -1068,15 +1075,15 @@ export default function App() {
               )}
 
               <OSINTFeedView 
-                items={items}
+                items={showDemoNews ? INITIAL_OSINT_FEED : items}
                 onFetchNew={handleNewsRefresh}
                 onGenerateSummary={handleGenerateSummary}
                 isFetching={isFetching}
                 statusMessage={consoleMsg}
-                refreshedAt={refreshedAt}
-                newsRefreshMode={newsRefreshMode}
+                refreshedAt={showDemoNews ? demoNewsSnapshotAt : refreshedAt}
+                newsRefreshMode={showDemoNews ? 'demo_only' : newsRefreshMode}
                 newsWindowLabel={newsWindowLabel}
-                newsSources={newsSources}
+                newsSources={showDemoNews ? [] : newsSources}
                 searchLog={searchLog}
                 onOpenSubmission={() => setIsSubmissionOpen(true)}
                 searchTerm={feedSearchTerm}

@@ -110,7 +110,7 @@ function mapNewsItems(items: Array<Awaited<ReturnType<typeof refreshNewsWindows>
     title: item.title,
     url: item.sourceUrl,
     source: item.sourceTitle,
-    publishedAt: item.publishedAt || item.observedAt,
+    publishedAt: item.publishedAt || '',
     country: item.countryKey || item.regionKey || 'Global',
     category: item.centerPriority ? 'oncology' : item.sourceType === 'drug' ? 'drug' : item.sourceType === 'trial' ? 'trial' : item.sourceType === 'nutrition' ? 'nutrition' : item.sourceType === 'psychology' ? 'psychology' : 'patient_resource',
     entities: [...item.topicTags, ...item.contentTags].length > 0 ? [...new Set([...item.topicTags, ...item.contentTags])] : [item.title],
@@ -401,7 +401,7 @@ app.get('/api/osint/feed/cached', (req, res) => {
     const rawItems: OSINTItem[] = (result.results || []).map((r: any, i: number) => {
       const itemTimestamp = typeof r.publishedAt === 'string' && Number.isFinite(Date.parse(r.publishedAt))
         ? r.publishedAt
-        : refreshedAt;
+        : null;
       const freshnessMinutes = itemTimestamp
         ? Math.max(0, Math.floor((Date.now() - Date.parse(itemTimestamp)) / 60000))
         : 0;
