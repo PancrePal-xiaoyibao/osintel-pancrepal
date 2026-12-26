@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import Parser from 'rss-parser';
-import { glmKey, glmModel, generateZh } from './lib/glmNews.ts';
+import { completeTitles, headlinePrompt, validateLine } from './lib/glmTitles.ts';
+import { glmKey, glmModel } from './lib/glmNews.ts';
 import { translatePublic } from '../src/lib/publicTranslation.ts';
 import { createCloudBaseRdbClient } from './trials-db-writer.mjs';
 
@@ -78,7 +79,7 @@ async function main() {
         .select('news_id,content_hash,published_at,payload').in('news_id',rows.map(row=>row.news_id))) : [];
       const {changed,failures} = await prepareNews(rows,previous,async text => {
         for (let attempt=0; ; attempt++) {
-          try { return await generateZh(text,key); }
+          try { return validateLine(text,await completeTitles(key,headlinePrompt,text)); }
           catch (e) {
             if (attempt >= 2 || !['GLM HTTP 429','invalid'].includes(e.message) && e.name !== 'TimeoutError') throw e;
             await new Promise(resolve=>setTimeout(resolve,15000*(attempt+1)));

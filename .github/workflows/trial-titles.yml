@@ -1,0 +1,42 @@
+name: GLM trial title translation
+on:
+  schedule:
+    - cron: '47 1,13 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Test trial translation without database writes'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: osintel-trial-titles
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --import tsx --test tests/news-sync.test.mjs tests/glm-news.test.mjs
+      - name: Translate public trial titles
+        env:
+          GLM_API_KEY: ${{ secrets.GLM_API_KEY }}
+          CLOUDBASE_SERVICE_KEY: ${{ secrets.CLOUDBASE_SERVICE_KEY }}
+          CLOUDBASE_ENV_ID: ${{ vars.CLOUDBASE_ENV_ID }}
+          CLOUDBASE_REGION: ${{ vars.CLOUDBASE_REGION }}
+          TRIAL_TITLE_LIMIT: ${{ github.event_name == 'schedule' && '80' || '8' }}
+          WRITE: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
+        run: |
+          args=()
+          if [[ "$WRITE" == true ]]; then args+=(--write-db); fi
+          node --import tsx scripts/translate-trial-titles.mjs "${args[@]}"

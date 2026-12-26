@@ -17,3 +17,13 @@ test('unchanged news skips GLM and invalid new versions preserve the previous ro
   const update=selectNews(feeds[0],[{...item,title:'Pancreatic cancer 2025'}],now);
   assert.deepEqual(await prepareNews(update,changed,async()=> '缺失数字'),{changed:[],failures:1});
 });
+
+import { trialTitles, validateLine, titleModel } from '../scripts/lib/glmTitles.ts';
+test('reject appended paragraphs and lost drug names or trial identifiers', async()=>{
+  assert.throws(()=>validateLine('Research','研究\n\n额外摘要'));
+  assert.throws(()=>validateLine('Access to daraxonrasib','新药准入'));
+  const mock = values => async()=>Response.json({model:titleModel,choices:[{finish_reason:'stop',message:{content:JSON.stringify(values)}}]});
+  const input=['KRAS G12D study','Trial NCT12345678'];
+  await assert.rejects(trialTitles(input,'mock',mock(['研究'])));
+  assert.deepEqual(await trialTitles(input,'mock',mock(['KRAS G12D 研究','临床试验'])),['KRAS G12D 研究',null]);
+});
