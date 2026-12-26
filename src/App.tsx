@@ -2,8 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { OSINTItem, WatchdogStatus, ResourceCenter, SystemReport15Day, PatientProfile } from './types';
 import OSINTFeedView from './components/OSINTFeedView';
 import UserAuth from './components/UserAuth';
-import { auth } from './firebase';
-import { onAuthStateChanged } from 'firebase/auth';
+import { domestic, cloudReady, cloudUser, firebaseReady } from './lib/accountRegion';
 import { getLlmProvider, LLM_PROVIDER_IDS } from './lib/llm-providers';
 import { MOCK_15DAY_REPORT, INITIAL_OSINT_FEED, INITIAL_RESOURCE_CENTERS } from './seed-data';
 import { 
@@ -111,21 +110,49 @@ export default function App() {
   };
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      if (firebaseUser) {
-        handleUserChanged(firebaseUser, false);
-      } else {
-        // Safely guard demo and local-auth logins from being reset by Firebase initial null ticks
-        setCurrentUser((current: any) => {
-          if (current && (current.uid === 'demo-pancreas-osint-101' || (localAuthAllowed && String(current.uid || '').startsWith('local-')))) {
-            return current;
-          }
-          return null;
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    async function restore() {
+      if (domestic) {
+        if (!cloudReady) return;
+        const user = await cloudUser();
+        if (active && user) setCurrentUser((current: any) => current ?? user);
+      } else if (firebaseReady) {
+        const { auth, onAuthStateChanged } = await import('./firebase');
+        if (!active) return;
+        unsubscribe = onAuthStateChanged(auth, user => {
+          if (!active) return;
+          setCurrentUser((current: any) => {
+            if (current?.uid === 'demo-pancreas-osint-101' ||
+                (localAuthAllowed && current?.local)) return current;
+            return user;
+          });
         });
       }
-    });
-    return unsubscribe;
+    }
+    restore().catch(() => { if (active) setConsoleMsg('Account service unavailable.'); });
+    return () => { active = false; unsubscribe?.(); };
   }, []);
+
+  const preferenceUid = domestic || isDemoUser ? undefined : currentUser?.uid;
+  useEffect(() => {
+    if (!preferenceUid) return;
+    let active = true;
+    let stop: (() => void) | undefined;
+    const offline = () => { if (active) setConsoleMsg('Language sync unavailable. Using browser settings.'); };
+    import('./firebase').then(({auth, db, doc, onSnapshot}) => {
+      if (!active || auth.currentUser?.uid !== preferenceUid) return;
+      stop = onSnapshot(doc(db, 'users', preferenceUid), snapshot => {
+        if (!active || auth.currentUser?.uid !== preferenceUid) return;
+        const code = snapshot.data()?.language;
+        if (LANGUAGES.some(option => option.code === code)) {
+          setActiveLanguage(code);
+          try { localStorage.setItem('pancreas_osint_language', code); } catch {}
+        }
+      }, offline);
+    }).catch(offline);
+    return () => { active = false; stop?.(); };
+  }, [preferenceUid]);
 
   // Load patient profile and settings from LocalStorage on mount
   useEffect(() => {
@@ -220,11 +247,13 @@ export default function App() {
     try {
       localStorage.setItem('pancreas_osint_language', code);
     } catch (_) {}
-    setConsoleMsg(`System Language shifted to [${code}]. Re-translating Open Intelligence components...`);
-    // Automatically trigger window reload to clean up and force-apply language instantly
-    setTimeout(() => {
-      window.location.reload();
-    }, 150);
+    if (preferenceUid) {
+      import('./firebase').then(({auth, db, doc, setDoc}) => {
+        if (auth.currentUser?.uid === preferenceUid) {
+          return setDoc(doc(db, 'users', preferenceUid), { language: code });
+        }
+      }).catch(() => setConsoleMsg(code === 'ZH' ? '语言偏好未同步。' : 'Language sync failed.'));
+    }
   };
 
   const handleSaveGlobalConfig = () => {
@@ -611,8 +640,8 @@ export default function App() {
 
         <div className="mt-8 text-center text-[10px] text-zinc-550 max-w-xs leading-relaxed font-sans relative z-10 shrink-0">
           {activeLanguage === 'ZH' 
-            ? '本系统专用于胰腺开源情报学术研判与多模型沙盒 。请使用一键模拟登录即可体验完整临床功能。'
-            : 'Authorized clinical intelligence regarding pancreatic protocols. Demo Quick Access is enabled for testing purposes.'}
+            ? '可用 Google 或邮箱登录。演示模式不会同步账号偏好。'
+            : 'Sign in with Google or email. Demo mode keeps preferences on this device.'}
         </div>
       </div>
     );
@@ -1320,6 +1349,9 @@ export default function App() {
           isOpen={isChatOpen}
           onClose={() => setIsChatOpen(false)}
           patientProfile={profile}
+          cloudBaseUserId={typeof currentUser?.uid === 'string' && currentUser.uid.startsWith('cloudbase:')
+            ? currentUser.uid.slice('cloudbase:'.length)
+            : undefined}
           onNavigateToTab={(tab) => {
             setActiveTab(tab);
             setConsoleMsg('Personalization Hub: Navigated to profile section to sync clinical identifiers.');

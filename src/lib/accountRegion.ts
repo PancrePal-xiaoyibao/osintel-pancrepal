@@ -1,0 +1,51 @@
+const env = (import.meta as any).env;
+export const cloudReady = Boolean(env.VITE_CLOUDBASE_ENV_ID && env.VITE_CLOUDBASE_ACCESS_KEY);
+export const firebaseReady = Boolean(env.VITE_FIREBASE_API_KEY);
+const selected = new URLSearchParams(location.search).get('account');
+const regionKey = 'osintel.account.region';
+function region() {
+  try {
+    if (selected === 'cn' || selected === 'global') localStorage.setItem(regionKey, selected);
+    const saved = localStorage.getItem(regionKey);
+    if (saved === 'cn' || saved === 'global') return saved;
+  } catch {}
+  return selected === 'cn' || selected === 'global' ? selected :
+    Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Shanghai' ? 'cn' : 'global';
+}
+export const domestic = region() === 'cn';
+
+export function changeRegion(cn: boolean) {
+  const url = new URL(location.href);
+  url.searchParams.set('account', cn ? 'cn' : 'global');
+  location.replace(url);
+}
+
+async function initCloud() {
+  if (!domestic || !cloudReady) throw new Error('CloudBase unavailable');
+  const { default: cloudbase } = await import('@cloudbase/js-sdk');
+  return cloudbase.init({
+    env: env.VITE_CLOUDBASE_ENV_ID,
+    region: env.VITE_CLOUDBASE_REGION || 'ap-shanghai',
+    accessKey: env.VITE_CLOUDBASE_ACCESS_KEY,
+  });
+}
+let cloud: ReturnType<typeof initCloud> | undefined;
+let cloudAuthClient: Promise<any> | undefined;
+export function cloudAuth() {
+  return cloudAuthClient ??= (cloud ??= initCloud()).then(app => app.auth({ persistence: 'local' })).catch(err => {
+    cloud = undefined;
+    cloudAuthClient = undefined;
+    throw err;
+  });
+}
+export async function cloudDatabase() {
+  const app = await (cloud ??= initCloud().catch(err => { cloud = undefined; throw err; }));
+  return app.rdb();
+}
+export async function cloudUser() {
+  const { data, error } = await (await cloudAuth()).getSession();
+  if (error) throw error;
+  const user = data?.session?.user;
+  if (!user || user.is_anonymous || !user.id) return null;
+  return { uid: 'cloudbase:' + user.id, email: user.email, displayName: user.email || 'CloudBase' };
+}

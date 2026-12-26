@@ -29,6 +29,13 @@ import {
   getStoredActiveProvider,
   getStoredProviderConfigs
 } from '../lib/llm-providers';
+import {
+  appendCloudMessages,
+  createChatConsent,
+  createCloudConversation,
+  getActiveChatConsent,
+  withdrawChatConsent,
+} from '../lib/cloudChatSync';
 
 interface MessageAttachment {
   id: string;
@@ -55,6 +62,7 @@ interface OSINTChatViewProps {
   isOpen: boolean;
   onClose: () => void;
   patientProfile: PatientProfile | null;
+  cloudBaseUserId?: string;
   onNavigateToTab?: (tab: any) => void;
   language: LanguageCode;
 }
@@ -69,6 +77,7 @@ export default function OSINTChatView({
   isOpen, 
   onClose, 
   patientProfile,
+  cloudBaseUserId,
   onNavigateToTab,
   language = 'ZH'
 }: OSINTChatViewProps) {
@@ -78,6 +87,16 @@ export default function OSINTChatView({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [chatConsentId, setChatConsentId] = useState<string | null>(null);
+  const [showChatConsent, setShowChatConsent] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [chatSyncBusy, setChatSyncBusy] = useState(false);
+  const [chatSyncMessage, setChatSyncMessage] = useState('');
+  const cloudConversationId = useRef<string | null>(null);
+  const syncedMessageIds = useRef(new Set<string>());
+  const queuedMessageIds = useRef(new Set<string>());
+  const syncQueue = useRef<Promise<void>>(Promise.resolve());
+  const cloudSyncStopped = useRef(false);
   
   // Model selector states loaded from LocalStorage
   const [activeProvider, setActiveProvider] = useState<string>('siliconflow');
@@ -175,12 +194,7 @@ export default function OSINTChatView({
   useEffect(() => {
     if (isOpen) {
       const welcomeId = `welcome-${language}`;
-      let welcomeMsgContent = t.chatWelcomeText + '\n\n';
-      if (patientProfile) {
-        welcomeMsgContent += `🧬 **[${t.chatAttachedHeader}]** \`KRAS ${patientProfile.mutations.join('/') || 'G12D'}\` · \`${patientProfile.city || 'Nodes'}\` · \`${patientProfile.regimen || 'Chemo'}\`. ` + t.chatWelcomeProfile;
-      } else {
-        welcomeMsgContent += t.chatWelcomeNoProfile;
-      }
+      const welcomeMsgContent = t.chatWelcomeText + '\n\n' + t.chatWelcomeNoProfile;
 
       setMessages([
         {
@@ -191,7 +205,54 @@ export default function OSINTChatView({
         }
       ]);
     }
-  }, [patientProfile, language, isOpen]);
+  }, [language, isOpen]);
+
+  useEffect(() => {
+    let active = true;
+    cloudConversationId.current = null;
+    syncedMessageIds.current = new Set();
+    queuedMessageIds.current = new Set();
+    cloudSyncStopped.current = false;
+    setChatConsentId(null);
+    setChatSyncMessage('');
+    if (!isOpen || !cloudBaseUserId) return () => { active = false; };
+    getActiveChatConsent().then(consentId => {
+      if (active) setChatConsentId(consentId);
+    }).catch(() => {
+      if (active) setChatSyncMessage(language === 'ZH' ? '无法读取云端对话授权状态。' : 'Could not read cloud chat consent.');
+    });
+    return () => { active = false; };
+  }, [isOpen, cloudBaseUserId, language]);
+
+  useEffect(() => {
+    if (!chatConsentId || !cloudBaseUserId || cloudSyncStopped.current) return;
+    const pending = messages.filter(message => !message.id.startsWith('welcome-') &&
+      !syncedMessageIds.current.has(message.id) && !queuedMessageIds.current.has(message.id));
+    if (!pending.length) return;
+    pending.forEach(message => queuedMessageIds.current.add(message.id));
+    syncQueue.current = syncQueue.current.then(async () => {
+      setChatSyncBusy(true);
+      try {
+        if (!cloudConversationId.current) {
+          cloudConversationId.current = await createCloudConversation(chatConsentId, 'OSIntel chat');
+        }
+        await appendCloudMessages(cloudConversationId.current, pending.map(message => ({
+          role: message.sender === 'user' ? 'user' : 'assistant',
+          content: message.text,
+        })));
+        pending.forEach(message => {
+          syncedMessageIds.current.add(message.id);
+          queuedMessageIds.current.delete(message.id);
+        });
+        setChatSyncMessage(language === 'ZH' ? '对话正文已按授权同步。' : 'Chat text synced with your consent.');
+      } catch {
+        pending.forEach(message => queuedMessageIds.current.delete(message.id));
+        setChatSyncMessage(language === 'ZH' ? '云端保存失败；对话仍在当前浏览器。' : 'Cloud save failed; chat remains in this browser.');
+      } finally {
+        setChatSyncBusy(false);
+      }
+    });
+  }, [messages, chatConsentId, cloudBaseUserId, language]);
 
   // Handle auto-scroll
   useEffect(() => {
@@ -203,12 +264,7 @@ export default function OSINTChatView({
   const handleClearHistory = () => {
     if (window.confirm(t.chatClearTitle + '?')) {
       const welcomeId = `welcome-${language}`;
-      let welcomeMsgContent = t.chatWelcomeText + '\n\n';
-      if (patientProfile) {
-        welcomeMsgContent += `🧬 **[${t.chatAttachedHeader}]** \`KRAS ${patientProfile.mutations.join('/') || 'G12D'}\` · \`${patientProfile.city || 'Nodes'}\` · \`${patientProfile.regimen || 'Chemo'}\`. ` + t.chatWelcomeProfile;
-      } else {
-        welcomeMsgContent += t.chatWelcomeNoProfile;
-      }
+      const welcomeMsgContent = t.chatWelcomeText + '\n\n' + t.chatWelcomeNoProfile;
       setMessages([
         {
           id: welcomeId,
@@ -217,6 +273,41 @@ export default function OSINTChatView({
           time: new Date()
         }
       ]);
+    }
+  };
+
+  const handleEnableCloudChatSync = async () => {
+    if (!consentChecked) return;
+    setChatSyncBusy(true);
+    try {
+      const consentId = await createChatConsent();
+      cloudSyncStopped.current = false;
+      setChatConsentId(consentId);
+      setShowChatConsent(false);
+      setConsentChecked(false);
+      setChatSyncMessage(language === 'ZH' ? '已记录你的单独授权。' : 'Your separate consent is recorded.');
+    } catch {
+      setChatSyncMessage(language === 'ZH' ? '授权未能保存，请稍后重试。' : 'Consent could not be saved. Try again later.');
+    } finally {
+      setChatSyncBusy(false);
+    }
+  };
+
+  const handleWithdrawCloudChatSync = async () => {
+    if (!chatConsentId) return;
+    const consentId = chatConsentId;
+    cloudSyncStopped.current = true;
+    setChatConsentId(null);
+    setChatSyncBusy(true);
+    try {
+      await syncQueue.current.catch(() => undefined);
+      await withdrawChatConsent(consentId);
+      cloudConversationId.current = null;
+      setChatSyncMessage(language === 'ZH' ? '已停止后续云端保存。此前已保存内容仍保留在账号下。' : 'Future cloud saves stopped. Previously saved chat remains in your account.');
+    } catch {
+      setChatSyncMessage(language === 'ZH' ? '撤回授权失败，请稍后重试。' : 'Could not withdraw consent. Try again later.');
+    } finally {
+      setChatSyncBusy(false);
     }
   };
 
@@ -641,7 +732,27 @@ export default function OSINTChatView({
           </div>
         </div>
 
-
+        {cloudBaseUserId && (
+          <div className="px-4 py-2 border-b border-white/5 bg-zinc-950/60 flex items-center justify-between gap-3 text-[10px] z-10 relative">
+            <div className="min-w-0 text-zinc-400">
+              {chatSyncMessage || (chatConsentId
+                ? (language === 'ZH' ? '已授权保存对话正文' : 'Chat text saving is enabled')
+                : (language === 'ZH' ? '对话仅保存在此浏览器' : 'Chat stays in this browser'))}
+              {chatSyncBusy && <span className="ml-2 text-slate-300">{language === 'ZH' ? '处理中…' : 'Working…'}</span>}
+            </div>
+            {chatConsentId ? (
+              <button type="button" disabled={chatSyncBusy} onClick={handleWithdrawCloudChatSync}
+                className="shrink-0 text-zinc-300 hover:text-white underline underline-offset-2 disabled:opacity-50">
+                {language === 'ZH' ? '停止云端保存' : 'Stop cloud saving'}
+              </button>
+            ) : (
+              <button type="button" disabled={chatSyncBusy} onClick={() => { setConsentChecked(false); setShowChatConsent(true); }}
+                className="shrink-0 text-slate-200 hover:text-white underline underline-offset-2 disabled:opacity-50">
+                {language === 'ZH' ? '单独授权保存' : 'Consent to cloud saving'}
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Chat Thread Area */}
         <div 
@@ -906,6 +1017,34 @@ export default function OSINTChatView({
         </div>
 
       </div>
+
+      {showChatConsent && (
+        <div className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="chat-cloud-consent-title">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-950 p-5 shadow-2xl">
+            <h3 id="chat-cloud-consent-title" className="text-sm font-semibold text-white">
+              {language === 'ZH' ? '单独授权保存聊天正文' : 'Consent to save chat text'}
+            </h3>
+            <p className="mt-3 text-xs leading-relaxed text-zinc-300">
+              {language === 'ZH'
+                ? '勾选后，当前及后续对话正文会保存到你的 CloudBase 账号。患者画像字段、LLM 配置和 API Key 不会作为云端记录保存。消息正文可能包含你主动输入的信息，请勿输入可识别个人身份的信息。你可以随时停止后续保存。'
+                : 'If you agree, the current and future chat text will be saved to your CloudBase account. Patient profile fields, LLM configuration and API keys are not stored as cloud records. Chat text may contain information you type, so avoid identifiable personal details. You can stop future saving at any time.'}
+            </p>
+            <label className="mt-4 flex items-start gap-2.5 text-xs text-zinc-200">
+              <input type="checkbox" checked={consentChecked} onChange={event => setConsentChecked(event.target.checked)} className="mt-0.5 accent-slate-300" />
+              <span>{language === 'ZH' ? '我已阅读并单独同意保存对话正文。' : 'I have read this and separately agree to save chat text.'}</span>
+            </label>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setShowChatConsent(false)} className="rounded-lg px-3 py-2 text-xs text-zinc-300 hover:bg-white/5">
+                {language === 'ZH' ? '暂不' : 'Not now'}
+              </button>
+              <button type="button" disabled={!consentChecked || chatSyncBusy} onClick={handleEnableCloudChatSync}
+                className="rounded-lg bg-slate-200 px-3 py-2 text-xs font-semibold text-zinc-900 disabled:opacity-40">
+                {language === 'ZH' ? '同意并开启' : 'Agree and enable'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

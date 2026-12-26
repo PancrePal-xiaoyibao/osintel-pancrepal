@@ -3,14 +3,20 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      function owner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      allow get: if owner();
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly(['language'])
+        && request.resource.data.language in ['ZH', 'ZT', 'EN', 'FR', 'RU', 'JA', 'KO', 'ES', 'AR', 'HI'];
     }
     match /patient_profiles/{profileId} {
       allow read, write: if false;
     }
     match /resource_centers/{centerId} {
       allow read: if true;
-      allow write: if request.auth != null; // Let authenticated specialist users submit edits
+      allow write: if false;
     }
   }
 }

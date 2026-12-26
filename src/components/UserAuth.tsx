@@ -1,13 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  auth, 
-  googleProvider, 
-  signInWithPopup, 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword, 
-  signOut 
-} from '../firebase';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { changeRegion, cloudAuth, cloudReady, cloudUser, domestic, firebaseReady } from '../lib/accountRegion';
 import { 
   LogIn, 
   LogOut, 
@@ -67,18 +59,35 @@ export default function UserAuth({
     setIsDemoUser(isDemoProp);
   }, [isDemoProp]);
 
+  const ready = domestic ? cloudReady : firebaseReady;
+  const [verify, setVerify] = useState<null | ((params: {token: string}) => Promise<any>)>(null);
+  const [otp, setOtp] = useState('');
+  const alive = React.useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+  useEffect(() => {
+    if (!isLoading) return;
+    const timer = setTimeout(() => setError(language === 'ZH'
+      ? '连接较慢，可切换地区、进入演示或刷新后重试。'
+      : 'Slow connection. Switch regions, open the demo or reload to retry.'), 10000);
+    return () => clearTimeout(timer);
+  }, [isLoading, language]);
+
   const handleGoogleLogin = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
+      const { auth, googleProvider, signInWithPopup } = await import('../firebase');
+      await signInWithPopup(auth, googleProvider);
       setSuccess(language === 'ZH' ? 'Google 登录成功！' : 'Google Login successful!');
       setTimeout(() => {
         setIsOpen(false);
         setSuccess(null);
       }, 1500);
     } catch (err: any) {
-      console.error(err);
+
       setError(err.message || 'Google Auth Error');
     } finally {
       setIsLoading(false);
@@ -97,11 +106,35 @@ export default function UserAuth({
     setSuccess(null);
 
     try {
+      if (domestic) {
+        const client = await cloudAuth();
+        const credentials = { email: email.trim(), password };
+        const result = verify ? await verify({ token: otp.trim() })
+          : mode === 'login' ? await client.signInWithPassword(credentials)
+          : await client.signUp(credentials);
+        if (result.error) throw result.error;
+        if (!verify && mode === 'register' && result.data?.verifyOtp) {
+          setVerify(() => result.data.verifyOtp);
+          setSuccess(language === 'ZH' ? '请查收邮箱验证码。' : 'Check your email for a code.');
+          return;
+        }
+        const account = await cloudUser();
+        if (!account) {
+          if (mode === 'login') throw new Error('Session unavailable');
+          setVerify(null);
+          setMode('login');
+          setSuccess(language === 'ZH' ? '请完成邮箱验证后登录。' : 'Verify your email and sign in.');
+          return;
+        }
+        if (alive.current) onUserChanged(account, false);
+        return;
+      }
+      const { auth, signInWithEmailAndPassword, createUserWithEmailAndPassword } = await import('../firebase');
       if (mode === 'login') {
-        await signInWithEmailAndPassword(auth, email, password);
+        await signInWithEmailAndPassword(auth, email.trim(), password);
         setSuccess(language === 'ZH' ? '邮箱登录成功！' : 'Sign-in successful!');
       } else {
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await createUserWithEmailAndPassword(auth, email.trim(), password);
         setSuccess(language === 'ZH' ? '注册成功！' : 'Account created!');
       }
       setTimeout(() => {
@@ -109,11 +142,12 @@ export default function UserAuth({
         setSuccess(null);
       }, 1500);
     } catch (err: any) {
-      console.error(err);
-      let errMsg = err.message || 'Auth failure';
+
+      let errMsg = language === 'ZH' ? '登录或注册失败，请检查邮箱、密码及网络。' : 'Check your email, password and connection.';
       if (err.code === 'auth/wrong-password') errMsg = '密码错误，请重新输入。';
       if (err.code === 'auth/user-not-found') errMsg = '该账户不存在，请注册。';
-      if (err.code === 'auth/email-already-in-use') errMsg = '该邮箱已被注册，请直接登录。';
+      if (err.code === 'auth/email-already-in-use') errMsg = language === 'ZH' ? '该邮箱已被注册，请直接登录。' : 'This email is registered. Sign in instead.';
+      if (err.code === 'auth/weak-password') errMsg = language === 'ZH' ? '请使用更强的密码。' : 'Choose a stronger password.';
       setError(errMsg);
     } finally {
       setIsLoading(false);
@@ -170,28 +204,11 @@ export default function UserAuth({
   };
 
   const handleDemoLogin = () => {
-    setIsLoading(true);
-    setError(null);
-    setTimeout(() => {
-      const mockUser = {
-        uid: 'demo-pancreas-osint-101',
-        email: 'demo-consultant@pancreas-osint.org',
-        displayName: '专家学术顾问 (Demo)',
-        photoURL: null,
-        emailVerified: true
-      } as any;
-      
-      setUser(mockUser);
-      setIsDemoUser(true);
-      onUserChanged(mockUser, true);
-      setSuccess(language === 'ZH' ? '登录成功，正在进入学术研判中心...' : 'Login successful, entering Clinical Center...');
-      
-      setTimeout(() => {
-        setIsOpen(false);
-        setSuccess(null);
-        setIsLoading(false);
-      }, 500);
-    }, 200);
+    alive.current = false;
+    onUserChanged({
+      uid: 'demo-pancreas-osint-101',
+      displayName: language === 'ZH' ? '演示用户' : 'Demo user'
+    }, true);
   };
 
   const handleLogout = async () => {
@@ -206,10 +223,16 @@ export default function UserAuth({
         setIsDemoUser(false);
         onUserChanged(null);
       } else {
-        await signOut(auth);
+        if (domestic) {
+          await (await cloudAuth()).signOut();
+          onUserChanged(null);
+        } else {
+          const { auth, signOut } = await import('../firebase');
+          await signOut(auth);
+        }
       }
-    } catch (err: any) {
-      console.error(err);
+    } catch {
+      setError(language === 'ZH' ? '退出失败，请重试。' : 'Sign-out failed. Try again.');
     }
   };
 
@@ -238,11 +261,23 @@ export default function UserAuth({
           </h3>
           <p className="text-[10px] text-zinc-400 max-w-[280px] mx-auto leading-normal">
             {language === 'ZH' 
-              ? '账号登录不会同步患者画像。画像默认保存在当前浏览器。'
-              : 'Signing in does not sync your patient profile. It stays in this browser by default.'}
+              ? '国内和海外账号相互独立。患者画像仅保存在当前浏览器。'
+              : 'Regional accounts are separate. Patient profiles stay in this browser.'}
           </p>
         </div>
 
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-950 p-1 mb-4">
+          {[true, false].map(cn => (
+            <button key={String(cn)} type="button" aria-pressed={cn === domestic}
+              onClick={() => { if (cn !== domestic) changeRegion(cn); }}
+              className={`rounded-lg py-2 text-xs ${cn === domestic ? 'bg-purple-900 text-white' : 'text-zinc-300'}`}>
+              {cn ? (language === 'ZH' ? '国内 · 腾讯云' : 'China · CloudBase') : (language === 'ZH' ? '海外 · Firebase' : 'Global · Firebase')}
+            </button>
+          ))}
+        </div>
+        {!ready && <p role="status" className="text-xs text-amber-300 mb-4">
+          {language === 'ZH' ? '该地区暂未开放登录，可切换地区或进入演示。' : 'Sign-in is unavailable here. Switch regions or open the demo.'}
+        </p>}
         {/* Alert boxes */}
         {error && (
           <div className="p-3 mb-4 bg-rose-950/20 border border-rose-900/30 text-rose-300 rounded-xl text-[11px] flex gap-2">
@@ -257,7 +292,7 @@ export default function UserAuth({
           </div>
         )}
 
-        {/* 1. Google Authentication - PLACED ON TOP */}
+        {!domestic && ready && <>
         <div className="space-y-1.5 mb-4">
           <span className="text-[9.5px] font-bold text-zinc-500 uppercase tracking-wider font-mono">
             {language === 'ZH' ? '方式一：Google 账号安全快连' : 'Method 1: Sign in with Google'}
@@ -279,11 +314,19 @@ export default function UserAuth({
         <div className="relative mb-4 flex items-center justify-center">
           <div className="absolute inset-0 border-t border-white/5"></div>
           <span className="relative bg-[#0d0d11] px-3 text-[9px] text-zinc-500 uppercase tracking-widest font-mono">
-            {language === 'ZH' ? '方式二：电子邮箱及密码' : 'Method 2: standard Email'}
+            {language === 'ZH' ? '方式二：电子邮箱及密码' : 'Email and password'}
           </span>
         </div>
 
-        {/* 2. Email or Password Authentication - PLACED IN THE MIDDLE */}
+        </>}
+        {ready && (verify ? (
+          <form onSubmit={handleEmailAuth} className="space-y-3 mb-4">
+            <input required autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)}
+              placeholder={language === 'ZH' ? '邮箱验证码' : 'Email code'} className="w-full p-2 rounded bg-zinc-900 text-white" />
+            <button disabled={isLoading} className="text-sm text-purple-300">{language === 'ZH' ? '验证并继续' : 'Verify'}</button>
+            <button type="button" onClick={() => { setVerify(null); setOtp(''); setSuccess(null); }} className="ml-4 text-xs text-zinc-300">{language === 'ZH' ? '返回' : 'Back'}</button>
+          </form>
+        ) : (
         <form onSubmit={handleEmailAuth} className="space-y-3 mb-5">
           {/* Email Address */}
           <div className="space-y-1">
@@ -357,86 +400,7 @@ export default function UserAuth({
                 : (language === 'ZH' ? "已经有账户？切换到密码登录模式" : "Already have an account? Sign in")}
             </button>
           </div>
-        </form>
-
-        {/* Separator line style */}
-        <div className="relative mb-3 flex items-center justify-center">
-          <div className="absolute inset-0 border-t border-white/5"></div>
-          <span className="relative bg-[#0d0d11] px-3 text-[9px] text-zinc-500 uppercase tracking-widest font-mono">
-            {language === 'ZH' ? '方式三：体验专区' : 'Method 3: demo account'}
-          </span>
-        </div>
-
-        {/* 3. One-click Demo simulated login - PLACED AT THE BOTTOM */}
-        <button
-          onClick={handleDemoLogin}
-          type="button"
-          disabled={isLoading}
-          className="w-full py-2.5 bg-gradient-to-r from-purple-800/10 to-indigo-800/10 hover:from-purple-800/20 hover:to-indigo-800/20 text-purple-300 border border-purple-500/25 hover:border-purple-500/40 rounded-xl text-xs font-bold cursor-pointer flex justify-center items-center gap-2 transition duration-150 relative overflow-hidden group font-sans shrink-0 active:scale-[0.98]"
-        >
-          <Zap className="h-4 w-4 text-purple-400 animate-pulse" />
-          <span>
-            {language === 'ZH' ? '🎯 极速一键模拟登录 (演示及评测专属)' : '🎯 Instant Demo Login'}
-          </span>
-          <span className="absolute right-2 top-1 text-[8px] bg-purple-500 text-white font-mono uppercase px-1 rounded scale-75 font-semibold">
-            Demo
-          </span>
-        </button>
-
-      </div>
-    );
-  };
-
-  if (isInline) {
-    if (user) return null;
-    return (
-      <div className="w-full max-w-sm bg-[#0d0d11]/90 border border-purple-550/20 rounded-2xl p-6 shadow-2xl relative overflow-hidden flex flex-col font-sans text-center items-center justify-center animate-fade-in mx-auto shadow-purple-950/10">
-        <div className="absolute top-0 right-0 w-[120px] h-[120px] bg-purple-500/[0.03] rounded-full blur-[60px] pointer-events-none"></div>
-
-        <div className="inline-flex p-3 bg-purple-950/40 border border-purple-500/20 rounded-2xl text-purple-400 mb-4 animate-pulse">
-          <Zap className="h-6 w-6 text-purple-450 animate-bounce" />
-        </div>
-        
-        <h3 className="text-sm font-bold text-white tracking-widest uppercase mb-1 font-sans">
-          {language === 'ZH' ? '快速登录' : 'Quick Login'}
-        </h3>
-        <p className="text-[10.5px] text-zinc-400 leading-relaxed mb-6 max-w-xs">
-          {language === 'ZH'
-            ? '点击下方一键登录，免密体验完整功能。'
-            : 'Click below to instantly activate client-server intelligence and profiles backup.'}
-        </p>
-
-        {/* Alert boxes */}
-        {error && (
-          <div className="p-3 mb-4 w-full bg-rose-950/20 border border-rose-900/30 text-rose-300 rounded-xl text-[10.5px] flex gap-2 text-left">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-            <span className="leading-relaxed">{error}</span>
-          </div>
-        )}
-        {success && (
-          <div className="p-3 mb-4 w-full bg-emerald-950/20 border border-emerald-950/30 text-emerald-300 rounded-xl text-[10.5px] flex gap-2 text-left animate-pulse">
-            <CheckCircle className="h-4 w-4 shrink-0 mt-0.5" />
-            <span className="leading-relaxed">{success}</span>
-          </div>
-        )}
-
-        <button
-          onClick={handleDemoLogin}
-          type="button"
-          disabled={isLoading}
-          className="w-full py-3 bg-gradient-to-r from-purple-650 to-indigo-600 hover:from-purple-550 hover:to-indigo-550 active:from-purple-750 active:to-indigo-750 text-white border border-purple-500/30 rounded-xl text-xs font-bold cursor-pointer flex justify-center items-center gap-2 transition duration-150 relative overflow-hidden group shadow-lg shadow-purple-950/60 font-sans shrink-0 active:scale-[0.98]"
-        >
-          {isLoading ? (
-            <div className="h-4 w-4 rounded-full border-2 border-white/20 border-t-white animate-spin"></div>
-          ) : (
-            <>
-              <Zap className="h-4 w-4 text-purple-300 animate-pulse" />
-              <span>
-                {language === 'ZH' ? '一键模拟登录 / Quick Login' : 'Quick Instant Login'}
-              </span>
-            </>
-          )}
-        </button>
+        </form>))}
 
         {localAuthEnabled && <form onSubmit={handleLocalAuth} className="mt-5 w-full space-y-2.5 text-left">
           <div className="relative flex items-center justify-center py-0.5">
@@ -498,101 +462,40 @@ export default function UserAuth({
           </div>
         </form>}
 
-        {/* Collapsible toggle for Advanced methods (Google/Email) */}
-        <div className="mt-5 w-full">
-          <details className="group cursor-pointer select-none">
-            <summary className="text-[9.5px] text-zinc-500 group-hover:text-zinc-400 transition flex items-center justify-center gap-1 list-none outline-none">
-              <span>{language === 'ZH' ? '🔒 其它专业登录方式 (高级)' : '🔒 Advanced Authentication (OAuth/Email)'}</span>
-              <ChevronDown className="h-3 w-3 transition duration-200 group-open:rotate-180" />
-            </summary>
-            
-            <div className="mt-4 pt-4 border-t border-white/5 space-y-4 text-left animate-fade-in cursor-default" onClick={(e) => e.stopPropagation()}>
-              <div className="space-y-1.5">
-                <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-wider font-mono">
-                  {language === 'ZH' ? '方式一：Google 账号安全快连' : 'Method 1: Google login'}
-                </span>
-                <button
-                  onClick={handleGoogleLogin}
-                  type="button"
-                  disabled={isLoading}
-                  className="w-full py-2 bg-zinc-900 hover:bg-zinc-805 text-zinc-350 hover:text-white border border-white/10 rounded-xl text-[11px] font-semibold cursor-pointer flex justify-center items-center gap-2 transition font-sans"
-                >
-                  <Chrome className="h-3.5 w-3.5 text-rose-500" />
-                  <span>
-                    {language === 'ZH' ? '使用 Google 账号登录' : 'Sign in with Google'}
-                  </span>
-                </button>
-              </div>
-
-              <div className="relative flex items-center justify-center py-0.5">
-                <div className="absolute inset-0 border-t border-white/5"></div>
-                <span className="relative bg-[#0d0d11] px-2 text-[8px] text-zinc-600 uppercase tracking-widest font-mono">
-                  {language === 'ZH' ? '方式二：电子邮箱 / Standard' : 'Method 2: Email Password'}
-                </span>
-              </div>
-
-              <form onSubmit={handleEmailAuth} className="space-y-2.5">
-                <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-zinc-500 font-mono uppercase">
-                    Email
-                  </span>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl px-3 py-1.5 text-xs text-white placeholder-zinc-650 focus:outline-none focus:ring-1 focus:ring-purple-500/40 font-mono"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-zinc-500 font-mono uppercase">
-                    Password
-                  </span>
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl px-3 py-1.5 text-xs text-white placeholder-zinc-650 focus:outline-none focus:ring-1 focus:ring-purple-500/40 font-mono"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full py-2 bg-purple-700 hover:bg-purple-650 text-white rounded-xl text-[11px] font-bold cursor-pointer transition flex justify-center items-center gap-1.5"
-                >
-                  {isLoading ? (
-                    <div className="h-3.5 w-3.5 rounded-full border-2 border-white/20 border-t-white animate-spin"></div>
-                  ) : (
-                    <span>{mode === 'login' ? (language === 'ZH' ? '立即登录' : 'Sign In') : (language === 'ZH' ? '注 册' : 'Register')}</span>
-                  )}
-                </button>
-
-                <div className="text-center pt-1 animate-pulse">
-                  <button
-                    onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
-                    type="button"
-                    className="text-[9px] text-zinc-500 hover:text-purple-400 transition cursor-pointer underline"
-                  >
-                    {mode === 'login' ? (language === 'ZH' ? '还没有账号？极速注册' : 'Create an Account') : (language === 'ZH' ? '已有账号？切换登录' : 'Switch to Sign In')}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </details>
+        {/* Separator line style */}
+        <div className="relative mb-3 flex items-center justify-center">
+          <div className="absolute inset-0 border-t border-white/5"></div>
+          <span className="relative bg-[#0d0d11] px-3 text-[9px] text-zinc-500 uppercase tracking-widest font-mono">
+            {language === 'ZH' ? '方式三：体验专区' : 'Method 3: demo account'}
+          </span>
         </div>
+
+        {/* 3. One-click Demo simulated login - PLACED AT THE BOTTOM */}
+        <button
+          onClick={handleDemoLogin}
+          type="button"
+          className="w-full py-2.5 bg-gradient-to-r from-purple-800/10 to-indigo-800/10 hover:from-purple-800/20 hover:to-indigo-800/20 text-purple-300 border border-purple-500/25 hover:border-purple-500/40 rounded-xl text-xs font-bold cursor-pointer flex justify-center items-center gap-2 transition duration-150 relative overflow-hidden group font-sans shrink-0 active:scale-[0.98]"
+        >
+          <Zap className="h-4 w-4 text-purple-400 animate-pulse" />
+          <span>
+            {language === 'ZH' ? '🎯 极速一键模拟登录 (演示及评测专属)' : '🎯 Instant Demo Login'}
+          </span>
+          <span className="absolute right-2 top-1 text-[8px] bg-purple-500 text-white font-mono uppercase px-1 rounded scale-75 font-semibold">
+            Demo
+          </span>
+        </button>
+
       </div>
     );
-  }
+  };
+
+  if (isInline) return user ? null : renderLoginForm(false, true);
 
   return (
     <div className="relative font-sans" id="user-auth-module">
       {user ? (
         <div className="flex items-center gap-3">
+          {error && <span role="alert" className="text-xs text-rose-300">{error}</span>}
           <div className="flex flex-col text-right hidden sm:block">
             <span className="text-xs font-bold text-purple-300 tracking-wide font-sans truncate max-w-[140px]">
               {user.displayName || user.email?.split('@')[0] || 'Authenticated User'}

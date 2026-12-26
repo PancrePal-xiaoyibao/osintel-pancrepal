@@ -2,7 +2,11 @@
 
 ## 2026-12-25 Production Value Roadmap
 
-Current assessment and P0–P4 delivery order are in [Plan 007](007-production-value-roadmap-2026-12-25.md). The plan is based on main at 877773e, live EdgeOne GET checks, a read-only review of xyb-trials-site and Unified MCP, and current GitHub Actions/EdgeOne schedule docs. It adds a one-time database bootstrap followed by OSIntel-owned clinical collectors and manual plus 12-hour GitHub Actions refresh; the reference projects are not runtime dependencies. P1 also includes a react-i18next bilingual UI switch and source-preserving on-demand content translation. P0 code is implemented locally. EdgeOne auto deployment from `main` is enabled, but the project currently publishes static Vite output and its API paths return the SPA shell; an API runtime/routing target and Firebase-rule rollout remain pending. See the P0 status section in Plan 007.
+**P0 update (2026-12-26):** CloudBase P0-07b schema and six-cancer seed snapshot are complete: 11 tables, 16 RLS policies, 9,918 rows, and a public JS SDK read verified all disease counts. Canonical Unified MCP database reconciliation and source adapter migration remain open; P0-08 incrementals and scheduled publication remain unimplemented.
+
+当前 P0 执行清单还包括 CloudBase 登录闭环、线上 API 运行时、Unified MCP 基线核对、采集适配器、来源级状态和失败恢复。聊天正文的单独授权保存已实现，真实授权写入/撤回仍待用户同意后验证。以 Plan 007 的「当前 P0 执行清单」状态为准。
+
+Current assessment and P0–P4 delivery order are in [Plan 007](007-production-value-roadmap-2026-12-25.md). Unified MCP and xyb-trials-site provide baseline material and acquisition logic for migration; OSIntel must operate independently after migration. Bilingual UI and source-preserving translation remain planned. The current checklist has the chat consent boundary implemented; real authenticated chat persistence is still unverified, and production API, canonical baseline reconciliation and scheduled data refresh remain open. EdgeOne publishes static Vite output; production API paths return the SPA shell. The Singapore Firestore database and current language-preference rules were created and published; live sign-in and the overall release remain unverified.
 
 | Plan | Title | Priority | Effort | Depends on | Status |
 |------|-------|----------|--------|------------|--------|

@@ -1,5 +1,7 @@
 # Independent Deployment v1 Design
 
+> 历史方案：以下单 VPS 和 Supabase 描述保留为设计记录。当前方向以 `docs/design/system-architecture.md` 和 Plan 007 为准；不应将下方 `app_settings` 理解为同步用户的 LLM 配置或密钥。
+
 ## Background
 The current repository is an AI Studio demo with a working Vite + React front end and an Express `server.ts` entry point. The goal of this phase is not to redesign the app, but to turn the existing demo into a single-server system that can be deployed, restored, and recopied on a VPS with minimal manual steps.
 
@@ -26,7 +28,7 @@ Schema rules:
 - Preserve source URL, evidence level, and data quality metadata where present.
 - Treat derived scores and summaries as read models, not authoritative records.
 
-The local patient-profile decision supersedes any earlier draft schema row or Firestore persistence assumption. Research requests use only explicitly consented mutation labels and optional city; full profile fields remain local.
+The local patient-profile decision supersedes earlier remote persistence assumptions. The My view applies a separate opt-in for mutation labels and optional city. `OSINTChatView` no longer places profile fields in welcome/API-bound history; CloudBase chat-body sync requires a separate checkbox consent and excludes profile/config/key fields. Live authenticated consent writes remain unverified.
 
 ## What Stays Unchanged
 - The demo keeps its current module layout.

@@ -1,6 +1,6 @@
 # 胰腺癌全球开源情报自主追踪与服务中心 (Pancreas OSINT) 数据库 Schema 设计
 
-本系统采用 **Google Cloud Firestore (Enterprise Edition)** 作为持久化云端数据库。在系统设计中，通过明确的实体关系（ER）与严格的字段定义，补齐了医疗机构、前沿学术情报及患者脱敏健康画像的数据库存储与分类需求。
+本设计文件包含早期 Firestore schema 历史。当前主数据后端采用 CloudBase PostgreSQL；海外 Firebase 可承载认证和许可允许的公开数据备份。OSIntel 运行表定义见 `migrations/20261226032149_osintel_datasets.sql`。患者画像继续保存在浏览器，不写入 CloudBase 或 Firebase。
 
 ## 1. 核心集合 (Core Collections)
 
@@ -49,14 +49,18 @@
     }
     ```
 
-### 1.3 患者画像 (浏览器本地)
+### 1.3 患者画像与聊天正文
 
-`PatientProfile` 由 `src/types.ts` 定义，完整内容保存在当前浏览器的 `localStorage`，不关联 Firebase UID，也不写入 Firestore/Supabase。登录、登出和切换账号都不会同步画像。
+`PatientProfile` 由 `src/types.ts` 定义，完整内容保存在当前浏览器的 `localStorage`，不关联账号 UID，也不写入 Firestore、Firebase 或 CloudBase。登录、登出和切换账号都不会同步画像。
 
-个性化研究请求默认不携带画像。用户在“我的”页面单独授权后，客户端只发送所选突变标签与可选城市；服务端再次过滤字段，IHC、治疗方案、疗效和补充描述不会进入检索请求。`SCHEMA_TABLE_GROUPS` 中保留的 `patient_profiles` 是历史 schema 清单项，不代表当前应用在远端持久化画像。
+“我的”页面的个性化研究请求默认不携带画像；单独授权后该页面只发送突变标签与可选城市，服务端再次过滤字段。`OSINTChatView` 欢迎消息不再拼入突变、城市或治疗方案。CloudBase 聊天正文同步需要用户另行勾选同意；同步列仅有对话 ID、角色和正文，不含画像结构、LLM 配置或 API Key，疑似 Key 字符串会在写入前脱敏。撤回授权会停止之后的同步；已保存内容仍保留在账号下。`SCHEMA_TABLE_GROUPS` 中的 `patient_profiles` 是历史 schema 清单项。
+
+### 1.4 LLM 配置和传输
+
+用户填写的提供商、模型、接口地址和 API Key 存在当前浏览器的 localStorage，不同步到应用的云数据库或备份。当前聊天和个性化请求会将配置及 API Key 放入请求体发送到 `/api/...`，服务端再请求模型提供商；本地保存不等于调用过程不传输。服务器还存在环境变量配置回退，需作为独立的服务器运营配置明确区分，并检查日志和持久化行为。用户自行输入的聊天内容也可能包含个人信息。
 
 ---
 
 ## 2. Firestore rules source state
 
-`firestore.rules` denies all reads and writes to `patient_profiles`; `users/{userId}` remains owner-scoped and `resource_centers` remains public-read/authenticated-write. The profile denial is only in this repository: it has not been deployed, and existing remote profile documents have not been inspected or removed.
+`firestore.rules` denies all reads and writes to `patient_profiles`; `users/{userId}` permits only owner reads and language-only creates and updates. Resource centers are public-read with no client writes. Rules published to osintel-9261e (default), Singapore. No legacy project data migrated.

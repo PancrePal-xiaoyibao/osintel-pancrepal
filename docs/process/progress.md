@@ -1,5 +1,25 @@
 # Progress
 
+- 2026-12-26: CloudBase P0-07b delivered to environment `adequate-crane-d9g1u83s670d801d0`: applied 11-table/16-policy PostgreSQL migration, imported the 2026-12-21 seed snapshot (1,175 pancreatic, 3,119 lung, 940 ovarian, 3,316 breast, 444 biliary, 924 gastric; 9,918 total), confirmed per-disease unique registry keys, and fetched all 9,918 rows using the public CloudBase JS SDK in pages. CloudBase email/password is enabled; package usage after import shows 0.09/3,000 resource points. Chat profile details were removed from the welcome/API transcript; CloudBase chat-body persistence now requires a separate checkbox consent and excludes profile/config/key fields. Lint, seed tests (2/2), and production build pass. User-authenticated consent write/withdraw and CloudBase resource usage after import remain unverified; API runtime, collectors and schedules remain open.
+
+- 2026-12-26: CloudBase follow-up verified the new environment in the current Tencent account. Experience plan shows 3,000 resource points, 0 used, expiry 2027-06-26. Email/password, Google and GitHub are disabled. PostgreSQL management/document database entry points are visible but database provisioning, capacity, permissions and free operation are unverified. The static hosting project list is empty; the HTTP gateway lists invocation and traffic billing. Updated the architecture and P0 auth/database tasks. No provider, database, API, hosting or backup resources were changed.
+
+- 2026-12-26: Earlier CloudBase Web SDK change still uses getSession and rejects anonymous sessions. Local lint/build previously passed, but provider setup and real sign-in are not verified.
+
+- 2026-12-26: Consolidated the requested privacy fix, production API gap, clinical baseline, domestic collectors, source cursors/history, CloudBase assessment and manual/12-hour publication into the current P0 checklist. No implementation or deployment was performed in this documentation pass.
+
+- 2026-12-26: Elevated Unified Trials MCP clinical data bootstrap and independent incremental update to P0-07/P0-08 with a detailed work breakdown and acceptance conditions.
+
+- 2026-12-26: 重新核查 Unified Trials MCP 与 xyb-trials-site。确认六癌种站点快照计数及 2026-12-21 游标；核查 MCP 九数据通道、维护工具及同步状态，确认站点周任务依赖本地 MCP 和可选 Mini API。修正架构文档，把 MCP 采集与增量逻辑迁入 OSIntel 列为关键工作，未执行数据复制。
+
+- 2026-12-26: 核对隐私设计和实际代码，发现聊天欢迎消息可能将突变、城市及治疗方案作为历史发送至 API；记录为待修复缺口。新增整体架构图，区分当前实现和规划，未改动运行代码。
+
+- 2026-12-26: User clarified Firebase is intended for overseas access and authentication, with regional data placement and backup considered against residency requirements. No regional data replication or backups have been created; scope and data handling remain to be specified.
+
+- 2026-12-26: 只读检查小胰宝知识小程序数据库 SQL、数据模型及访问层。项目记录显示 `xyb-xxj-d2g1yywyo09431ad8` 使用 MySQL 8.0 / TDSQL-C，云函数使用 `models.$runSQL()`；该数据库包含既有业务表，且历史上发生数据模型注册覆盖表结构事故。未连接或更改远端数据库，尚未核实实例容量及免费期限。
+
+- 2026-12-26: 按用户选择记录国内 CloudBase 登录环境「小胰宝知识小程序」及其环境 ID。架构评估指出生产 API、国内登录、临床快照和独立增量采集仍需实现或验收；本次未改动云端环境。
+
 - 2026-06-25: Added repository guidance, created docs scaffolding, and prepared the project for git initialization.
 - 2026-06-25: Initialized git and recorded an initial repository baseline commit.
 - 2026-06-25: Drafted the first autonomous-basis design spec for the AI Studio demo.
@@ -24,3 +44,7 @@
 - 2026-12-26: Pre-push checks passed: npm install dry-run, `npm run lint`, `npm run build`, and all 178 tests across 19 files on Node 22.19.0. Pipeline performance baseline passed (1,000-item scoring 3.5 ms; filtering and pagination 3.5 ms). The dry-run warned that some Firebase transitive packages declare Node >=24.12, but exited 0; the Node 22 build passed. The Node E2E test required full access because sandboxed local listener creation returns EPERM; it passed in the authorized full-access run. No deployment, Firebase rules publish, or remote-data deletion occurred.
 - 2026-12-26: Started the built production entry point locally. `/api/health` returned JSON 200 and an unknown `/api/*` route returned JSON 404. The local process was stopped after its startup refresh ran; no production deployment was involved.
 - 2026-12-26: Pushed commit `98e8624` to `origin/main`; `git ls-remote` confirmed remote HEAD equality. EdgeOne deployment `dp5pu4950n5v` completed successfully from `main`. Post-deploy GET checks to `/`, `/api/health`, `/api/osint/feed/cached`, and `/api/unknown-route` show the static SPA is live, but all three API paths return HTTP 200 `text/html`; the API runtime mapping remains unresolved.
+- 2026-12-26: Confirmed osintel-9261e Web app registration via Firebase CLI. Auth project lookup returned CONFIGURATION_NOT_FOUND. No provider, user, rules or production changes.
+- 2026-12-26: Enabled email/password and authorized OSIntel web domains. Google provider setup needs an authorized console session. Firestore API enable returned 403. Local rules are unpublished.
+- 2026-12-26: Judy console confirms both sign-in providers enabled and no database created. Two Tencent host checks reached EdgeOne but failed to reach the Google identity and database endpoints. Local connectivity succeeded.
+- 2026-12-26: Created Standard (default) in asia-southeast1 under Spark, confirmed database location and published firestore.rules. Regional login lint and build pass. No live end-user sign-in tested.

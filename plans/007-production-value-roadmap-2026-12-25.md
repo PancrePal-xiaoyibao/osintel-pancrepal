@@ -6,6 +6,14 @@
 
 ## Status
 
+2026-12-26 update: domestic primary is CloudBase environment `adequate-crane-d9g1u83s670d801d0` (`ap-shanghai`); EdgeOne remains the frontend and Firebase is reserved for overseas access and a possible public-data backup. CloudBase email/password authentication is enabled; Google/GitHub remain disabled. PostgreSQL is live. The OSIntel schema migration applied successfully with 11 tables and 16 RLS policies. The 2026-12-21 six-cancer public snapshot (9,918 disease-specific rows) is imported; counts and registry-key uniqueness match the source files, and a read-only public JS SDK query returned all 9,918 rows through bounded pages. This is a verified seed snapshot, not proof that Unified Trials MCP's canonical full baseline was copied. The Experience plan shows 3,000 resource points and a 2027-06-26 expiry; post-import package usage now shows 0.09/3,000 resource points, but long-term free coverage and gateway billing still need monitoring. API runtime and scheduled refresh are not deployed.
+
+Privacy implementation update: `OSINTChatView` no longer places profile mutations, city or treatment in its welcome message or API-bound conversation history. A distinct checkbox consent gates CloudBase chat-body sync; synced records contain only user/assistant text, and likely API-key patterns are redacted. Profile fields and LLM settings/keys are not included. The consent flow is implemented but its authenticated live write/withdraw path still needs a user-consent test; no consent was granted or chat content written during this setup.
+
+User direction: Firebase is intended for overseas access and authentication, with regional database placement or backup evaluated against data residency requirements. This is not a request to store personal matching criteria. Classify each dataset, verify applicable residency and permitted transfer, and define backup scope, retention, recovery and free-quota monitoring before replication. Current rules deny patient profile storage and remain effective. A backup must not become a second public-data master.
+
+Architecture review: use the new `adequate-crane-d9g1u83s670d801d0` CloudBase environment as the domestic backend candidate. Keep Firebase for overseas authentication and a possible versioned backup/overseas replica of public clinical and news data; never replicate personal profiles or user LLM settings. Keep EdgeOne as the frontend. The 3,000-point Experience plan is time-limited and gateway traffic has listed charges, so verify free resource coverage and expiry behavior before enabling the API runtime or scheduled work; database provisioning and the snapshot import are complete, but current resource use must be checked. Maintain one authoritative public dataset and a read-only Firebase copy only if the source license and free quota permit. Email/password is enabled; authenticated consent writes, API runtime and scheduled refresh remain open.
+
 - **Priority**: P0
 - **Effort**: L for the full roadmap. Individual items are sized below.
 - **Risk**: HIGH, because the work touches deployment routing, health-related data, authentication, and medical evidence labels.
@@ -38,7 +46,9 @@ The deployed site currently returns the SPA HTML for API and health routes. That
 
 
 - Clinical reference: the xyb-trials-site cursor metadata marks the current snapshot as 2026-12-21. Its online registration counts are pancreatic 1,175, lung 3,119, ovarian 940, breast 3,316, biliary 444, and gastric 924. These six profile counts sum to 9,918 rows before any cross-profile deduplication. Its weekly workflow calls the local Unified MCP over stdio for CDE discovery/status refresh, runs integrity and anti-regression checks, commits only changed data, deploys EdgeOne Makers, and checks live routes.
-- Unified MCP reference only: its source contract and canonical fields are useful design input (registry IDs, recruitment status, phase, countries/sites, dates, source links, provenance, and per-source coverage states). Its REST API reads a configured persisted database; live source fan-out is provided by MCP tools. OSIntel must not import, launch, call, or require the Unified MCP project at runtime.
+- Unified Trials MCP is the primary source of clinical acquisition logic and the intended initialization material, not merely a field reference. Adapt and vendor the required source adapters, normalization, evidence and per-source incremental state into this repository, preserving attribution and applicable licenses. The resulting OSIntel job owns its data and must not require the separate MCP project, its service, Mac or local path at runtime. MCP REST reads its configured persisted database; its tools provide source fan-out and maintenance operations.
+- Read-only inspection on 2026-12-26 identified six `xyb-trials-site/data/**/built_v2.json` files whose local rows exactly match the supplied 2026-12-21 counts (1,175 / 3,119 / 940 / 3,316 / 444 / 924; 9,918 disease rows before deduplication). These are built site snapshots, not proof of the canonical MCP database or full field coverage. `official.json`, domestic source caches and the configured MCP `trialDatabase` remain candidate baseline inputs; reconcile identifiers, content, licensing, provenance and counts before choosing and copying a consistent baseline.
+- `xyb-trials-site` currently runs a weekly self-hosted workflow. It uses its own CT.gov cursor delta, local MCP `search_trials` for CDE, and an optional Mini API for ChiCTR; when ChiCTR is unavailable it retains cached data. This is evidence for the migration, not an OSIntel-owned independent daily job. Port supported capabilities into OSIntel, support manual and daily increment plus the user's every-12-hour schedule, and preserve source-specific failure/stale states.
 - Database scope correction: the 468-row corpora/chictr_pancreatic.db file in the local Unified MCP repository is one offline ChiCTR archive, not the six-disease online registration snapshot and not necessarily the service’s configured canonical trialDatabase. It must not be used to dispute the 2026-12-21 counts above or assumed to be the intended full baseline. The one-time bootstrap must identify and copy the actual intended database snapshot, then import it into OSIntel-owned storage; verify disease/source scope, counts, registry IDs, provenance, and database integrity.
 - Scheduler evidence: the xyb-trials-site job uses a self-hosted runner because its update flow needs the installed Unified MCP and selected source network access. This checkout has no .github/workflows/ job yet. GitHub Actions supports scheduled and manual triggers; EdgeOne Makers schedules can trigger functions, but the current official edgeone.json documentation states a minimum interval of one day, so it cannot meet a 12-hour cadence.
 
@@ -61,10 +71,43 @@ The deployed site currently returns the SPA HTML for API and health routes. That
 
 ## P0–P4 development list
 
+### 当前 P0 执行清单（2026-12-26）
+
+状态以此表为准。下方旧评估和历史记录保留上下文，不代表验收通过。
+
+| 顺序 | 任务 | 交付与验收 | 状态 |
+|---|---|---|---|
+| 1 | P0-04a 修复聊天隐私边界 | 移除 profile 自动进入欢迎语/API 历史；聊天正文云同步必须独立勾选同意；不保存画像字段和 LLM 配置/API Key；支持撤回后停止后续保存。 | **实现完成；未授权路径已由代码检查，已授权写入/撤回尚未用真实用户同意验证** |
+| 2 | P0-01 API 与任务运行环境 | 选定免费可用的服务端运行方式；真实生产 `/api/*` 返回约定的 JSON、状态码和内容类型，未知 API 返回 JSON 404。记录实际部署目标；现有 Node 进程内 RSS 调度器不能视为 EdgeOne 已运行。 | **本地部分完成，线上未打通** |
+| 3 | P0-02 分地区认证接入 | 国内 CloudBase 邮箱密码、海外 Firebase；身份不合并。核对会话、退出、失败状态和免费额度。 | **CloudBase 邮箱密码已启用，代码接入；真实登录闭环尚未验证** |
+| 4 | P0-07a 基线识别与核对 | 检查 Unified Trials MCP 配置的真实数据库及六癌种数据，确认来源权限、范围、字段、注册号、日期和完整性。 | **六癌种站点快照已核对；Unified MCP 默认数据库文件仍缺失，canonical baseline 未确认** |
+| 5 | P0-07b CloudBase 数据库与初始化 | 建立独立表结构并导入经过核对的六癌种快照；验证行数、来源 ID、RLS 和 SDK 访问。 | **11 表、16 RLS 策略已建；9,918 行已导入并经 SQL+SDK 核验。成本余量与在线用户写权限待核对** |
+| 6 | P0-07c 国内外采集能力迁入 | 从 Unified Trials MCP 迁入必要的 CT.gov、CDE、ChiCTR 等适配器、标准化和证据处理，保留许可及来源；RSS 等新闻适配器独立处理。国内来源需验证合法访问和真实可用性；不能把禁用 RSS 配置当作已完成。 | **待开发** |
+| 7 | P0-08a 来源级增量和历史 | 分别保存试验招募状态变化与新闻新增记录，保留来源游标、同步状态和更新时间；使用幂等写入、并发控制、有限重试。失败或部分失败不推进成功游标，不用空结果覆盖上一版。 | **待开发** |
+| 8 | P0-08b 手动和每 12 小时运行 | OSINT 自有命令及 GitHub Actions 支持手动与每 12 小时触发，并覆盖日增量；核实 GitHub 免费额度、来源网络及凭据。运行不依赖用户 Mac、外部 Unified MCP 或 `xyb-trials-site`。 | **待开发** |
+| 9 | P0-08c 校验、发布和恢复 | 完整性、来源及数量回归检查通过后生成版本化 EdgeOne 快照；Firebase 只作为许可允许的只读备份／海外副本候选。失败保留上一版，界面展示来源、截止时间、最近成功与过期状态。验证重复运行、来源失败和恢复。 | **待开发** |
+
+Unified Trials MCP 和 `xyb-trials-site` 既是初始化数据来源，也是需要按许可迁入的采集与增量逻辑来源；不是仅供参考字段。迁入后 OSIntel 自己维护和运行。公开试验与新闻数据和个人资料保持分离。
+
+**Priority override, 2026-12-26:** The user elevates P1-02 and P1-03 below to **P0-07 and P0-08** respectively. References to P1-02/P1-03 elsewhere in historical plans mean these same tasks. The six-cancer seed snapshot is imported into CloudBase; canonical MCP reconciliation, collector migration and OSIntel scheduled jobs remain TODO.
+
+### P0-07 — Unified Trials MCP baseline and independent collectors
+
+1. Identify and inspect the configured MCP `trialDatabase`, six disease `official.json`, domestic caches and built snapshots. Record coverage, source, cutoff, schema and permission to use each dataset. The 9,918 disease rows from 2026-12-21 are a reference count before deduplication, not proof of unique or complete records.
+2. Reconcile IDs and fields, take a consistent integrity-checked copy, and import into an OSIntel-owned isolated schema. Verify source counts, duplicates, provenance, cutoff and rollback. CloudBase PostgreSQL schema and snapshot import are complete; verify post-import resource usage and preserve existing project tables and data.
+3. Adapt and vendor the necessary Unified Trials MCP adapters, normalization, evidence handling and sync-state logic into this repository, preserving licenses and attribution. Prioritize ClinicalTrials.gov, CDE and ChiCTR. OSIntel runtime must not depend on a separate MCP project, external service or Mac. Sources that cannot be accessed legitimately must be marked unavailable or stale.
+
+### P0-08 — Independent daily increments and publication
+
+1. Implement repository-owned bounded incremental commands with per-source cursors, update windows, idempotent upserts, status history, retries and concurrency protection. Partial or failed runs do not advance success watermarks or replace valid data with empty results.
+2. Add manual execution and GitHub Actions every 12 hours, covering daily incremental updates. Use a GitHub-hosted runner where access permits; document independent solutions for sources with network or credential limitations, without silently relying on a Mac.
+3. Run integrity and anti-regression checks before publishing versioned EdgeOne snapshots. Display source, cutoff, last successful refresh, failure and stale status. Verify repeat runs, duplicate inputs, partial failures and recovery of the last good snapshot. Keep credentials and personal data out of snapshots and logs.
+
 P0 means the deployed service is unsafe or its core routes cannot work. P1 activates the user’s demo and update loop. Later priorities improve operations and maintainability after those gates pass.
 
 | ID | Task | Priority | Acceptance criteria | Depends on |
 |---|---|---|---|---|
+| P0-06 | Regional access | P0 | Mainland CloudBase must work with Google endpoints offline. Overseas Firebase email and Google must work separately. Confirm tenant, domains, logout, login timeout recovery and anonymous public trial browsing. Local build passes. Live acceptance pending. | P0-04 |
 | P0-01 | Restore API routing and truthful health in EdgeOne | P0 | The six checked GET routes return their documented JSON contracts and correct content types. Unknown /api/* paths return API errors rather than index.html. Health is not 200 when required dependencies/startup checks fail. The production process explicitly runs production mode. Record deployed commit, EdgeOne project type, routing rule, and origin/function target. | None |
 | P0-02 | Make real, cached, demo, and unavailable news paths distinct | P0 | Normal refresh, manual refresh, personalized feed, SSE, and scheduler paths do not insert synthetic content in production. Only an explicit demo mode may use demo items. A no-provider test returns empty or clearly stale source-backed cache with mode and freshness timestamps. Existing seed data is tagged and never merged into a real response. | P0-01 |
 | P0-03 | Narrow citation verification and correct the badge | P0 | Zero valid citations never produce a positive verification state. Every displayed claim has a registry-matched citation. UI copy says whether citation IDs matched and does not claim source support or clinical validation unless a separate check actually establishes it. | P0-02 |
@@ -93,6 +136,10 @@ Pre-push verification on 2026-12-26 passed: `npm install --dry-run --ignore-scri
 
 **External release blocker:** commit `98e8624` is pushed to `origin/main`, and EdgeOne reports the automatic static deployment as successful. Its public API paths still serve SPA HTML, so P0-01 cannot close until an API runtime and route target are selected and deployed. P0-04 cannot close remotely until Firebase rules and any necessary EdgeOne environment cleanup are deliberately rolled out.
 
+- 2026-12-26: P0-04 follow-up. New Web app registration confirmed, Auth configuration unavailable. Keep production identity unchanged pending provider setup and migration review.
+
+- 2026-12-26: P0-04 now targets osintel-9261e. Email/password enabled. Google provider, Firestore provisioning, rules rollout and live sign-in pending.
+
 ### Bilingual UI and content translation
 
 Use the open-source react-i18next binding with i18next core as the UI localization layer. The project already has a custom translations module and a language state; migrate those resources and hardcoded screen copy into a single provider/catalog path instead of maintaining two competing systems. The first complete locales are Simplified Chinese and English, with a persistent one-click header switch and a fallback language for missing keys. Keep the other existing locale identifiers available only where their catalogs are complete.
@@ -110,6 +157,17 @@ All future collection and incremental sync live in this repository: source adapt
 Use GitHub Actions as the operator entry point and 12-hour scheduler, but run OSIntel-owned code on a GitHub-hosted runner by default. The workflow may reuse the xyb-trials-site YAML mechanics (manual workflow_dispatch, concurrency, timeout, incremental validation, conditional publish, EdgeOne deploy, smoke checks); it must not run that project’s scripts or require its self-hosted runner, local Unified MCP installation, or network path. Keep the schedule in the default branch, avoid the top of the hour, and monitor delayed/missed runs. The app displays observed refresh timestamps.
 
 EdgeOne Makers schedules can trigger functions, but current edgeone.json documentation specifies a minimum one-day interval. Use that feature only for a daily cadence; GitHub Actions is the fit for 12-hour refresh. GitHub Actions schedules can be delayed during high load and run from the default branch. References: [GitHub Actions workflow schedule syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onschedule), [GitHub Actions scheduled event behavior](https://docs.github.com/en/actions/reference/events-that-trigger-workflows#schedule), and [EdgeOne Makers schedules](https://pages.edgeone.ai/zh/document/edgeone-json#schedules).
+
+## Zero additional cost decision (2026-12-26)
+
+Keep Spark. No billing upgrade or new paid infrastructure. Both email/password and Google providers are enabled in osintel-9261e. No live user sign-in has been verified. The Singapore Standard database and owner-only preference rules are live.
+
+Two HTTPS checks from the existing Tencent host reached EdgeOne but could not reach Identity Toolkit, Secure Token or Firestore. Google Accounts reset or timed out. The local control received HTTP responses. This is one network path, not a regional availability guarantee.
+
+- P1-02: Publish sanitized public trial summaries and detail shards as versioned static assets on EdgeOne. Allow browsing without Firebase. Keep search and matching local. Exclude patient data, source credentials and restricted fields. Show source, cutoff and stale state.
+- P1-03: Reuse the existing Git integration and OSIntel-owned incremental job with manual and 12-hour triggers within free runner allowances. Publish only verified changes. Keep the last good snapshot on failure.
+- Firestore: owner-only language preferences first. Optional trial mirror only after measuring bytes including indexes, daily reads and changed documents. Do not rewrite every document twice per day. At 9,918 pre-deduplication rows this would use 19,836 of 20,000 daily free writes before metadata or preferences.
+- Server-only functions remain separate. Do not expose API keys in static assets or enable paid services. Confirm actual free quotas before activating scheduled work.
 
 ## Deployment decision and recommended path
 
