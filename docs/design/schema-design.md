@@ -53,7 +53,7 @@
 
 `PatientProfile` 由 `src/types.ts` 定义，完整内容保存在当前浏览器的 `localStorage`，不关联账号 UID，也不写入 Firestore、Firebase 或 CloudBase。登录、登出和切换账号都不会同步画像。
 
-“我的”页面的个性化研究请求默认不携带画像；单独授权后该页面只发送突变标签与可选城市，服务端再次过滤字段。`OSINTChatView` 欢迎消息不再拼入突变、城市或治疗方案。CloudBase 聊天正文同步需要用户另行勾选同意；同步列仅有对话 ID、角色和正文，不含画像结构、LLM 配置或 API Key，疑似 Key 字符串会在写入前脱敏。撤回授权会停止之后的同步；已保存内容仍保留在账号下。`SCHEMA_TABLE_GROUPS` 中的 `patient_profiles` 是历史 schema 清单项。
+“我的”页面的个性化研究请求默认不携带画像；单独授权后该页面只发送突变标签与可选城市，服务端再次过滤字段。`OSINTChatView` 欢迎消息不再拼入突变、城市或治疗方案。CloudBase 聊天正文同步需要用户另行勾选同意；同步列仅有对话 ID、角色和正文，不含画像结构、LLM 配置或 API Key，疑似 Key 字符串会在写入前脱敏。撤回授权会停止之后的同步；已保存内容仍保留在账号下。历史 schema 清单曾包含 `patient_profiles`，但它从未属于当前 CloudBase 11 表迁移且已从运行契约移除；画像必须留在浏览器。本地表契约按“已部署/候选/仅本地”列于 `frontend-data-contract-2026-12-26.md`。
 
 ### 1.4 LLM 配置和传输
 

@@ -2,7 +2,7 @@
 
 ## 2026-12-25 Production Value Roadmap
 
-**P0 update (2026-12-26):** CloudBase P0-07b schema and six-cancer seed snapshot are complete: 11 tables, 16 RLS policies, 9,918 rows, and a public JS SDK read verified all disease counts. Canonical Unified MCP database reconciliation and source adapter migration remain open; P0-08 incrementals and scheduled publication remain unimplemented.
+**P0 update (2026-12-26):** CloudBase has 11 tables/16 RLS policies and the six-cancer snapshot import (9,918 rows) was verified via SQL and public SDK. This is not a complete/canonical Unified MCP baseline. The user confirmed ownership of the private upstream snapshot. The trial UI now reads imported rows; the typed-field/link/resource migration is drafted but not applied. Resource data still falls back because no verified centers are loaded; feed/report/watchdog paths remain file-backed or demo-only. See the [two-pass data contract](../docs/design/frontend-data-contract-2026-12-26.md).
 
 当前 P0 执行清单还包括 CloudBase 登录闭环、线上 API 运行时、Unified MCP 基线核对、采集适配器、来源级状态和失败恢复。聊天正文的单独授权保存已实现，真实授权写入/撤回仍待用户同意后验证。以 Plan 007 的「当前 P0 执行清单」状态为准。
 

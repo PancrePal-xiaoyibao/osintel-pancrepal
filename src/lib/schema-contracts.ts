@@ -43,43 +43,39 @@ export const PUBLIC_SIGNAL_FIELDS = [
   'patient_discussion_heat'
 ] as const;
 
-export const SCHEMA_TABLE_GROUPS = {
-  core: [
-    'app_settings',
-    'patient_profiles',
-    'watchdog_events',
-    'system_reports'
+/** CloudBase tables present in migrations/20261226032149_osintel_datasets.sql. */
+export const DEPLOYED_SCHEMA_TABLE_GROUPS = {
+  clinical: [
+    'osintel_trial_entries',
+    'osintel_trial_history',
+    'osintel_data_sources',
+    'osintel_sync_runs'
   ],
-  geography: [
-    'geo_regions',
-    'geo_countries',
-    'geo_cities'
+  news: ['osintel_rss_feeds', 'osintel_news_items'],
+  identityAndConsent: [
+    'osintel_user_roles',
+    'osintel_privacy_consents',
+    'osintel_chat_conversations',
+    'osintel_chat_messages'
   ],
-  resource: [
-    'resource_centers',
-    'hospital_departments',
-    'department_public_accounts',
-    'resource_heat_snapshots',
-    'resource_source_links'
-  ],
-  news: [
-    'news_source_registry',
-    'news_source_collections',
-    'news_collection_runs',
-    'news_normalized_items',
-    'news_review_actions',
-    'intelligence_events'
-  ]
+  operations: ['osintel_schema_migrations']
 } as const;
 
-export type SchemaTableGroup = keyof typeof SCHEMA_TABLE_GROUPS;
-export type SchemaTableName = (typeof SCHEMA_TABLE_GROUPS)[SchemaTableGroup][number];
+/** Design candidates only; these are not deployed and must not be treated as live tables. */
+export const PROPOSED_SCHEMA_TABLES = [
+  'osintel_trial_registry_links',
+  'osintel_resource_centers',
+  'osintel_manual_submissions'
+] as const;
+
+export type SchemaTableGroup = keyof typeof DEPLOYED_SCHEMA_TABLE_GROUPS;
+export type SchemaTableName = (typeof DEPLOYED_SCHEMA_TABLE_GROUPS)[SchemaTableGroup][number];
 
 export const ALL_SCHEMA_TABLES = [
-  ...SCHEMA_TABLE_GROUPS.core,
-  ...SCHEMA_TABLE_GROUPS.geography,
-  ...SCHEMA_TABLE_GROUPS.resource,
-  ...SCHEMA_TABLE_GROUPS.news
+  ...DEPLOYED_SCHEMA_TABLE_GROUPS.clinical,
+  ...DEPLOYED_SCHEMA_TABLE_GROUPS.news,
+  ...DEPLOYED_SCHEMA_TABLE_GROUPS.identityAndConsent,
+  ...DEPLOYED_SCHEMA_TABLE_GROUPS.operations
 ] as const;
 
 export function getAllSchemaTables(): readonly SchemaTableName[] {
@@ -87,6 +83,6 @@ export function getAllSchemaTables(): readonly SchemaTableName[] {
 }
 
 export function getTableGroupNames(): readonly SchemaTableGroup[] {
-  return Object.keys(SCHEMA_TABLE_GROUPS) as SchemaTableGroup[];
+  return Object.keys(DEPLOYED_SCHEMA_TABLE_GROUPS) as SchemaTableGroup[];
 }
 

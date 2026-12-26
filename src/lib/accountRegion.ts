@@ -21,7 +21,17 @@ export function changeRegion(cn: boolean) {
 }
 
 async function initCloud() {
-  if (!domestic || !cloudReady) throw new Error('CloudBase unavailable');
+  if (!domestic || !cloudReady) throw new Error('CloudBase unavailable for domestic authentication');
+  const { default: cloudbase } = await import('@cloudbase/js-sdk');
+  return cloudbase.init({
+    env: env.VITE_CLOUDBASE_ENV_ID,
+    region: env.VITE_CLOUDBASE_REGION || 'ap-shanghai',
+    accessKey: env.VITE_CLOUDBASE_ACCESS_KEY,
+  });
+}
+async function initPublicCloud() {
+  if (!cloudReady) throw new Error('Public trial database is not configured');
+  if (domestic) return cloud ??= initCloud();
   const { default: cloudbase } = await import('@cloudbase/js-sdk');
   return cloudbase.init({
     env: env.VITE_CLOUDBASE_ENV_ID,
@@ -31,6 +41,7 @@ async function initCloud() {
 }
 let cloud: ReturnType<typeof initCloud> | undefined;
 let cloudAuthClient: Promise<any> | undefined;
+let publicCloudDatabaseClient: Promise<any> | undefined;
 export function cloudAuth() {
   return cloudAuthClient ??= (cloud ??= initCloud()).then(app => app.auth({ persistence: 'local' })).catch(err => {
     cloud = undefined;
@@ -41,6 +52,15 @@ export function cloudAuth() {
 export async function cloudDatabase() {
   const app = await (cloud ??= initCloud().catch(err => { cloud = undefined; throw err; }));
   return app.rdb();
+}
+/** Anonymous read client for RLS-public datasets. Never use this for user-owned tables. */
+export function cloudPublicDatabase() {
+  return publicCloudDatabaseClient ??= initPublicCloud()
+    .then(app => app.rdb())
+    .catch(err => {
+      publicCloudDatabaseClient = undefined;
+      throw err;
+    });
 }
 export async function cloudUser() {
   const { data, error } = await (await cloudAuth()).getSession();

@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { OSINTItem, WatchdogStatus, ResourceCenter, SystemReport15Day, PatientProfile } from './types';
 import OSINTFeedView from './components/OSINTFeedView';
 import UserAuth from './components/UserAuth';
-import { domestic, cloudReady, cloudUser, firebaseReady } from './lib/accountRegion';
+import { domestic, cloudReady, cloudPublicDatabase, cloudUser, firebaseReady } from './lib/accountRegion';
 import { getLlmProvider, LLM_PROVIDER_IDS } from './lib/llm-providers';
 import { MOCK_15DAY_REPORT, INITIAL_OSINT_FEED, INITIAL_RESOURCE_CENTERS } from './seed-data';
 import { 
@@ -47,6 +47,7 @@ const AIElementsPlayground = lazy(() => import('./components/AIElementsPlaygroun
 const HelpView = lazy(() => import('./components/HelpView'));
 const HotspotDrugsView = lazy(() => import('./components/HotspotDrugsView'));
 const MyPersonalView = lazy(() => import('./components/MyPersonalView'));
+const ClinicalTrialsView = lazy(() => import('./components/ClinicalTrialsView'));
 const FloatingChatbot = lazy(() => import('./components/FloatingChatbot'));
 
 const PROVIDER_PRESET_MODELS: Record<string, string[]> = Object.fromEntries(
@@ -54,8 +55,33 @@ const PROVIDER_PRESET_MODELS: Record<string, string[]> = Object.fromEntries(
 );
 const localAuthAllowed = Boolean((import.meta as any).env?.DEV && (import.meta as any).env?.VITE_ENABLE_LOCAL_AUTH === 'true');
 
+async function loadPublishedResourceCenters(): Promise<ResourceCenter[]> {
+  try {
+    const db = await cloudPublicDatabase();
+    const result = await db.from('osintel_resource_centers')
+      .select('center_id,name,country_name,country_code,city_name,latitude,longitude,specialties,lead_doctors,center_type,category,description,public_metadata')
+      .eq('verification_status', 'verified');
+    if (result?.error || !Array.isArray(result?.data)) return [];
+    return result.data.filter((row: any) => Number.isFinite(row.latitude) && Number.isFinite(row.longitude)).map((row: any) => ({
+      id: row.center_id,
+      name: row.name,
+      country: [row.country_name, row.city_name].filter(Boolean).join(' · ') || row.country_code || '',
+      latitude: Number(row.latitude),
+      longitude: Number(row.longitude),
+      specialties: Array.isArray(row.specialties) ? row.specialties : [],
+      leadDoctors: Array.isArray(row.lead_doctors) ? row.lead_doctors : [],
+      type: row.center_type,
+      explicitCategory: row.category,
+      description: row.description || '',
+      survivorResources: Array.isArray(row.public_metadata?.survivorResources) ? row.public_metadata.survivorResources : [],
+    }));
+  } catch {
+    return [];
+  }
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'feed' | 'map' | 'watchdog' | 'report' | 'guidelines' | 'target_insight' | 'patient_profile' | 'ai_elements' | 'hotspot_drugs' | 'help' | 'my'>('feed');
+  const [activeTab, setActiveTab] = useState<'feed' | 'trials' | 'map' | 'watchdog' | 'report' | 'guidelines' | 'target_insight' | 'patient_profile' | 'ai_elements' | 'hotspot_drugs' | 'help' | 'my'>('feed');
   const [expandedOpsSection, setExpandedOpsSection] = useState<'watchdog' | 'report' | null>(null);
   const [items, setItems] = useState<OSINTItem[]>([]);
   const [newsRefreshMode, setNewsRefreshMode] = useState<'real' | 'graceful_fallback' | 'demo_only' | 'unavailable'>('unavailable');
@@ -428,7 +454,8 @@ export default function App() {
         setNewsRefreshMode(feedObj.mode || (feedItems.length ? 'real' : 'unavailable'));
         setNewsSources(feedObj.sources || []);
         setNewsWindowLabel((feedObj.selectedWindow || feedObj.windows?.[0]?.label || '30d') as '24h' | '7d' | '30d');
-        setCenters(coordObj.data?.length ? coordObj.data : INITIAL_RESOURCE_CENTERS);
+        const publishedCenters = await loadPublishedResourceCenters();
+        setCenters(publishedCenters.length ? publishedCenters : (coordObj.data?.length ? coordObj.data : INITIAL_RESOURCE_CENTERS));
         setWatchdog(dogObj.data || null);
         setRuntimeHealth(healthObj.data || null);
       } catch (err) {
@@ -437,7 +464,8 @@ export default function App() {
         setItems(INITIAL_OSINT_FEED);
         setNewsRefreshMode(INITIAL_OSINT_FEED.length ? 'demo_only' : 'unavailable');
         setNewsWindowLabel('30d');
-        setCenters(INITIAL_RESOURCE_CENTERS);
+        const publishedCenters = await loadPublishedResourceCenters();
+        setCenters(publishedCenters.length ? publishedCenters : INITIAL_RESOURCE_CENTERS);
         setConsoleMsg('API server unavailable. Showing bundled demo data, which may be outdated.');
       } finally {
         setIsLoading(false);
@@ -880,6 +908,18 @@ export default function App() {
             </button>
 
             <button
+              onClick={() => setActiveTab('trials')}
+              className={`py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'trials'
+                  ? 'bg-teal-600/15 text-teal-200 font-medium border border-teal-500/30'
+                  : 'text-teal-300/60 hover:text-teal-200 hover:bg-teal-900/10'
+              }`}
+            >
+              <BookOpen className="h-4 w-4 shrink-0 text-teal-400" />
+              {activeLanguage === 'EN' ? 'Clinical trials' : '临床试验'}
+            </button>
+
+            <button
               onClick={() => setActiveTab('my')}
               className={`py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'my'
@@ -979,7 +1019,7 @@ export default function App() {
         <div className="relative z-10 space-y-6">
           
           {/* Dual-Perspective / Matchmaker Status Bar & Control Row */}
-          {activeTab !== 'watchdog' && activeTab !== 'report' && activeTab !== 'guidelines' && activeTab !== 'patient_profile' && activeTab !== 'ai_elements' && activeTab !== 'my' && (
+          {activeTab !== 'watchdog' && activeTab !== 'report' && activeTab !== 'guidelines' && activeTab !== 'patient_profile' && activeTab !== 'ai_elements' && activeTab !== 'my' && activeTab !== 'trials' && (
             <div className="bg-zinc-950/80 border border-white/10 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 glass shadow-xl shadow-black/40">
               <div className="flex items-center gap-3">
                 <div className={`p-2 rounded-lg border transition ${
@@ -1107,6 +1147,12 @@ export default function App() {
                 }}
               />
             </div>
+          )}
+
+          {activeTab === 'trials' && (
+            <Suspense fallback={<div className="rounded-2xl border border-white/10 bg-zinc-950/80 p-6 text-sm text-zinc-400">Loading clinical trials...</div>}>
+              <ClinicalTrialsView language={activeLanguage} />
+            </Suspense>
           )}
 
           {activeTab === 'target_insight' && (
