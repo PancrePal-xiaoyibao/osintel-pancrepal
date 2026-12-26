@@ -34,6 +34,7 @@ interface OSINTFeedProps {
   statusMessage?: string;
   refreshedAt?: string | null;
   newsRefreshMode?: 'real' | 'graceful_fallback' | 'demo_only' | 'unavailable';
+  snapshotUpdatedAt?: string | null;
   newsWindowLabel?: '24h' | '7d' | '30d';
   newsSources?: Array<{ source: string; ok: boolean; count: number }>;
   searchLog?: string[];
@@ -757,7 +758,7 @@ export default function OSINTFeedView({
   statusMessage,
   refreshedAt,
   newsRefreshMode,
-  newsWindowLabel,
+  snapshotUpdatedAt,
   newsSources,
   searchLog,
   onOpenSubmission,
@@ -917,6 +918,9 @@ export default function OSINTFeedView({
                 ? <time className="block font-semibold" dateTime={refreshedAt}>{new Date(refreshedAt).toLocaleString(language === 'EN' ? 'en-GB' : 'zh-CN', {hour12: false, timeZoneName: 'short'})}</time>
                 : <span className="ml-2">{language === 'EN' ? 'Unavailable' : '暂无记录'}</span>}
             </div>
+            {snapshotUpdatedAt && <div className="text-xs text-zinc-400">
+              {language === 'EN' ? 'RSS last changed' : 'RSS 最近更新'} · <time dateTime={snapshotUpdatedAt}>{new Date(snapshotUpdatedAt).toLocaleString(language === 'EN' ? 'en-GB' : 'zh-CN')}</time>
+            </div>}
             <label className="block space-y-2 text-xs text-zinc-300">
               <span className="flex justify-between">
                 {language === 'EN' ? 'Newest first' : '最新发布优先'}
@@ -940,7 +944,7 @@ export default function OSINTFeedView({
                   : newsRefreshMode === 'graceful_fallback'
                     ? 'Cached snapshot'
                     : newsRefreshMode === 'demo_only'
-                      ? 'Demo data'
+                      ? (snapshotUpdatedAt ? 'RSS + Demo' : 'Demo data')
                       : 'Unavailable'}
               </span>
             </div>
@@ -1226,6 +1230,8 @@ export default function OSINTFeedView({
                     >
                       {language === 'EN' ? 'Evidence' : '循证'} · {getEvidenceLabelAndDesc(item.evidenceLevel, language).label}
                     </span>
+                    {item.id.startsWith('rss-') && <span className="text-xs text-zinc-400">{item.source} · RSS</span>}
+                    {item.id.startsWith('sample-') && <span className="text-xs text-zinc-400">{language === 'EN' ? 'Demo' : '演示'} · {item.source}</span>}
                     {isMatched && (
                       <span className="text-[10px] bg-purple-500/15 text-purple-300 font-bold border border-purple-500/20 px-2 py-0.5 rounded animate-pulse">
                         🎯 病情契合

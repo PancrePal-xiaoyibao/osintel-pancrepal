@@ -1,3 +1,4 @@
+import { cloudPublicDatabase } from '../lib/accountRegion';
 import PublicTranslation from './PublicTranslation';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ExternalLink, LoaderCircle, Search } from 'lucide-react';
@@ -62,12 +63,14 @@ function indexRow(row: TrialRow) {
 
 export default function ClinicalTrialsView({
   language,
+  cloudSignedIn,
   onSnapshot,
   initialQuery,
   initialDisease,
   onConsumeInitialFilter,
 }: {
   language: LanguageCode;
+  cloudSignedIn?: boolean;
   onSnapshot: (date: string) => void;
   initialQuery?: string;
   initialDisease?: DiseaseCode | 'all';
@@ -145,6 +148,20 @@ export default function ClinicalTrialsView({
   const snapshotDate = trials.reduce((latest, item) => item.snapshot_date > latest ? item.snapshot_date : latest, '');
   useEffect(() => onSnapshot(snapshotDate), [snapshotDate, onSnapshot]);
   const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const [translated, setTranslated] = useState<Record<string,{title:string;title_zh:string}>>({});
+  const visibleKeys = english ? '' : visible.filter(row=>row.source_id === 'NCT').map(row=>row.record_key).join(',');
+  useEffect(() => {
+    if (!visibleKeys) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const db = await cloudPublicDatabase();
+        const {data,error} = await db.from('v1_trial_titles_zh').select('record_key,title,title_zh').in('record_key',visibleKeys.split(','));
+        if (!error && active) setTranslated(Object.fromEntries(data.map(row=>[row.record_key,row])));
+      } catch { /* The original title and local translation remain available. */ }
+    },200);
+    return () => { active=false; clearTimeout(timer); };
+  }, [visibleKeys]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const label = (zh: string, en: string) => english ? en : zh;
 
@@ -215,6 +232,8 @@ export default function ClinicalTrialsView({
 
       <div className="grid gap-3">
         {visible.map(row => {
+          const cached = translated[row.record_key];
+          const titleZh = !english && cached?.title === row.title ? cached.title_zh : undefined;
           const p = row.payload;
           const conditions = strings(p.conditions);
           const countries = strings(p.countries);
@@ -229,7 +248,8 @@ export default function ClinicalTrialsView({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <h2 className="text-base font-semibold leading-6 text-zinc-100">{row.title || text(p.title) || label('未提供标题', 'Title unavailable')}</h2>
-                <PublicTranslation trial id={row.record_key} title={row.title || text(p.title)} />
+                <PublicTranslation trial translationZh={titleZh} glmPretranslated={!!titleZh}
+                  liveTrial={cloudSignedIn && row.source_id === 'NCT' && !english} id={row.record_key} title={row.title || text(p.title)} />
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
                   <span className="rounded-md bg-white/5 px-2 py-1">{DISEASES.find(d => d.id === row.disease_code)?.[english ? 'en' : 'zh']} · {row.source_id} · {row.registry_id}</span>
                   {row.phase && <span>{row.phase}</span>}

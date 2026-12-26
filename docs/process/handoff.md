@@ -79,3 +79,5 @@ Plan 007 P1-05/06 部分实现。旧页面仍需逐步迁移。未启用 CloudBa
 上海体验版点击 hy-mt2-lite 显示升级套餐，已取消。体验对话禁用，无真实模型输出。保持 VITE_CLOUDBASE_TRANSLATION 为空。本机 Translator 返回 downloadable，需用户单独确认下载。演示数据来自 2026-12-26 搜索缓存，非自动更新，过期后可查看历史。
 
 - 2026-12-27 更新演示译文运行 npm run translate:demo，复核后提交 demoZh.json。动态服务需单独配置服务端 GLM_API_KEY。详见 docs/design/languages-and-therapy-evidence.md。
+
+- P0/P1 翻译运维见 docs/design/languages-and-therapy-evidence.md。关注 429、每日队列进度和新闻源状态。应用登录后的客户端调用仍须单独验证。

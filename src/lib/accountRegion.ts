@@ -86,3 +86,13 @@ export async function cloudTranslate(text: string, target: Target) {
   if (response.error || !response.text) throw Error('unavailable');
   return response.text;
 }
+
+export async function translateTrialTitle(recordKey: string, original: string) {
+  if (!domestic || !await cloudUser()) throw Error('account');
+  const app = await (cloud ??= initCloud());
+  const {result} = await app.callFunction({name:'translate-trial',data:{recordKey}}, undefined, {timeout:45000});
+  const row = typeof result === 'string' ? JSON.parse(result) : result;
+  if (row?.error === 'busy') throw Error('busy');
+  if (row?.title !== original || !row?.translation) throw Error('invalid');
+  return row.translation as string;
+}

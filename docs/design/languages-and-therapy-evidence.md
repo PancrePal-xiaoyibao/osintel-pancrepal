@@ -25,3 +25,11 @@ CloudBase 上海环境 adequate-crane-d9g1u83s670d801d0 只读核验结果如下
 - 演示站执行 `npm run translate:demo`，仅处理选定的公开样本。缓存位于 Git 忽略的 data/glm-demo，原文或提示词变化时重新生成。限流时有限重试，可再次运行继续。全部通过后原子替换 src/lib/news/demoZh.json，提交前检查原文、措辞、研究阶段、机构名和数字。原文与缓存不一致时继续使用内置译文。静态站展示预译文，无需访客调用模型。
 - Node 服务仅为已经审核的公开新闻生成内容索引。中文界面点击翻译时，浏览器只提交索引，服务端将标题和摘要发给智谱。索引随进程重启清空，最多保留 500 条。单并发，忙时或服务错误提示改用本机。未审核公开新闻仍只允许本机翻译。手工提交、个人画像、用户密钥与历史对话不进入该调用链。
 - 提示词在 scripts/lib/glmNews.ts。约束术语、媒体署名和证据强度，保留不确定性。校验编号及数字、拒绝截断，不能据此认定医学语义完全正确。EN 下文章翻译入口保持隐藏。
+
+## 2026-12-27 · Actions 和上海中心库
+
+- GitHub Actions Secrets 需要 GLM_API_KEY 与 CLOUDBASE_SERVICE_KEY。Variables 仅配置 CLOUDBASE_ENV_ID 和 CLOUDBASE_REGION。工作流只接受 main，默认手动试跑只读库，会调用免费模型。限流不会自动切换到收费模型。
+- news-sync.yml 每天北京时间 09:23 和 21:23 拉取 PanCAN、Pancreatic Cancer UK 的公开 RSS。按 30 天窗口、来源域名、标题主题筛选，保留标题、链接、发布日期与译文。以 URL 去重，用原文哈希复用译文。单条失败保留旧版，按来源写入 osintel_sync_runs。标题预译不等于已完成医学审核。网页显示最近内容变更时间，并区分演示数据。
+- trial-titles.yml 每天 09:47 和 21:47 从 v1_trial_translation_queue 取最多 80 个未翻译的 NCT 英文标题，手动每次 8 个。优先胰腺癌，去重后分组生成，校验失败不展示，次日重试。请勿据首次试跑推断全量已完成。查看 public.v1_trial_titles_zh 核对关联的登记记录数。客户端按页读取，原文必须匹配。
+- CloudBase 事件函数 translate-trial 仅接收 recordKey。使用公开只读凭证查登记原文，运行时缓存最多 200 条，不接收患者信息。已登录国内账号可点击调用，访客仅使用预译和浏览器本机翻译。实时结果不写库，定时任务负责持久化。
+- 使用官方 tcb 3.10.1，运行 node scripts/deploy-trial-translator.mjs 重新部署或轮换密钥。脚本从 .env.local 读取 GLM_API_KEY、VITE_CLOUDBASE_ACCESS_KEY 和 VITE_CLOUDBASE_ENV_ID，只打包代码到独立目录，通过临时配置写入函数环境，退出时移除临时目录。更新 GitHub Secret 不会自动更新云函数配置。

@@ -27,3 +27,10 @@ test('reject appended paragraphs and lost drug names or trial identifiers', asyn
   await assert.rejects(trialTitles(input,'mock',mock(['研究'])));
   assert.deepEqual(await trialTitles(input,'mock',mock(['KRAS G12D 研究','临床试验'])),['KRAS G12D 研究',null]);
 });
+
+test('realtime function rejects non-registry IDs and arbitrary user text before any request', async()=>{
+  const {main} = await import('../cloudfunctions/translate-trial/entry.ts');
+  for (const request of [{recordKey:'manual-1'},{recordKey:'pancreatic:NCT:NCT00001254',text:'private'}, {recordKey:'pancreatic:NCT:NCT00001254&select=*'}]) {
+    assert.deepEqual(await main(request),{error:'invalid'});
+  }
+});

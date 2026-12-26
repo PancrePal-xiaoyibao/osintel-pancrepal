@@ -1,3 +1,4 @@
+import { loadNewsSnapshot } from './lib/news/publicSnapshot';
 import ToolDock from './components/ToolDock';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { OSINTItem, WatchdogStatus, ResourceCenter, SystemReport15Day, PatientProfile } from './types';
@@ -201,7 +202,22 @@ export default function App() {
     return () => { active = false; unsubscribe?.(); };
   }, []);
 
+  const [newsSnapshot, setNewsSnapshot] = useState<Awaited<ReturnType<typeof loadNewsSnapshot>>>({items:[],updatedAt:null});
+  const refreshSnapshot = async () => {
+    if (!cloudReady) return;
+    try {
+      const snapshot = await loadNewsSnapshot();
+      setNewsSnapshot(snapshot);
+    } catch { /* A transient read error must not clear the prior snapshot. */ }
+  };
+  useEffect(() => {
+    void refreshSnapshot();
+    const timer = setInterval(refreshSnapshot, 30 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, []);
   const showDemoNews = isDemoUser && newsRefreshMode !== 'real' && !items.some(item => item.id.startsWith('manual-'));
+  const baseNews = showDemoNews ? INITIAL_OSINT_FEED : items;
+  const newsFeed = [...newsSnapshot.items, ...baseNews.filter(item => !newsSnapshot.items.some(n => n.url === item.url))];
   const preferenceUid = domestic || isDemoUser ? undefined : currentUser?.uid;
   useEffect(() => {
     if (!preferenceUid) return;
@@ -361,6 +377,11 @@ export default function App() {
   };
 
   const handleNewsRefresh = async () => {
+    if (newsRefreshMode === 'demo_only' && newsSnapshot.items.length) {
+      setIsFetching(true);
+      try { await refreshSnapshot(); } finally { setIsFetching(false); }
+      return;
+    }
     const query = feedSearchTerm || 'pancreatic cancer';
     setIsFetching(true);
     setSearchLog([]);
@@ -1075,7 +1096,8 @@ export default function App() {
               )}
 
               <OSINTFeedView 
-                items={showDemoNews ? INITIAL_OSINT_FEED : items}
+                items={newsFeed}
+                snapshotUpdatedAt={newsSnapshot.updatedAt}
                 onFetchNew={handleNewsRefresh}
                 onGenerateSummary={handleGenerateSummary}
                 isFetching={isFetching}
@@ -1103,6 +1125,7 @@ export default function App() {
           {activeTab === 'trials' && (
             <Suspense fallback={<div className="rounded-2xl border border-white/10 bg-zinc-950/80 p-6 text-sm text-zinc-400">Loading clinical trials...</div>}>
               <ClinicalTrialsView
+                cloudSignedIn={domestic && !isDemoUser && currentUser?.uid?.startsWith('cloudbase:')}
                 onSnapshot={setSnapshotDate}
                 language={activeLanguage}
                 initialQuery={trialLaunchFilter?.query}
