@@ -302,7 +302,7 @@ export async function runIncrementalSync(options = {}) {
       updated: diseaseReports.reduce((sum, r) => sum + r.updated, 0),
       statusChanges: allStatusChanges.length,
     },
-    errors,
+    errors: errors.map(({ diseaseCode, source, code }) => ({ diseaseCode, source, code })),
   };
 
   let dbWriteSummary = null;

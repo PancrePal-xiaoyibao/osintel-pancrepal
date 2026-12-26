@@ -117,10 +117,14 @@ jobs:
       - name: Commit updated snapshot and sync state when changed
         if: github.event_name == 'schedule' || inputs.dry_run != true
         run: |
-          if [ -n "$(git status --porcelain data/trials)" ]; then
+          git add data/trials/sync-state.json
+          if node -e 'process.exit(require("./artifacts/sync-report.json").changedCount > 0 ? 0 : 1)'; then
+            SNAPSHOT=$(node -p 'require("./artifacts/sync-report.json").snapshotDate')
+            git add "data/trials/snapshots/$SNAPSHOT"/{pancreatic,lung,ovarian,breast,biliary,gastric}.json
+          fi
+          if ! git diff --cached --quiet; then
             git config user.name "osintel-sync-bot"
             git config user.email "bot@osintel.local"
-            git add data/trials
             git commit -m "chore(trials): 12h incremental snapshot sync $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
             for attempt in 1 2 3; do
               git push && break
