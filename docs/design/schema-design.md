@@ -49,28 +49,14 @@
     }
     ```
 
-### 1.3 患者分子脱敏档案 (`patient_profiles`)
-与 Firebase Authentication 高度隔离的患者无损基因与临床症状特征映射表。
+### 1.3 患者画像 (浏览器本地)
 
-*   **路径**：`/patient_profiles/{uid}`
-*   **数据模型 (Schema)**:
-    ```typescript
-    interface PatientProfile {
-      uid: string;            // 关联 Firebase Auth 用户的 UID
-      city: string;           // 所处就医流转城市 (例如 "上海")
-      mutations: string[];    // 携带的基因靶向突变列表 (如 ["KRAS G12D", "ATM deficiency"])
-      ihcResults: string;     // IHC 临床免疫组化显性表达
-      regimen: string;        // 正在接受的化化疗/靶点方案 (如 "FOLFIRINOX")
-      efficacy: string;       // 耐受状态评估 (如 "稳定 / 偶尔副反应")
-      summary: string;        // 汇总注释
-      lastUpdated: string;    // 最后同步时间戳
-    }
-    ```
+`PatientProfile` 由 `src/types.ts` 定义，完整内容保存在当前浏览器的 `localStorage`，不关联 Firebase UID，也不写入 Firestore/Supabase。登录、登出和切换账号都不会同步画像。
+
+个性化研究请求默认不携带画像。用户在“我的”页面单独授权后，客户端只发送所选突变标签与可选城市；服务端再次过滤字段，IHC、治疗方案、疗效和补充描述不会进入检索请求。`SCHEMA_TABLE_GROUPS` 中保留的 `patient_profiles` 是历史 schema 清单项，不代表当前应用在远端持久化画像。
 
 ---
 
-## 2. 安全过滤规则 (Hardened Firestore Rules)
+## 2. Firestore rules source state
 
-数据库实施 Zero-Trust 零信任防护规则（完整定义写入 `firestore.rules`中）：
-1.  **公共只读权限**：`resource_centers` 与 `osint_items` 为全域公开只读 (`allow read: if true;`)，只有经过双重验证的系统管理级凭证能进行创建与更新修改。
-2.  **PII 隐私强隔离**：`patient_profiles` 的 `read`, `write` 操作强制实施 `uid` 拥有者一致性拦截 (`allow read, write: if request.auth != null && request.auth.uid == uid;`)，杜绝匿名及平行越权的数据探针。
+`firestore.rules` denies all reads and writes to `patient_profiles`; `users/{userId}` remains owner-scoped and `resource_centers` remains public-read/authenticated-write. The profile denial is only in this repository: it has not been deployed, and existing remote profile documents have not been inspected or removed.

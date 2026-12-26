@@ -224,7 +224,7 @@ export default function HelpView({ language, onNavigateToTab }: HelpViewProps) {
                   className="mt-0.5 h-3.5 w-3.5 rounded border-zinc-800 bg-zinc-950 text-teal-500 focus:ring-0 checked:bg-teal-500 shrink-0"
                 />
                 <span className={checklist.login ? 'line-through text-zinc-600' : ''}>
-                  {language === 'ZH' ? '点击“一键模拟登录”体验完整多端联动' : 'Complete quick simulation login / Sync credentials'}
+                  {language === 'ZH' ? '点击“一键模拟登录”体验演示界面' : 'Use quick demo login to explore the demo interface'}
                 </span>
               </label>
               <label className="flex items-start gap-2.5 cursor-pointer text-zinc-400 hover:text-zinc-300">
@@ -551,8 +551,8 @@ export default function HelpView({ language, onNavigateToTab }: HelpViewProps) {
                   </span>
                   <p className="text-[11.5px] leading-relaxed text-zinc-400 mt-1">
                     {language === 'ZH'
-                      ? '在对话开始前，如果先在“精准病历”菜单中录入诊断分期，对话助手会自动携带这些基础病史上下文。无需每次重复输入相同的病史，小胰宝将进行全自动化病理贴合诊疗。'
-                      : 'Setting a patient profile allows the AI Scientist Chat to proactively carry mutational schemas as an implicit system instruction, saving you repetitive message construction.'}
+                      ? '完整画像默认只保存在当前浏览器。只有在“我的”页面单独开启检索授权后，助手请求才会带上所选突变标签和城市；治疗史、IHC、疗效和补充描述不会发送。助手用于科研整理，不作诊断或治疗决策。'
+                      : 'The full profile stays in this browser by default. Only after separate search consent on the My page can assistant requests include selected mutation labels and city; treatment history, IHC, outcomes, and narrative fields are excluded. The assistant supports research review, not diagnosis or treatment decisions.'}
                   </p>
                 </div>
               </div>

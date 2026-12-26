@@ -50,6 +50,7 @@ interface ChatTurn {
 
 const DISCLAIMER =
   '本页内容来自公开 OSINT / PubMed / ClinicalTrials.gov，经 AI 编译整理，仅供科研参考，不能替代主治医生与 MDT 的诊疗意见。';
+const PROFILE_SEARCH_CONSENT_KEY = 'pancreas_osint_profile_search_consent_v1';
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const resp = await fetch(url, {
@@ -62,10 +63,18 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
 
 export default function MyPersonalView({
   profile,
+  language = 'ZH',
   llmConfig,
   onConfigureProfile
 }: MyPersonalViewProps) {
   const [section, setSection] = useState<SectionKey>('news');
+  const [shareProfileForResearch, setShareProfileForResearch] = useState(() => {
+    try {
+      return localStorage.getItem(PROFILE_SEARCH_CONSENT_KEY) === 'true';
+    } catch (_) {
+      return false;
+    }
+  });
 
   // News + 90-day articles share the personalized feed source.
   const [news, setNews] = useState<OSINTItem[]>([]);
@@ -110,7 +119,25 @@ export default function MyPersonalView({
   const [zhMap, setZhMap] = useState<Record<string, { title?: string; summary?: string }>>({});
   const [translateNote, setTranslateNote] = useState('');
 
-  const profilePayload = useMemo(() => (profile ? { profile } : {}), [profile]);
+  const profilePayload = useMemo(() => {
+    if (!profile || !shareProfileForResearch) return {};
+    return {
+      profileSearchConsent: true,
+      profile: {
+        mutations: Array.isArray(profile.mutations) ? profile.mutations : [],
+        city: profile.city || ''
+      }
+    };
+  }, [profile, shareProfileForResearch]);
+
+  const updateProfileSearchConsent = (enabled: boolean) => {
+    setShareProfileForResearch(enabled);
+    try {
+      localStorage.setItem(PROFILE_SEARCH_CONSENT_KEY, String(enabled));
+    } catch (_) {
+      // Consent remains valid for this page session if browser storage is unavailable.
+    }
+  };
 
   const loadNews = async () => {
     setNewsLoading(true);
@@ -256,11 +283,11 @@ export default function MyPersonalView({
     loadPapers();
     loadTrials();
     if (!evidenceQuery) {
-      const seed = [profile.mutations?.[0], 'pancreatic cancer'].filter(Boolean).join(' ');
+      const seed = [shareProfileForResearch ? profile.mutations?.[0] : '', 'pancreatic cancer'].filter(Boolean).join(' ');
       setEvidenceQuery(seed);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile?.lastUpdated]);
+  }, [profile?.lastUpdated, shareProfileForResearch]);
 
   // When new data arrives while translation is on, translate the new items.
   useEffect(() => {
@@ -322,9 +349,7 @@ export default function MyPersonalView({
           </div>
           <h2 className="text-xl font-bold text-white mb-2 relative z-10">我的专属情报中心</h2>
           <p className="text-sm text-zinc-400 leading-relaxed mb-6 relative z-10 max-w-md mx-auto">
-            填写您的脱敏病情特征（突变靶点、常驻城市、治疗方案等），系统将为您聚合
-            <span className="text-teal-300">个性化情报流、90 天相关文章、相关论文、在研临床试验</span>
-            ，并提供接地气的 AI 助手。
+            完整画像默认保存在当前浏览器。可在本页面单独授权使用突变标签和城市进行检索；检索汇总公开情报、相关文章、论文与临床试验，并提供 AI 研究助手。
           </p>
           <button
             onClick={onConfigureProfile}
@@ -381,6 +406,19 @@ export default function MyPersonalView({
             调整画像
           </button>
         </div>
+        <label className="mt-4 flex items-start gap-2.5 border-t border-white/5 pt-3 text-[11px] leading-relaxed text-zinc-400">
+          <input
+            type="checkbox"
+            checked={shareProfileForResearch}
+            onChange={(event) => updateProfileSearchConsent(event.target.checked)}
+            className="mt-0.5 accent-teal-500"
+          />
+          <span>
+            {language === 'EN'
+              ? 'Optional: send selected mutation labels and city to the app server and configured research/search providers (and model provider when needed) for personalized searches. IHC, treatment, outcome, and narrative fields are never included. You can revoke this at any time.'
+              : '可选授权：将所选突变标签和城市发送给应用服务器及配置的科研/检索服务（必要时包括模型服务）以进行个性化检索。IHC、治疗方案、疗效和补充描述不会包含在请求中。可随时取消。'}
+          </span>
+        </label>
         <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
           <button
             onClick={toggleTranslate}
@@ -923,8 +961,9 @@ function IntegrityBadge({ review }: { review: PersonalReview }) {
     >
       {ok ? <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" /> : <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />}
       <span>
-        {ok ? '全部经真实文献校验' : '存在未通过校验的引用'} · 有效引用 {review.integrity.citations_valid} · 引用幻觉率{' '}
-        {(review.integrity.hallucination_rate * 100).toFixed(1)}%（剔除编造 {review.integrity.citations_invalid}，丢弃无效结论{' '}
+        {ok ? '保留引用均匹配文献登记表' : '引用未全部匹配登记表或没有匹配引用'} · 仅核对文献编号是否登记，不代表来源支持结论或临床验证 · 匹配引用{' '}
+        {review.integrity.citations_valid} · 未匹配编号比例 {(review.integrity.hallucination_rate * 100).toFixed(1)}%（剔除未匹配编号{' '}
+        {review.integrity.citations_invalid}，丢弃无效结论{' '}
         {review.integrity.claims_dropped}）· 引擎 {review.engine}
       </span>
     </div>

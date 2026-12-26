@@ -7,11 +7,12 @@ import type {
 import { normalizeCitationId, type CitationRegistry } from './citation-registry.ts';
 
 /**
- * Zero-hallucination verification (Layer 1: existence, deterministic hard gate).
+ * Citation registry matching (Layer 1: deterministic ID existence check).
  *
  * Ported from the lifescience-research-copilot skill. Any citation id not in the
- * registry is removed; claims with no surviving real citation are dropped. The
- * integrity report drives the trust badge in the UI.
+ * registry is removed; claims with no surviving registered citation are dropped.
+ * This only checks whether citation IDs exist in the registry. It does not
+ * assess whether a source supports a claim or clinically validate the claim.
  */
 
 export type RawReview = {
@@ -26,8 +27,9 @@ function asCitationArray(value: unknown): string[] {
 }
 
 /**
- * Verify a synthesized review against the registry. Mutates nothing; returns a
- * fully verified PersonalReview with integrity metrics.
+ * Match citations in a synthesized review against the registry. Mutates
+ * nothing; the integrity status reports citation matching only, not claim
+ * support or clinical validation.
  */
 export function verifyReview(
   raw: RawReview,
@@ -80,7 +82,7 @@ export function verifyReview(
       claims_dropped: dropped,
       claims_uncited: uncited,
       hallucination_rate: Number((invalid / Math.max(valid + invalid, 1)).toFixed(4)),
-      verified: invalid === 0
+      verified: valid > 0 && invalid === 0
     }
   };
 }

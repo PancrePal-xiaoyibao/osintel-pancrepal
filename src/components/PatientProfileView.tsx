@@ -114,19 +114,19 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
   const isCN = language === 'ZH' || language === 'ZT';
 
   const textDict = {
-    badgeOffline: isCN ? '100% 离线脱敏' : '100% Offline Secured',
+    badgeOffline: isCN ? '保存在本机浏览器' : 'Saved in this browser',
     title: isCN ? '数字病情特征配置' : 'Digital Case Molecular Profiles',
-    desc: isCN 
-      ? '维护病情特征可激活“个性化精准匹配”视角。系统自适应检索符合您的基因突变、治疗史及偏好城市的临床研究与医院资源。'
-      : 'Maintain clinical genetic milestones to activate the Precision Matching paradigm. Generative agents auto-weight clinical trials and trials matching your genomic variants.',
+    desc: isCN
+      ? '完整画像保存在当前浏览器。您可在“我的”页面另行授权，仅用所选突变标签和城市检索公开文献、临床试验与情报。'
+      : 'The full profile stays in this browser. On the My page, you can separately opt in to use selected mutation labels and city for public literature, trial, and intelligence searches.',
     clearConfirm: isCN 
       ? '您确定要清除本地保存的病情配置吗？清除后将切换回通用视角。' 
       : 'Are you sure you want to delete local metadata? This reverts current dashboards back to global view.',
     clearBtn: isCN ? '清空配置' : 'Clear Profiles',
-    policyTitle: isCN ? '隐私合规政策：' : 'HIPAA Compliance & Zero-Cloud Safeguards:',
-    policyDesc: isCN 
-      ? '本模块不采集任何涉及身份确认的信息（例如：姓名、电话、身份证号、病历号、病理原件等）。数据仅存储在您当前终端浏览器的 LocalStorage 中，不会上传。符合 HIPAA & GDPR 临床安全最高审计标准。'
-      : 'We strictly omit identifiable tags (name, contact, primary records). Variables persist only in browser Sandboxed LocalStorage. No networking triggers are initiated, meeting international HIPAA auditing standards.',
+    policyTitle: isCN ? '隐私与检索说明：' : 'Privacy and research-search notice:',
+    policyDesc: isCN
+      ? '完整画像仅保存在当前浏览器，不随账号同步。默认不发送画像；若在“我的”页面单独授权，检索只使用所选突变标签和可选城市。IHC、治疗方案、疗效和补充描述不会发送。请勿填写姓名、电话、证件号或病历号。'
+      : 'The full profile stays in this browser and is not synced with your account. Profile fields are not sent by default. If you separately opt in on the My page, searches use selected mutation labels and optional city only; IHC, treatment, outcome, and narrative fields are excluded. Do not enter names, contact details, or record IDs.',
     secLocation: isCN ? '1. 偏好就医/常驻城市' : '1. Location Preferences / Hubs',
     cityLabel: isCN ? '城市名称 (脱敏，仅限市级)' : 'Pref City (De-identified)',
     cityPlaceholder: isCN ? '例如: 上海市、北京市、波士顿...' : 'e.g. New York, Boston, Shanghai...',
@@ -154,16 +154,16 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
       ? '切勿写入：真实姓名、居民身份证号、家庭详细住址及敏感信息以确保无损脱敏。' 
       : 'Crucial: Never supply real names, home addresses, or identification numbers.',
     charCountSuffix: isCN ? '字' : 'chars',
-    savingDatabaseLabel: isCN ? '正在保存并在本端建库较对...' : 'Encrypting and saving records globally...',
-    saveSuccessLabel: isCN ? '病情精配库同步成功！' : 'Client Profile Synced Successfully!',
+    savingDatabaseLabel: isCN ? '正在保存到当前浏览器...' : 'Saving in this browser...',
+    saveSuccessLabel: isCN ? '已保存在当前浏览器' : 'Saved in this browser',
     saveActionTitle: isCN ? '本地保存配置并激活个性化' : 'Save Profiles & Calibrate Analytics',
-    glowingAdvise: isCN 
-      ? '保存后开启「智能化精准视野」，可一键将全球所有的学术文献和顶级专家按符合度自动加权置顶。'
-      : 'Post-saves configure dynamic neon stars overlaying trials, centering high-relevance medical centers instantly.',
-    howTitle: isCN ? '双视角自动校对原理说明：' : 'Personalized Dual-Perspective Co-simulation:',
-    howDesc: isCN 
-      ? '当病情配置保存后，通用与个性化双视角将全面激活。系统核心情报大厅会拦截传入的 OSINT 信息和靶研判块，使用特有的临床自然语言模糊匹配器（String-matching & IHC Score evaluator），将匹配突变、化疗方案推荐等级、以及与常驻城市契合度较高的临床中心（如上海华山、北京协和、波士顿DFCI等）赋予专属的“精准契合推荐”霓虹星标，确保关键学术文献秒级呈递，不漏诊漏判。'
-      : 'Once saved, we intercept ingested data on-the-fly. Using regex matching and cellular assays parser, we overlay target-matched indicators next to clinical programs matching your state. High-relevance institutions like DFCI, SCC, or JHH are immediately prioritized with a neon purple star badge.'
+    glowingAdvise: isCN
+      ? '保存后可在“我的”页面选择是否将突变标签和城市用于公开研究检索；未授权时画像只保存在本机。'
+      : 'After saving, you can separately choose whether mutation labels and city are used for public research searches on the My page. Without consent, the profile stays in this browser.',
+    howTitle: isCN ? '画像与检索如何配合：' : 'How profile-based search works:',
+    howDesc: isCN
+      ? '系统会在本机保存完整画像。只有启用单独的检索授权后，所选突变标签和可选城市才会发送给应用服务器生成公开文献、试验和情报搜索条件；治疗史、IHC、疗效和自由文本不参与这些请求。检索结果用于科研参考，需由临床团队核验。'
+      : 'The full profile is stored in this browser. Only after separate search consent, selected mutation labels and optional city are sent to the app server to form public literature, trial, and intelligence searches. Treatment history, IHC, outcomes, and free text are excluded. Research results require clinical-team review.',
   };
 
   const cities = COMMON_CITIES;
@@ -257,7 +257,7 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
           )}
         </div>
 
-        {/* HIPAA/GDPR Compliance Note */}
+        {/* Local storage and research search disclosure */}
         <div className="mt-4 p-3 bg-zinc-950/60 border border-zinc-800/80 rounded-xl flex items-start gap-2.5 text-xs text-zinc-400" id="compliance-note">
           <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
           <p className="leading-relaxed font-sans">

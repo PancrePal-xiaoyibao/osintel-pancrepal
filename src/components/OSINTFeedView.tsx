@@ -27,7 +27,7 @@ interface OSINTFeedProps {
   onGenerateSummary: () => Promise<string>;
   isFetching: boolean;
   statusMessage?: string;
-  newsRefreshMode?: 'aggregate' | 'knows' | 'fallback';
+  newsRefreshMode?: 'real' | 'graceful_fallback' | 'demo_only' | 'unavailable';
   newsWindowLabel?: '24h' | '7d' | '30d';
   newsSources?: Array<{ source: string; ok: boolean; count: number }>;
   searchLog?: string[];
@@ -919,10 +919,23 @@ export default function OSINTFeedView({
             </div>
             <div className="flex items-center justify-between text-xs text-zinc-300">
               <span className="font-medium">Source mode</span>
-              <span className={newsRefreshMode === 'fallback' ? 'text-amber-400' : 'text-emerald-400'}>
-                {newsRefreshMode === 'aggregate' ? 'Aggregate' : newsRefreshMode === 'knows' ? 'KNOWS' : 'Fallback'}
+              <span className={newsRefreshMode === 'real' ? 'text-emerald-400' : newsRefreshMode === 'graceful_fallback' ? 'text-amber-400' : 'text-rose-300'}>
+                {newsRefreshMode === 'real'
+                  ? 'Source-backed'
+                  : newsRefreshMode === 'graceful_fallback'
+                    ? 'Cached snapshot'
+                    : newsRefreshMode === 'demo_only'
+                      ? 'Demo data'
+                      : 'Unavailable'}
               </span>
             </div>
+            {(newsRefreshMode === 'demo_only' || newsRefreshMode === 'unavailable') && (
+              <p role="status" className="text-[10px] leading-relaxed text-amber-300/80">
+                {newsRefreshMode === 'demo_only'
+                  ? 'Bundled sample records are for demonstration and may be outdated.'
+                  : 'No source-backed feed is currently available.'}
+              </p>
+            )}
             {newsSources && newsSources.length > 0 && (
               <div className="flex flex-wrap gap-1 pt-0.5">
                 {newsSources.map((s) => (

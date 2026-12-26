@@ -6,7 +6,7 @@ import path from 'path';
 import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
-import { INITIAL_OSINT_FEED, INITIAL_RESOURCE_CENTERS, MOCK_15DAY_REPORT } from './src/seed-data';
+import { INITIAL_RESOURCE_CENTERS, MOCK_15DAY_REPORT } from './src/seed-data';
 import { OSINTItem, WatchdogStatus, ErrorLogEntry, OSINTCategory, EvidenceLevel } from './src/types';
 import { runHealthCheck } from './src/lib/health-check';
 import { buildExtractiveDailySummary, responseMode, unavailableChatResponse } from './src/lib/mock-audit.ts';
@@ -41,13 +41,16 @@ const PORT = 3000;
 app.use(express.json());
 
 // In-memory data state
-let osintFeed: OSINTItem[] = [...INITIAL_OSINT_FEED];
+// The API feed is source-backed only. Demo seed content is kept out of server state.
+let osintFeed: OSINTItem[] = [];
 let cachedNewsRefresh: {
   refreshedAt: string;
   expiresAt: number;
   items: OSINTItem[];
   windows: { label: NewsWindowLabel; items: OSINTItem[] }[];
-  mode: 'aggregate' | 'fallback';
+  mode: 'real' | 'graceful_fallback' | 'unavailable';
+  stale: boolean;
+  lastAttemptAt: string;
   sources: { source: string; ok: boolean; count: number; reason?: string }[];
 } | null = null;
 const resourceCenters = [...INITIAL_RESOURCE_CENTERS].map(center => {
@@ -67,23 +70,28 @@ const resourceCenters = [...INITIAL_RESOURCE_CENTERS].map(center => {
 });
 
 const serverStartedAt = Date.now();
+let startupOk = false;
+let appReady = false;
 
 function buildOpsStatus() {
   const health = runHealthCheck({
-    startupOk: true,
-    appReady: true,
+    startupOk,
+    appReady,
+    // The Node API does not own or require a server-side database connection.
     dbReady: true
   });
 
   return {
     ok: health.ok,
-    mode: responseMode('real'),
+    mode: responseMode(health.ok ? 'real' : 'unavailable'),
     uptimeSeconds: Math.floor((Date.now() - serverStartedAt) / 1000),
     checkedAt: new Date().toISOString(),
     cache: {
-      newsReady: Boolean(cachedNewsRefresh),
+      newsReady: Boolean(cachedNewsRefresh?.items.length && cachedNewsRefresh.mode !== 'unavailable'),
       newsMode: cachedNewsRefresh?.mode || 'none',
       refreshedAt: cachedNewsRefresh?.refreshedAt || null,
+      stale: cachedNewsRefresh?.stale || false,
+      lastAttemptAt: cachedNewsRefresh?.lastAttemptAt || null,
       expiresAt: cachedNewsRefresh?.expiresAt ? new Date(cachedNewsRefresh.expiresAt).toISOString() : null,
       itemCount: cachedNewsRefresh?.items.length || 0
     },
@@ -122,21 +130,76 @@ function mapNewsItems(items: Array<Awaited<ReturnType<typeof refreshNewsWindows>
 }
 
 async function refreshNewsFeed(query = 'pancreatic cancer', onLog?: (line: string) => void) {
-  const refreshed = await refreshNewsWindows({
-    query,
-    observedAt: new Date().toISOString(),
-    freshnessWindows: ['24h', '7d', '30d'],
-    onLog
-  });
+  const attemptedAt = new Date().toISOString();
+  let refreshed: Awaited<ReturnType<typeof refreshNewsWindows>>;
+  try {
+    refreshed = await refreshNewsWindows({
+      query,
+      observedAt: attemptedAt,
+      freshnessWindows: ['24h', '7d', '30d'],
+      allowSyntheticFallback: false,
+      onLog
+    });
+  } catch (error) {
+    console.error('[feed] source refresh failed:', error);
+    if (cachedNewsRefresh?.items.length) {
+      cachedNewsRefresh = {
+        ...cachedNewsRefresh,
+        expiresAt: 0,
+        mode: 'graceful_fallback',
+        stale: true,
+        lastAttemptAt: attemptedAt
+      };
+      return cachedNewsRefresh;
+    }
+    cachedNewsRefresh = {
+      refreshedAt: attemptedAt,
+      expiresAt: 0,
+      items: [],
+      windows: [],
+      mode: 'unavailable',
+      stale: false,
+      lastAttemptAt: attemptedAt,
+      sources: []
+    };
+    return cachedNewsRefresh;
+  }
+
+  if (refreshed.mode !== 'real') {
+    if (cachedNewsRefresh?.items.length) {
+      cachedNewsRefresh = {
+        ...cachedNewsRefresh,
+        expiresAt: 0,
+        mode: 'graceful_fallback',
+        stale: true,
+        lastAttemptAt: attemptedAt
+      };
+      return cachedNewsRefresh;
+    }
+
+    cachedNewsRefresh = {
+      refreshedAt: attemptedAt,
+      expiresAt: 0,
+      items: [],
+      windows: [],
+      mode: 'unavailable',
+      stale: false,
+      lastAttemptAt: attemptedAt,
+      sources: refreshed.sources
+    };
+    return cachedNewsRefresh;
+  }
 
   const mapped = mapNewsItems(refreshed.items);
-  osintFeed = [...mapped, ...INITIAL_OSINT_FEED].slice(0, 300);
+  osintFeed = mapped.slice(0, 300);
   cachedNewsRefresh = {
     refreshedAt: refreshed.refreshedAt,
     expiresAt: Date.now() + 5 * 60 * 1000,
     items: mapped,
     windows: refreshed.windows.map((window) => ({ label: window.label, items: mapNewsItems(window.items) })),
-    mode: refreshed.mode,
+    mode: 'real',
+    stale: false,
+    lastAttemptAt: attemptedAt,
     sources: refreshed.sources
   };
 
@@ -144,7 +207,7 @@ async function refreshNewsFeed(query = 'pancreatic cancer', onLog?: (line: strin
 }
 
 async function getOrRefreshNewsFeed(force = false) {
-  if (!force && cachedNewsRefresh && cachedNewsRefresh.expiresAt > Date.now()) {
+  if (!force && cachedNewsRefresh?.mode === 'real' && cachedNewsRefresh.expiresAt > Date.now()) {
     return cachedNewsRefresh;
   }
   return refreshNewsFeed();
@@ -247,8 +310,8 @@ app.get('/api/osint/feed', async (req, res) => {
   const source = window === '24h' || window === '7d' || window === '30d'
     ? snapshot.windows.find((entry) => entry.label === window)
     : undefined;
-  res.json({
-    status: 'ok',
+  res.status(snapshot.mode === 'unavailable' ? 503 : 200).json({
+    status: snapshot.mode === 'unavailable' ? 'unavailable' : 'ok',
     selectedWindow: window,
     refreshedAt: snapshot.refreshedAt,
     mode: snapshot.mode,
@@ -261,8 +324,8 @@ app.get('/api/osint/feed', async (req, res) => {
 app.post('/api/osint/feed/refresh', async (req, res) => {
   const query = typeof req.body?.query === 'string' ? req.body.query : 'pancreatic cancer';
   const snapshot = await refreshNewsFeed(query);
-  res.json({
-    status: 'ok',
+  res.status(snapshot.mode === 'unavailable' ? 503 : 200).json({
+    status: snapshot.mode === 'unavailable' ? 'unavailable' : 'ok',
     selectedWindow: '30d',
     refreshedAt: snapshot.refreshedAt,
     mode: snapshot.mode,
@@ -296,7 +359,7 @@ app.get('/api/osint/feed/refresh-stream', async (req, res) => {
   try {
     const snapshot = await refreshNewsFeed(query, (line) => send('log', { line }));
     send('done', {
-      status: 'ok',
+      status: snapshot.mode === 'unavailable' ? 'unavailable' : 'ok',
       mode: snapshot.mode,
       sources: snapshot.sources,
       data: snapshot.items,
@@ -323,47 +386,61 @@ app.get('/api/osint/feed/cached', (req, res) => {
     const filePath = path.join(cacheDir, safeKey);
 
     if (!fs.existsSync(filePath)) {
-      return res.json({ status: 'ok', cached: false, data: [], sources: [], mode: 'fallback', message: 'No cached results yet. Waiting for first auto-refresh.' });
+      return res.status(503).json({ status: 'unavailable', cached: false, data: [], sources: [], mode: responseMode('unavailable'), message: 'No source-backed cache is available yet.' });
     }
 
     const raw = fs.readFileSync(filePath, 'utf-8');
     const parsed = JSON.parse(raw);
     const result = parsed.result || parsed;
+    const refreshedAt = typeof parsed.timestamp === 'string' && Number.isFinite(Date.parse(parsed.timestamp))
+      ? parsed.timestamp
+      : null;
 
     // Map SearchResult[] to the feed item format
-    const items = (result.results || []).map((r: any, i: number) => ({
-      id: `cached-${i}-${Date.now()}`,
-      title: r.title || '',
-      url: r.url || '',
-      source: r.source || 'web',
-      publishedAt: r.publishedAt || parsed.timestamp || new Date().toISOString(),
-      country: 'Global',
-      category: r.kind === 'trial' ? 'trial' : r.kind === 'academic' ? 'drug' : r.kind === 'news' ? 'oncology' : 'patient_resource',
-      entities: [r.kind, r.providerId].filter(Boolean),
-      importanceScore: 7,
-      summary: r.snippet || '',
-      evidenceLevel: r.kind === 'academic' || r.kind === 'guideline' ? 'B' : 'C',
-      clickable: true,
-      sourceType: r.kind || 'other',
-      topicTags: [r.kind, r.providerId].filter(Boolean),
-      contentTags: [r.kind === 'news' ? 'news' : 'literature'],
-      freshnessMinutes: 0,
-      freshnessWindow: '7d',
-      centerPriority: false,
-      reviewStatus: 'pending',
-      sourceEvidence: [{ title: r.title, url: r.url }]
-    }));
+    const items = (result.results || []).map((r: any, i: number) => {
+      const itemTimestamp = typeof r.publishedAt === 'string' && Number.isFinite(Date.parse(r.publishedAt))
+        ? r.publishedAt
+        : refreshedAt;
+      const freshnessMinutes = itemTimestamp
+        ? Math.max(0, Math.floor((Date.now() - Date.parse(itemTimestamp)) / 60000))
+        : 0;
+      const freshnessWindow = freshnessMinutes <= 24 * 60 ? '24h' : freshnessMinutes <= 7 * 24 * 60 ? '7d' : '30d';
+      return {
+        id: `cached-${i}-${Date.now()}`,
+        title: r.title || '',
+        url: r.url || '',
+        source: r.source || 'web',
+        publishedAt: itemTimestamp || '',
+        country: 'Global',
+        category: r.kind === 'trial' ? 'trial' : r.kind === 'academic' ? 'drug' : r.kind === 'news' ? 'oncology' : 'patient_resource',
+        entities: [r.kind, r.providerId].filter(Boolean),
+        importanceScore: 7,
+        summary: r.snippet || '',
+        evidenceLevel: r.kind === 'academic' || r.kind === 'guideline' ? 'B' : 'C',
+        clickable: true,
+        sourceType: r.kind || 'other',
+        topicTags: [r.kind, r.providerId].filter(Boolean),
+        contentTags: [r.kind === 'news' ? 'news' : 'literature'],
+        freshnessMinutes,
+        freshnessWindow,
+        centerPriority: false,
+        reviewStatus: 'pending',
+        sourceEvidence: [{ title: r.title, url: r.url }]
+      };
+    });
 
-    res.json({
-      status: 'ok',
+    const sourceBacked = Boolean(refreshedAt) && (result.providers || []).some((provider: any) => provider.ok && provider.count > 0);
+    res.status(sourceBacked ? 200 : 503).json({
+      status: sourceBacked ? 'ok' : 'unavailable',
       cached: true,
-      refreshedAt: parsed.timestamp || new Date().toISOString(),
-      mode: result.mode || 'aggregate',
+      refreshedAt,
+      stale: true,
+      mode: sourceBacked ? responseMode('graceful_fallback') : responseMode('unavailable'),
       sources: (result.providers || []).map((p: any) => ({ source: p.id, ok: p.ok, count: p.count, reason: p.reason })),
-      data: items
+      data: sourceBacked ? items : []
     });
   } catch (err) {
-    res.json({ status: 'ok', cached: false, data: [], sources: [], mode: 'fallback', message: 'Cache read error' });
+    res.status(503).json({ status: 'unavailable', cached: false, data: [], sources: [], mode: responseMode('unavailable'), message: 'Cache read failed.' });
   }
 });
 
@@ -526,7 +603,7 @@ app.post('/api/osint/fetch', async (req, res) => {
     });
     const mapped = mapNewsItems(refreshed.items);
     const selected = mapped[0];
-    if (!selected || refreshed.mode !== 'aggregate') {
+    if (!selected || refreshed.mode !== 'real') {
       watchdogStatus.errorLog.unshift({
         time: new Date().toISOString(),
         level: 'WARNING',
@@ -641,30 +718,31 @@ app.get('/api/osint/watchdog', (req, res) => {
 
 app.get('/api/health', (_req, res) => {
   const health = runHealthCheck({
-    startupOk: true,
-    appReady: true,
+    startupOk,
+    appReady,
+    // The Node API does not own or require a server-side database connection.
     dbReady: true
   });
-  res.status(health.ok ? 200 : 503).json({ status: health.ok ? 'ok' : 'error', mode: responseMode('real'), data: health });
+  res.status(health.ok ? 200 : 503).json({ status: health.ok ? 'ok' : 'error', mode: responseMode(health.ok ? 'real' : 'unavailable'), data: health });
 });
 
 app.get('/healthz', (_req, res) => {
   const health = runHealthCheck({
-    startupOk: true,
-    appReady: true,
+    startupOk,
+    appReady,
     dbReady: true
   });
-  res.status(health.ok ? 200 : 503).json({ status: health.ok ? 'ok' : 'error', mode: responseMode('real'), data: health });
+  res.status(health.ok ? 200 : 503).json({ status: health.ok ? 'ok' : 'error', mode: responseMode(health.ok ? 'real' : 'unavailable'), data: health });
 });
 
 app.get('/readyz', (_req, res) => {
   const ops = buildOpsStatus();
-  res.status(ops.ok ? 200 : 503).json({ status: ops.ok ? 'ok' : 'error', mode: responseMode('real'), data: ops });
+  res.status(ops.ok ? 200 : 503).json({ status: ops.ok ? 'ok' : 'error', mode: responseMode(ops.ok ? 'real' : 'unavailable'), data: ops });
 });
 
 app.get('/api/ops/status', (_req, res) => {
   const ops = buildOpsStatus();
-  res.status(ops.ok ? 200 : 503).json({ status: ops.ok ? 'ok' : 'error', mode: responseMode('real'), data: ops });
+  res.status(ops.ok ? 200 : 503).json({ status: ops.ok ? 'ok' : 'error', mode: responseMode(ops.ok ? 'real' : 'unavailable'), data: ops });
 });
 
 // 5. Trigger automated self-healing action in watchdog
@@ -787,20 +865,25 @@ app.post('/api/osint/chat', async (req, res) => {
 
 // ============================================================================
 // Personalized OSINTel ("My" tab) — /api/personal/*
-// De-identified: only gene/cancer tokens reach external research APIs.
+// Search routes accept only explicit-consent mutation labels and optional city; detailed profile fields are discarded.
 // ============================================================================
 
 function profileFromBody(body: any): PatientProfile | null {
+  if (body?.profileSearchConsent !== true) return null;
   const p = body?.profile;
   if (!p || typeof p !== 'object') return null;
+  const mutations = Array.isArray(p.mutations)
+    ? p.mutations.filter((value: unknown): value is string => typeof value === 'string').map((value: string) => value.trim().slice(0, 80)).filter(Boolean).slice(0, 30)
+    : [];
   return {
-    city: p.city || '',
-    mutations: Array.isArray(p.mutations) ? p.mutations : [],
-    ihcResults: p.ihcResults || '',
-    regimen: p.regimen || '',
-    efficacy: p.efficacy || '',
-    summary: p.summary || '',
-    lastUpdated: p.lastUpdated || new Date().toISOString()
+    city: typeof p.city === 'string' ? p.city.trim().slice(0, 100) : '',
+    mutations,
+    // Server-side defense in depth: never accept detailed case fields for research routes.
+    ihcResults: '',
+    regimen: '',
+    efficacy: '',
+    summary: '',
+    lastUpdated: new Date().toISOString()
   };
 }
 
@@ -836,10 +919,14 @@ function resolveLlmConfig(clientConfig: any): { provider: string; apiKey: string
 type LocalUser = { username: string; password: string; displayName: string };
 const localUsers = new Map<string, LocalUser>();
 
+function localAuthEnabled(): boolean {
+  return process.env.NODE_ENV !== 'production' && process.env.LOCAL_AUTH_ENABLED === 'true';
+}
+
 function defaultCreds(): { username: string; password: string } {
   return {
-    username: (process.env.DEFAULT_USERNAME || 'admin').trim(),
-    password: (process.env.DEFAULT_PASSWORD || 'pancreas123').trim()
+    username: (process.env.DEFAULT_USERNAME || '').trim(),
+    password: process.env.DEFAULT_PASSWORD || ''
   };
 }
 
@@ -858,6 +945,7 @@ function buildAuthUser(username: string, displayName?: string) {
 }
 
 app.post('/api/auth/register', (req, res) => {
+  if (!localAuthEnabled()) return res.status(404).json({ status: 'unavailable', message: 'Local authentication is disabled.' });
   const username = String(req.body?.username || '').trim();
   const password = String(req.body?.password || '');
   const displayName = String(req.body?.displayName || '').trim();
@@ -867,7 +955,8 @@ app.post('/api/auth/register', (req, res) => {
   if (username.length < 3 || password.length < 4) {
     return res.status(400).json({ status: 'error', message: '用户名至少3位，密码至少4位。' });
   }
-  if (username === defaultCreds().username || localUsers.has(username)) {
+  const configuredDefaultUsername = defaultCreds().username;
+  if ((configuredDefaultUsername && username === configuredDefaultUsername) || localUsers.has(username)) {
     return res.status(409).json({ status: 'error', message: '该用户名已存在，请直接登录。' });
   }
   localUsers.set(username, { username, password, displayName: displayName || username });
@@ -875,6 +964,7 @@ app.post('/api/auth/register', (req, res) => {
 });
 
 app.post('/api/auth/login', (req, res) => {
+  if (!localAuthEnabled()) return res.status(404).json({ status: 'unavailable', message: 'Local authentication is disabled.' });
   const username = String(req.body?.username || '').trim();
   const password = String(req.body?.password || '');
   if (!username || !password) {
@@ -882,7 +972,7 @@ app.post('/api/auth/login', (req, res) => {
   }
 
   const def = defaultCreds();
-  if (username === def.username && password === def.password) {
+  if (def.username && def.password && username === def.username && password === def.password) {
     return res.json({ status: 'ok', token: makeToken(username), user: buildAuthUser(username, '默认测试用户') });
   }
 
@@ -1012,13 +1102,14 @@ app.post('/api/personal/feed', async (req, res) => {
       knowsApiKey: process.env.KNOWS_API_KEY,
       knowsBaseUrl: process.env.KNOWS_BASE_URL,
       sourceKey: 'knows',
-      freshnessWindows: ['24h', '7d', '30d']
+      freshnessWindows: ['24h', '7d', '30d'],
+      allowSyntheticFallback: false
     });
     const mapped = mapNewsItems(refreshed.items);
     const windows = refreshed.windows.map((w) => ({ label: w.label, items: mapNewsItems(w.items) }));
     const selected = windows.find((w) => w.label === window);
-    res.json({
-      status: 'ok',
+    res.status(refreshed.mode === 'unavailable' ? 503 : 200).json({
+      status: refreshed.mode === 'unavailable' ? 'unavailable' : 'ok',
       selectedWindow: window,
       query: query.newsQuery,
       mode: refreshed.mode,
@@ -1027,7 +1118,7 @@ app.post('/api/personal/feed', async (req, res) => {
       windows
     });
   } catch (err: any) {
-    res.json({ status: 'ok', selectedWindow: window, mode: 'fallback', data: [], windows: [], reason: err?.message });
+    res.status(503).json({ status: 'unavailable', selectedWindow: window, mode: responseMode('unavailable'), data: [], windows: [], reason: err?.message });
   }
 });
 
@@ -1672,7 +1763,8 @@ app.get('/api/osint/feed/export', async (req, res) => {
 
 // Set up server side static file routing & Vite middleware
 async function startServer() {
-  if (process.env.NODE_ENV !== 'production') {
+  const production = process.env.NODE_ENV === 'production';
+  if (!production) {
     // In development mode, mount Vite as middleware
     console.log('Mounting Vite dev server middleware in full-stack...');
     const vite = await createViteServer({
@@ -1683,20 +1775,25 @@ async function startServer() {
   } else {
     // In production, serve the compiled build static assets
     const distPath = path.join(process.cwd(), 'dist');
+    const indexPath = path.join(distPath, 'index.html');
+    if (!fs.existsSync(indexPath)) {
+      throw new Error(`Production build is missing ${indexPath}; run the production build before startup.`);
+    }
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+      res.sendFile(indexPath);
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  startupOk = true;
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    appReady = true;
     console.log(`=======================================================`);
     console.log(`OSINT Intelligence Hub Server running on http://0.0.0.0:${PORT}`);
     console.log(`API credentials status: ${process.env.GEMINI_API_KEY ? 'Available' : 'Missing (AI endpoints report unavailable or extractive fallback)'}`);
     console.log(`=======================================================`);
 
-    // Background 5-minute auto-refresh: search → persist to file → next poll reads fresh file.
-    // This keeps the feed live without waiting for a user to trigger refresh.
+    // Background refreshes use the same source-backed-only path as API refreshes.
     const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
     const autoRefresh = async () => {
       try {
@@ -1714,6 +1811,23 @@ async function startServer() {
     // Start the RSS feed scheduler (checks every minute, refreshes due sources)
     getScheduler().start();
   });
+  server.on('error', () => {
+    appReady = false;
+    startupOk = false;
+  });
 }
 
-startServer();
+// This must be registered after every API route so unknown /api paths never reach the SPA fallback.
+app.use('/api', (_req, res) => {
+  res.status(404).json({
+    status: 'error',
+    mode: responseMode('unavailable'),
+    message: 'API route not found.'
+  });
+});
+
+startServer().catch((error) => {
+  startupOk = false;
+  appReady = false;
+  console.error('[startup] Server failed before becoming ready:', error);
+});

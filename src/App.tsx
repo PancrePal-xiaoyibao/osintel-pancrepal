@@ -4,7 +4,6 @@ import OSINTFeedView from './components/OSINTFeedView';
 import UserAuth from './components/UserAuth';
 import { auth } from './firebase';
 import { onAuthStateChanged } from 'firebase/auth';
-import { loadPatientProfileFromCloud, savePatientProfileToCloud, deletePatientProfileFromCloud } from './lib/firestore-sync';
 import { getLlmProvider, LLM_PROVIDER_IDS } from './lib/llm-providers';
 import { MOCK_15DAY_REPORT, INITIAL_OSINT_FEED, INITIAL_RESOURCE_CENTERS } from './seed-data';
 import { 
@@ -54,12 +53,13 @@ const FloatingChatbot = lazy(() => import('./components/FloatingChatbot'));
 const PROVIDER_PRESET_MODELS: Record<string, string[]> = Object.fromEntries(
   LLM_PROVIDER_IDS.map((id) => [id, getLlmProvider(id).defaultModels])
 );
+const localAuthAllowed = Boolean((import.meta as any).env?.DEV && (import.meta as any).env?.VITE_ENABLE_LOCAL_AUTH === 'true');
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'feed' | 'map' | 'watchdog' | 'report' | 'guidelines' | 'target_insight' | 'patient_profile' | 'ai_elements' | 'hotspot_drugs' | 'help' | 'my'>('feed');
   const [expandedOpsSection, setExpandedOpsSection] = useState<'watchdog' | 'report' | null>(null);
   const [items, setItems] = useState<OSINTItem[]>([]);
-  const [newsRefreshMode, setNewsRefreshMode] = useState<'aggregate' | 'knows' | 'fallback'>('fallback');
+  const [newsRefreshMode, setNewsRefreshMode] = useState<'real' | 'graceful_fallback' | 'demo_only' | 'unavailable'>('unavailable');
   const [newsSources, setNewsSources] = useState<Array<{ source: string; ok: boolean; count: number }>>([]);
   const [searchLog, setSearchLog] = useState<string[]>([]);
   const [newsWindowLabel, setNewsWindowLabel] = useState<'24h' | '7d' | '30d'>('30d');
@@ -96,7 +96,7 @@ export default function App() {
   const [configWatchdogAutoRepair, setConfigWatchdogAutoRepair] = useState<boolean>(true);
   const [configAlertSensitivity, setConfigAlertSensitivity] = useState<'high' | 'medium' | 'low'>('medium');
 
-  // Cloud Auth & Firestore User Session State
+  // Account identity is separate from patient-profile storage.
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [isDemoUser, setIsDemoUser] = useState<boolean>(false);
 
@@ -104,27 +104,9 @@ export default function App() {
     setCurrentUser(firebaseUser);
     setIsDemoUser(isDemo);
     if (firebaseUser) {
-      setConsoleMsg(`Cloud Identity synchronized: Welcome, ${firebaseUser.displayName || firebaseUser.email || 'Scientific Consultant'}.`);
-      
-      // Load molecular health profile from Firestore if it exists
-      loadPatientProfileFromCloud(firebaseUser.uid).then((cloudProfile) => {
-        if (cloudProfile) {
-          setProfile(cloudProfile);
-          setPerspective('personalized');
-          setConsoleMsg(`Firestore Synced: Loaded cloudized molecular bio-profile for [${firebaseUser.displayName || 'Authorized User'}].`);
-        } else {
-          // Sync existing local profile to Firestore if any exists
-          if (profile) {
-            savePatientProfileToCloud(firebaseUser.uid, profile).then(() => {
-              setConsoleMsg(`Firestore Auto-Backup: Saved local patient molecular bio-profile to secure cloud database.`);
-            });
-          }
-        }
-      }).catch((e) => {
-        console.warn('Could not sync profile from Firestore:', e);
-      });
+      setConsoleMsg(`Signed in as ${firebaseUser.displayName || firebaseUser.email || 'Research user'}. Patient profile remains in this browser.`);
     } else {
-      setConsoleMsg('Cloud Identity: Closed remote session. Switched back to guest local access.');
+      setConsoleMsg('Signed out. Browser-local settings and patient profile remain on this device.');
     }
   };
 
@@ -135,7 +117,7 @@ export default function App() {
       } else {
         // Safely guard demo and local-auth logins from being reset by Firebase initial null ticks
         setCurrentUser((current: any) => {
-          if (current && (current.uid === 'demo-pancreas-osint-101' || String(current.uid || '').startsWith('local-'))) {
+          if (current && (current.uid === 'demo-pancreas-osint-101' || (localAuthAllowed && String(current.uid || '').startsWith('local-')))) {
             return current;
           }
           return null;
@@ -148,12 +130,14 @@ export default function App() {
   // Load patient profile and settings from LocalStorage on mount
   useEffect(() => {
     try {
-      // 0. Restore a local username/password session if present
+      // Local username/password sessions are accepted only in an explicitly enabled development build.
       const localAuthRaw = localStorage.getItem('pancreas_local_auth');
       if (localAuthRaw) {
-        const parsed = JSON.parse(localAuthRaw);
-        if (parsed?.user?.uid) {
-          handleUserChanged(parsed.user, true);
+        if (localAuthAllowed) {
+          const parsed = JSON.parse(localAuthRaw);
+          if (parsed?.user?.uid) handleUserChanged(parsed.user, true);
+        } else {
+          localStorage.removeItem('pancreas_local_auth');
         }
       }
 
@@ -306,6 +290,7 @@ export default function App() {
 
       // Safety timeout: if the stream stalls, fall back gracefully.
       const timeout = setTimeout(() => {
+        setNewsRefreshMode((current) => current === 'real' ? 'graceful_fallback' : current);
         setConsoleMsg('检索超时，保留现有情报快照。');
         finish();
       }, 90000);
@@ -320,9 +305,9 @@ export default function App() {
         })
           .then((r) => r.json())
           .then((resObj) => {
-            if (resObj.status === 'ok') {
+            if (resObj.status === 'ok' || resObj.status === 'unavailable') {
               setItems(resObj.data || []);
-              setNewsRefreshMode(resObj.mode || 'fallback');
+              setNewsRefreshMode(resObj.mode || ((resObj.data || []).length ? 'real' : 'unavailable'));
               setNewsSources(resObj.sources || []);
             }
           })
@@ -343,13 +328,15 @@ export default function App() {
         clearTimeout(timeout);
         try {
           const resObj = JSON.parse(ev.data);
-          if (resObj.status === 'ok') {
+          if (resObj.status === 'ok' || resObj.status === 'unavailable') {
             setItems(resObj.data || []);
-            setNewsRefreshMode(resObj.mode || 'fallback');
+            setNewsRefreshMode(resObj.mode || ((resObj.data || []).length ? 'real' : 'unavailable'));
             setNewsSources(resObj.sources || []);
             setNewsWindowLabel((resObj.windows?.[0]?.label || '30d') as '24h' | '7d' | '30d');
             const okSources = (resObj.sources || []).filter((s: { ok: boolean; count: number }) => s.ok && s.count > 0).length;
-            setConsoleMsg(`检索完成: ${resObj.mode} 模式, ${okSources} 个实时信源, ${(resObj.data || []).length} 条情报。`);
+            setConsoleMsg(resObj.mode === 'unavailable'
+              ? '当前没有可用的来源情报。'
+              : `检索完成: ${resObj.mode} 模式, ${okSources} 个实时信源, ${(resObj.data || []).length} 条情报。`);
           }
         } catch { /* ignore */ }
         finish();
@@ -357,6 +344,7 @@ export default function App() {
 
       es.addEventListener('error', () => {
         clearTimeout(timeout);
+        setNewsRefreshMode((current) => current === 'real' ? 'graceful_fallback' : current);
         setConsoleMsg('检索连接中断，保留现有情报快照。');
         finish();
       });
@@ -374,16 +362,7 @@ export default function App() {
     setPerspective('personalized');
     setConsoleMsg('Personalization Engine: Matching criteria successfully updated. Dual-perspective switched to [Personalized Mode].');
 
-    // Sync to Cloud database if authenticated
-    if (currentUser) {
-      savePatientProfileToCloud(currentUser.uid, newProfile)
-        .then(() => {
-          setConsoleMsg('Personalization Engine: Criteria mirrored and synchronised to Cloud Firestore Database.');
-        })
-        .catch((e) => {
-          setConsoleMsg('Personalization Engine: Local storage updated. Cloud backup skipped.');
-        });
-    }
+    setConsoleMsg('Patient profile saved in this browser. It is not synced to your account.');
   };
 
   const handleClearProfile = () => {
@@ -396,13 +375,7 @@ export default function App() {
     }
     setConsoleMsg('Personalization Engine: Criteria cleared. Dual-perspective defaulted back to [Generic Mode].');
 
-    // Remove from Cloud database if authenticated
-    if (currentUser) {
-      deletePatientProfileFromCloud(currentUser.uid)
-        .then(() => {
-          setConsoleMsg('Personalization Engine: Criteria clean request pushed and synchronised to secure Firebase database.');
-        });
-    }
+    setConsoleMsg('Patient profile cleared from this browser.');
   };
 
   // Load initial datasets from backend custom server
@@ -421,10 +394,9 @@ export default function App() {
         const dogObj = await dogRes.json();
         const healthObj = await healthRes.json();
 
-        // If cached file has data, use it; otherwise fall back to live feed or seed
-        const feedItems = feedObj.data?.length ? feedObj.data : INITIAL_OSINT_FEED;
+        const feedItems = Array.isArray(feedObj.data) ? feedObj.data : [];
         setItems(feedItems);
-        setNewsRefreshMode(feedObj.mode || 'fallback');
+        setNewsRefreshMode(feedObj.mode || (feedItems.length ? 'real' : 'unavailable'));
         setNewsSources(feedObj.sources || []);
         setNewsWindowLabel((feedObj.selectedWindow || feedObj.windows?.[0]?.label || '30d') as '24h' | '7d' | '30d');
         setCenters(coordObj.data?.length ? coordObj.data : INITIAL_RESOURCE_CENTERS);
@@ -432,13 +404,12 @@ export default function App() {
         setRuntimeHealth(healthObj.data || null);
       } catch (err) {
         console.error('Failed to sync state from full-stack server endpoints, utilizing offline fallback:', err);
-        // Frontend-only / static deploy fallback: render the bundled seed data
-        // so news, hospitals and treatments still appear without the API server.
+        // Bundled content is demo-only and must never be presented as current intelligence.
         setItems(INITIAL_OSINT_FEED);
-        setNewsRefreshMode('fallback');
+        setNewsRefreshMode(INITIAL_OSINT_FEED.length ? 'demo_only' : 'unavailable');
         setNewsWindowLabel('30d');
         setCenters(INITIAL_RESOURCE_CENTERS);
-        setConsoleMsg('API Server unreachable. Loaded bundled offline dataset (news + centers).');
+        setConsoleMsg('API server unavailable. Showing bundled demo data, which may be outdated.');
       } finally {
         setIsLoading(false);
       }
@@ -454,9 +425,9 @@ export default function App() {
       fetch('/api/osint/feed/cached')
         .then((res) => res.json())
         .then((obj) => {
-          if (obj.status === 'ok' && obj.data?.length > 0) {
-            setItems(obj.data);
-            setNewsRefreshMode(obj.mode || 'fallback');
+          if (obj.status === 'ok' || obj.status === 'unavailable') {
+            setItems(obj.data || []);
+            setNewsRefreshMode(obj.mode || ((obj.data || []).length ? 'real' : 'unavailable'));
             setNewsSources(obj.sources || []);
           }
         })
@@ -516,7 +487,8 @@ export default function App() {
       }
     } catch (err: any) {
       console.error(err);
-      setConsoleMsg('Scraper Exception: Rate limiting or bypass warning triggered.');
+      setNewsRefreshMode((current) => current === 'real' ? 'graceful_fallback' : current);
+      setConsoleMsg('No verified source item was returned; the previous snapshot was kept.');
     } finally {
       setIsFetching(false);
     }
@@ -792,7 +764,7 @@ export default function App() {
 
             {/* Language & Config controls */}
             <div className="flex items-center gap-2">
-              {/* User Sign In/Up & Firebase Syncer Dropdown */}
+              {/* Account sign-in; patient profile storage remains local. */}
               <UserAuth onUserChanged={handleUserChanged} language={activeLanguage} currentUser={currentUser} isDemoUser={isDemoUser} />
 
               {/* Language Selector Dropdown */}
@@ -1615,7 +1587,7 @@ export default function App() {
             {/* Bottom button line */}
             <div className="p-4 bg-zinc-950/90 border-t border-white/10 flex items-center justify-between z-10 relative">
               <span className="text-[9.5px] text-zinc-500 font-mono">
-                System sync indicator: Ready (Auto-Encrypted)
+                Settings are stored in this browser
               </span>
               <div className="flex gap-2">
                 <button

@@ -33,6 +33,8 @@ interface UserAuthProps {
   isDemoUser?: boolean;
 }
 
+const localAuthEnabled = Boolean((import.meta as any).env?.DEV && (import.meta as any).env?.VITE_ENABLE_LOCAL_AUTH === 'true');
+
 export default function UserAuth({ 
   onUserChanged, 
   language, 
@@ -120,6 +122,7 @@ export default function UserAuth({
 
   const handleLocalAuth = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!localAuthEnabled) return;
     if (!username || !password) {
       setError(language === 'ZH' ? '请填写用户名和密码！' : 'Please enter username and password!');
       return;
@@ -235,8 +238,8 @@ export default function UserAuth({
           </h3>
           <p className="text-[10px] text-zinc-400 max-w-[280px] mx-auto leading-normal">
             {language === 'ZH' 
-              ? '联合开启医学循证社区，激活云同步病情画像及专属科学文献推送服务' 
-              : 'Join clinical community to unlock profiles sync and persistent logs'}
+              ? '账号登录不会同步患者画像。画像默认保存在当前浏览器。'
+              : 'Signing in does not sync your patient profile. It stays in this browser by default.'}
           </p>
         </div>
 
@@ -435,8 +438,7 @@ export default function UserAuth({
           )}
         </button>
 
-        {/* Local username/password (test-friendly, .env default account) */}
-        <form onSubmit={handleLocalAuth} className="mt-5 w-full space-y-2.5 text-left">
+        {localAuthEnabled && <form onSubmit={handleLocalAuth} className="mt-5 w-full space-y-2.5 text-left">
           <div className="relative flex items-center justify-center py-0.5">
             <div className="absolute inset-0 border-t border-white/5"></div>
             <span className="relative bg-[#0d0d11] px-2 text-[8px] text-zinc-500 uppercase tracking-widest font-mono">
@@ -458,7 +460,7 @@ export default function UserAuth({
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder={language === 'ZH' ? '用户名 (默认 admin)' : 'Username (default admin)'}
+              placeholder={language === 'ZH' ? '用户名' : 'Username'}
               className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-zinc-650 focus:outline-none focus:ring-1 focus:ring-teal-500/40 font-mono"
             />
           </div>
@@ -468,7 +470,7 @@ export default function UserAuth({
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={language === 'ZH' ? '密码 (默认 pancreas123)' : 'Password (default pancreas123)'}
+              placeholder={language === 'ZH' ? '密码' : 'Password'}
               className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-zinc-650 focus:outline-none focus:ring-1 focus:ring-teal-500/40 font-mono"
             />
           </div>
@@ -494,7 +496,7 @@ export default function UserAuth({
                 : (language === 'ZH' ? '已有账号？切换登录' : 'Have an account? Sign in')}
             </button>
           </div>
-        </form>
+        </form>}
 
         {/* Collapsible toggle for Advanced methods (Google/Email) */}
         <div className="mt-5 w-full">

@@ -16,7 +16,7 @@ Build a first independent deployment version that runs as one process on one VPS
 Keep the first schema small and directly mapped to current UI state:
 - `osint_items` for feed cards and source-backed intelligence items.
 - `resource_centers` for globe/resource-map center records.
-- `patient_profiles` for the personalized profile block.
+- Patient profiles stay in browser `localStorage`; they are not part of the remote schema or account sync.
 - `watchdog_events` for repair logs, errors, and recovery history.
 - `system_reports` for the 15-day summary/report output.
 - `app_settings` for provider, language, and deployment configuration that should survive restarts.
@@ -25,6 +25,8 @@ Schema rules:
 - Store only fields that the current UI can read or the deployment process needs to restore.
 - Preserve source URL, evidence level, and data quality metadata where present.
 - Treat derived scores and summaries as read models, not authoritative records.
+
+The local patient-profile decision supersedes any earlier draft schema row or Firestore persistence assumption. Research requests use only explicitly consented mutation labels and optional city; full profile fields remain local.
 
 ## What Stays Unchanged
 - The demo keeps its current module layout.

@@ -31,14 +31,14 @@ export type NewsRefreshOptions = {
   sourceKey?: string;
   /** Optional callback to stream pipeline log lines (for live UI console). */
   onLog?: (line: string) => void;
-  /** When false, return an empty fallback result instead of synthetic demo items. */
+  /** Synthetic examples are returned only when an explicitly isolated demo caller opts in. */
   allowSyntheticFallback?: boolean;
 };
 
 export type NewsRefreshResult = {
   items: NewsNormalizedItem[];
   windows: NewsWindow[];
-  mode: 'aggregate' | 'fallback';
+  mode: 'real' | 'demo_only' | 'unavailable';
   refreshedAt: string;
   sources: Array<{ source: string; ok: boolean; count: number; reason?: string }>;
 };
@@ -202,24 +202,30 @@ export async function refreshNewsWindows(options: NewsRefreshOptions): Promise<N
   const normalized = mapSearchResultsToNews(aggregateResult.results, observedAt, query);
 
   const anySourceOk = sources.some((s) => s.ok && s.count > 0);
-  const allowSyntheticFallback = options.allowSyntheticFallback !== false;
-  const items = anySourceOk && normalized.length > 0
+  const hasSourceBackedResults = anySourceOk && normalized.length > 0;
+  const allowSyntheticFallback = options.allowSyntheticFallback === true;
+  const items = hasSourceBackedResults
     ? normalized
     : allowSyntheticFallback
       ? buildFallbackItems(query, observedAt)
       : [];
+  const mode: NewsRefreshResult['mode'] = hasSourceBackedResults
+    ? 'real'
+    : allowSyntheticFallback
+      ? 'demo_only'
+      : 'unavailable';
   const ranked = rankNewsItems(dedupeNewsItems(items));
   const windows = buildNewsRefreshWindow({ items: ranked, freshnessWindows }).windows;
 
   const winSummary = windows.map((w) => `${w.label}:${w.items.length}`).join(' ');
-  const feedLine = `[feed] normalized ${normalized.length} → ranked ${ranked.length} items | windows ${winSummary} | mode=${aggregateResult.mode === 'fallback' ? 'fallback' : 'aggregate'}`;
+  const feedLine = `[feed] normalized ${normalized.length} → ranked ${ranked.length} items | windows ${winSummary} | mode=${mode}`;
   console.log(feedLine);
   try { options.onLog?.(feedLine); } catch { /* ignore */ }
 
   return {
     items: ranked,
     windows,
-    mode: aggregateResult.mode === 'fallback' ? 'fallback' : 'aggregate',
+    mode,
     refreshedAt: observedAt,
     sources
   };
