@@ -71,3 +71,6 @@ Plan 007 P1-05/06 部分实现。旧页面仍需逐步迁移。未启用 CloudBa
 1. 新版 CloudBase v2 云函数控制台明确标注「定时触发器：云开发云函数暂不支持」，无法在 TCB 内部直接配置 12 小时 cron 触发器，且旧版 CLI 3.7.0 的 `tcb fn detail/invoke/code update` 暂不兼容该 v2 底座。
 2. 控制台模板默认 3 秒执行超时，首次 `dryRun` 测试命中 `FUNCTIONS_TIME_LIMIT_EXCEEDED (3000ms)`。
 建议改用 **GitHub Actions 每 12 小时定时调度（`.github/workflows/trials-incremental-sync.yml`）+ `--write-db` 直写上海 CloudBase 中心库**（零费用、20 分钟超时、天然支持 cron 与手动触发），TCB 云函数仅保留为按需轻量 API。
+
+## 2026-12-27
+服务密钥只保留在 Actions Secrets。核验写库以 sync_runs 和来源游标为准，部分成功须分渠道检查。

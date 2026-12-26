@@ -62,3 +62,6 @@
 ### 2026-12-26 · 中心临床试验数据库与 TCB 多渠道直写
 
 确立以 CloudBase 上海 PostgreSQL（`adequate-crane-d9g1u83s670d801d0`）作为跨应用共享的中心临床试验数据库，详见 `docs/design/central-trials-database.md`。公共临床层通过 `v1_public_trials` 与 `v1_public_trial_sources` 版本化只读视图对外暴露，应用私有数据严格隔离。内化 `ctgov_v2`、`cde_cn`、`chictr_cn`、`who_ictrp` 四个适配器至 `scripts/trials-adapters/`，并通过 CloudBase 云函数 `cloudfunctions/trials-sync/`（`cloudbaserc.json` 每 12 小时定时触发）直写中心库，替代自托管 Runner。
+
+## 2026-12-27
+以 Actions 每日北京时间 09、21 时为准。写库缺少 Service Key 时失败，国内检索首屏为空时保留游标。

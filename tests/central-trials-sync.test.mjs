@@ -232,3 +232,14 @@ describe('central trials DB direct writer and SQL contract', () => {
     assert.ok(sql.includes('GRANT SELECT ON public.v1_public_trials TO anon, authenticated'));
   });
 });
+
+it('keeps the domestic baseline cursor when a registry returns an empty page', async (t) => {
+  const { CHANNEL_REGISTRY } = await import('../scripts/trials-adapters/index.mjs');
+  t.mock.method(CHANNEL_REGISTRY.cde_cn, 'fetch', async () => ({ rows: [] }));
+  const report = await runIncrementalSync({
+    dryRun: true, channels: ['cde_cn'], diseases: ['lung'], statePath: '/dev/null',
+  });
+  assert.equal(report.runStatus, 'failed');
+  assert.equal(report.channels[0].errorCode, 'EMPTY_REGISTRY_PAGE');
+  assert.equal(report.channels[0].cursorDate, report.baselineSnapshotDate);
+});

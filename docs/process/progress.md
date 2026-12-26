@@ -79,3 +79,6 @@
 - 通过 `tcb db execute` 在上海 CloudBase 环境 `adequate-crane-d9g1u83s670d801d0` 顺序执行 `20261226050000_trial_card_contract.sql` 与 `20261226070000_central_trials_views.sql`。只读核验：`osintel_schema_migrations` 3 条记录齐备，`public.v1_public_trials` 9,918 条（含中国中心 3,289 条）、`osintel_trial_registry_links` 123 条、`public.v1_public_trial_sources` 4 渠道视图就绪。
 - 新增 `src/lib/news/qualityRanking.ts` 并接入 `server.ts`（`/api/osint/feed/cached`）与 `src/components/OSINTFeedView.tsx`：默认过滤超过 18 个月的新闻/指南、超过 3 年的文献/试验以及纯动物/细胞体外实验，取消写死的 7.0 分，改为时效衰减 × 循证权威度 × 患者临床相关性动态计分，并提供「显示历史与基础实验」手动开关。
 - `npm run lint`、`npm run build` 及 22 项单元测试（含 `tests/news-quality-ranking.test.mjs`）全部通过。
+
+## 2026-12-27
+Actions 51996530353 试跑预计新增 140、更新 593。CDE 零行、ChiCTR 405，已加入空页回归测试。

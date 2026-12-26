@@ -177,12 +177,18 @@ export async function runIncrementalSync(options = {}) {
         try {
           const res = await adapter.fetch({
             diseaseCode,
-            sinceDate,
+            sinceDate: prevState?.sources?.[chKey]?.cursorDate || (adapter === CHANNEL_REGISTRY.ctgov_v2 ? sinceDate : lookbackDate),
             maxPages: options.maxPages || 5,
             trackedNctIds: diseaseCode === 'pancreatic' ? trackedNctIds : [],
           });
           if (res.skippedReason) stat.skippedReasons.push(res.skippedReason);
           const fetched = Array.isArray(res.rows) ? res.rows : [];
+          // Domestic searches list existing trials too. An empty first page cannot prove freshness.
+          if (['cde_cn', 'chictr_cn'].includes(chKey) && !fetched.length) {
+            throw Object.assign(new Error('No registry records parsed from domestic search.'), {
+              code: 'EMPTY_REGISTRY_PAGE',
+            });
+          }
           stat.recordsSeen += fetched.length;
           incomingRows.push(...fetched);
         } catch (error) {
@@ -231,7 +237,9 @@ export async function runIncrementalSync(options = {}) {
       recordsChanged: stat.recordsChanged,
       freshnessStatus,
       runStatus,
-      cursorDate: freshnessStatus === 'fresh' ? today : sinceDate,
+      cursorDate: freshnessStatus === 'fresh' && Object.keys(DISEASE_CONFIG).every(code => targetDiseases.includes(code))
+        ? today
+        : prevState?.sources?.[stat.sourceKey]?.cursorDate || latest.date,
       errorCode: stat.errors[0]?.code || null,
       skippedReason: stat.skippedReasons[0] || null,
     };
@@ -244,7 +252,7 @@ export async function runIncrementalSync(options = {}) {
   const outDir = options.outDir || path.join(snapshotsRoot, today);
   const finishedAt = new Date().toISOString();
 
-  const sourcesSummary = {};
+  const sourcesSummary = { ...prevState?.sources };
   for (const ch of channelTelemetry) {
     sourcesSummary[ch.sourceKey] = {
       status: ch.freshnessStatus,
