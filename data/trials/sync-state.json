@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 2,
+  "lastRunAt": "2026-12-26T19:28:57.170Z",
+  "runStatus": "partial",
+  "dryRun": false,
+  "baselineSnapshotDate": "2026-12-21",
+  "lastKnownGoodSnapshotDate": "2026-12-26",
+  "trackedTherapyNctCount": 21,
+  "sources": {
+    "ctgov_v2": {
+      "status": "fresh",
+      "cursorDate": "2026-12-26",
+      "recordsSeen": 753,
+      "recordsChanged": 733,
+      "errorCode": null,
+      "lastSuccessAt": "2026-12-26T19:28:57.170Z"
+    },
+    "cde_cn": {
+      "status": "stale",
+      "cursorDate": "2026-12-21",
+      "recordsSeen": 0,
+      "recordsChanged": 0,
+      "errorCode": "EMPTY_REGISTRY_PAGE",
+      "lastSuccessAt": null
+    },
+    "chictr_cn": {
+      "status": "stale",
+      "cursorDate": "2026-12-21",
+      "recordsSeen": 0,
+      "recordsChanged": 0,
+      "errorCode": "CHICTR_WAF_405_BLOCKED",
+      "lastSuccessAt": null
+    },
+    "cde_china": {
+      "status": "stale",
+      "cursorDate": "2026-12-21",
+      "recordsSeen": 0,
+      "recordsChanged": 0,
+      "errorCode": "EMPTY_REGISTRY_PAGE",
+      "lastSuccessAt": null
+    },
+    "chictr_china": {
+      "status": "stale",
+      "cursorDate": "2026-12-21",
+      "recordsSeen": 0,
+      "recordsChanged": 0,
+      "errorCode": "CHICTR_WAF_405_BLOCKED",
+      "lastSuccessAt": null
+    }
+  },
+  "totals": {
+    "rows": 10058,
+    "added": 140,
+    "updated": 593,
+    "statusChanges": 130
+  },
+  "errors": [
+    {
+      "diseaseCode": "pancreatic",
+      "source": "cde_cn",
+      "code": "EMPTY_REGISTRY_PAGE"
+    },
+    {
+      "diseaseCode": "pancreatic",
+      "source": "chictr_cn",
+      "code": "CHICTR_WAF_405_BLOCKED"
+    },
+    {
+      "diseaseCode": "lung",
+      "source": "cde_cn",
+      "code": "EMPTY_REGISTRY_PAGE"
+    },
+    {
+      "diseaseCode": "lung",
+      "source": "chictr_cn",
+      "code": "CHICTR_WAF_405_BLOCKED"
+    },
+    {
+      "diseaseCode": "ovarian",
+      "source": "cde_cn",
+      "code": "EMPTY_REGISTRY_PAGE"
+    },
+    {
+      "diseaseCode": "ovarian",
+      "source": "chictr_cn",
+      "code": "CHICTR_WAF_405_BLOCKED"
+    },
+    {
+      "diseaseCode": "breast",
+      "source": "cde_cn",
+      "code": "EMPTY_REGISTRY_PAGE"
+    },
+    {
+      "diseaseCode": "breast",
+      "source": "chictr_cn",
+      "code": "CHICTR_WAF_405_BLOCKED"
+    },
+    {
+      "diseaseCode": "biliary",
+      "source": "cde_cn",
+      "code": "EMPTY_REGISTRY_PAGE"
+    },
+    {
+      "diseaseCode": "biliary",
+      "source": "chictr_cn",
+      "code": "CHICTR_WAF_405_BLOCKED"
+    },
+    {
+      "diseaseCode": "gastric",
+      "source": "cde_cn",
+      "code": "EMPTY_REGISTRY_PAGE"
+    },
+    {
+      "diseaseCode": "gastric",
+      "source": "chictr_cn",
+      "code": "CHICTR_WAF_405_BLOCKED"
+    }
+  ]
+}
