@@ -18,3 +18,10 @@ CloudBase 上海环境 adequate-crane-d9g1u83s670d801d0 只读核验结果如下
 - [小程序成长计划限制](https://docs.cloudbase.net/ai/ai-inspire-plan-usage-governance)不允许 Web SDK 使用该项赠送额度。未启用模型、未购买资源包、未执行云端推理。
 - VITE_CLOUDBASE_TRANSLATION 留空。将来只在确认 Web 额度、费用上限及服务端访问控制后，按 [CloudBase 模型清单](https://docs.cloudbase.net/ai/available-models) 和 [Web SDK](https://docs.cloudbase.net/ai/model/web-access) 验证模型，再将开关设为 hy-mt2-lite 并重新构建。开关仅控制应用行为，不能代替云端权限和费用控制。国内正式账号才走混元，海外走本机，不自动切换到收费服务。
 
+
+## 2026-12-27 · 智谱免费模型与新闻翻译
+
+- 仅使用智谱标准接口的 `glm-4.7-flash`，关闭深度思考。密钥放在进程环境或本机 `.env.local` 的 `GLM_API_KEY`，不使用 VITE_ 前缀。云端部署不自动获得本机配置。混元仍未开启。
+- 演示站执行 `npm run translate:demo`，仅处理选定的公开样本。缓存位于 Git 忽略的 data/glm-demo，原文或提示词变化时重新生成。限流时有限重试，可再次运行继续。全部通过后原子替换 src/lib/news/demoZh.json，提交前检查原文、措辞、研究阶段、机构名和数字。原文与缓存不一致时继续使用内置译文。静态站展示预译文，无需访客调用模型。
+- Node 服务仅为已经审核的公开新闻生成内容索引。中文界面点击翻译时，浏览器只提交索引，服务端将标题和摘要发给智谱。索引随进程重启清空，最多保留 500 条。单并发，忙时或服务错误提示改用本机。未审核公开新闻仍只允许本机翻译。手工提交、个人画像、用户密钥与历史对话不进入该调用链。
+- 提示词在 scripts/lib/glmNews.ts。约束术语、媒体署名和证据强度，保留不确定性。校验编号及数字、拒绝截断，不能据此认定医学语义完全正确。EN 下文章翻译入口保持隐藏。

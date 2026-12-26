@@ -1,8 +1,9 @@
+import demoZh from './lib/news/demoZh.json';
 import { OSINTItem, ResourceCenter, SystemReport15Day } from './types';
 
 // Selected from the public pancreatic cancer search cache. Dates are from the search provider.
 export const demoNewsSnapshotAt = "2026-12-26T13:18:35.800Z";
-export const INITIAL_OSINT_FEED: OSINTItem[] = [
+const demoArticles: OSINTItem[] = [
   {
     "id": "sample-www.france24.com",
     "title": "France to get accelerated access to pancreatic cancer treatment Rasonque - France 24",
@@ -123,6 +124,12 @@ export const INITIAL_OSINT_FEED: OSINTItem[] = [
     "translationZh": "胰腺癌的症状\n\n英国癌症研究中心提供的患者科普资料。"
   }
 ];
+
+export const INITIAL_OSINT_FEED: OSINTItem[] = demoArticles.map(item => {
+  const cached = Object.hasOwn(demoZh, item.id) ? demoZh[item.id] : undefined;
+  if (!cached || cached.title !== item.title || cached.summary !== item.summary) return item;
+  return { ...item, translationZh: cached.translation, glmPretranslated: true };
+});
 
 export const INITIAL_RESOURCE_CENTERS: ResourceCenter[] = [
   {

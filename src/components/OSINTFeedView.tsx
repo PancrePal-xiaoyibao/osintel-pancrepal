@@ -1257,7 +1257,7 @@ export default function OSINTFeedView({
                     {item.summary || (language === 'EN' ? 'No abstract available' : '暂无摘要')}
                   </p>
 
-                  {language !== 'EN' && (publicNews(item) || localNewsOnly(item)) && <PublicTranslation localOnly={localNewsOnly(item)} translationZh={item.translationZh} id={item.id} title={item.title} summary={item.summary} />}
+                  {language !== 'EN' && (publicNews(item) || localNewsOnly(item)) && <PublicTranslation localOnly={localNewsOnly(item)} glmNewsHash={item.glmNewsHash} glmPretranslated={item.glmPretranslated} translationZh={item.translationZh} id={item.id} title={item.title} summary={item.summary} />}
 
                   {/* Entities tags & Importance */}
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">

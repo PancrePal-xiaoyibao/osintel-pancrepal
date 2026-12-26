@@ -535,7 +535,7 @@ const NewsCard: React.FC<{ item: OSINTItem }> = ({ item }) => {
           )}
         </div>
       </a>
-      {(publicNews(item) || localNewsOnly(item)) && <PublicTranslation localOnly={localNewsOnly(item)} translationZh={item.translationZh} id={item.id} title={item.title} summary={item.summary} />}
+      {(publicNews(item) || localNewsOnly(item)) && <PublicTranslation localOnly={localNewsOnly(item)} glmNewsHash={item.glmNewsHash} glmPretranslated={item.glmPretranslated} translationZh={item.translationZh} id={item.id} title={item.title} summary={item.summary} />}
     </div>
   );
 }

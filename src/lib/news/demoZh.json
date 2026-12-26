@@ -1,0 +1,44 @@
+{
+  "sample-www.france24.com": {
+    "digest": "db829426026a0205ebef99f11a932014558311e56f42ae1623577defe9e19fcf",
+    "title": "France to get accelerated access to pancreatic cancer treatment Rasonque - France 24",
+    "summary": "Coverage of access to Rasonque in France.",
+    "translation": "法国将加快胰腺癌治疗药物 Rasonque 的准入｜法国24台\n\n报道介绍了 Rasonque 在法国的准入安排。"
+  },
+  "sample-www.sciencenews.org": {
+    "digest": "d4f3afcf03481b04f763b8271d4b3a3f761e5c324fd2ab0b7ec62dad3459ebc0",
+    "title": "Pancreatic cancer research leapt forward in 2026",
+    "summary": "A year in review covering vaccine research and daraxonrasib.",
+    "translation": "2026年胰腺癌研究取得重要进展\n\n年度回顾聚焦疫苗研究和 daraxonrasib。"
+  },
+  "sample-www.scientificamerican.com": {
+    "digest": "da92e939a3c30dbd044bc03524be95e92f4c261946d4f4fb560ee87e8899e389",
+    "title": "A pancreatic cancer drug is one of the biggest breakthroughs of 2026 | Scientific American",
+    "summary": "A science magazine looks back at drug development in 2026.",
+    "translation": "一种胰腺癌药物被评为2026年重大突破之一｜《科学美国人》\n\n《科学美国人》回顾2026年的药物研发进展。"
+  },
+  "sample-www.news-medical.net": {
+    "digest": "413e040e0f6a9d89e739019044358f53c227c185395bec962476b1bdd49b32c5",
+    "title": "New guidelines standardize pathological assessment of pancreatic cancer",
+    "summary": "A report on standardizing pancreatic cancer pathology assessments.",
+    "translation": "新指南规范胰腺癌病理评估\n\n报道介绍了胰腺癌病理评估的标准化工作。"
+  },
+  "sample-news.ki.se": {
+    "digest": "3055f655aa35894933d1bf4d346e13f5d12631a0766cfddfa69d9ea2e1158b39",
+    "title": "New mechanism of pancreatic cancer discovered | Karolinska Institutet",
+    "summary": "An institutional research update on disease mechanisms.",
+    "translation": "发现胰腺癌新机制｜卡罗琳斯卡医学院\n\n研究机构发布了有关疾病机制的最新研究进展。"
+  },
+  "sample-www.ssmhealth.com": {
+    "digest": "442c2c389bd7838c55fa5bf0e2707c2166738b6b1f34bac80497b99df1f01598",
+    "title": "What new therapies offer hope for pancreatic cancer? | SSM Health",
+    "summary": "A patient-facing overview of emerging treatments.",
+    "translation": "哪些新疗法为胰腺癌带来希望？｜SSM Health\n\n面向患者的最新治疗概览。"
+  },
+  "sample-www.cancerresearchuk.org": {
+    "digest": "d3e4ce398f9e8e82f9f9abc27f5f6c418bc1c3b4429a5e9241d7f00f39f697a7",
+    "title": "Symptoms of pancreatic cancer | Cancer Research UK",
+    "summary": "Patient information from Cancer Research UK.",
+    "translation": "胰腺癌症状｜英国癌症研究中心\n\n英国癌症研究中心提供的患者科普资料。"
+  }
+}

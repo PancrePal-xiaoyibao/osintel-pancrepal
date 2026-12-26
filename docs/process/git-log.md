@@ -65,3 +65,5 @@
 - 2026-12-27 Harden scheduled trial writes and preserve domestic cursors，校验前置并限制调度参数。
 
 - 2026-12-27 近 30 天演示搜索快照，新闻日期滑条与双语显示，增加日期和本机翻译权限测试。
+
+- 2026-12-27 集成 GLM-4.7-Flash 公开新闻预译与按需翻译，增加译文约束和隐私测试。

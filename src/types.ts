@@ -22,6 +22,8 @@ export interface OSINTItem {
   source: string;
   publishedAt: string;
   translationZh?: string;
+  glmNewsHash?: string;
+  glmPretranslated?: boolean;
   country: string;
   category: OSINTCategory;
   entities: string[]; // e.g., ["KRAS WT", "ATR inhibitor", "ATM mutation"]

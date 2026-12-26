@@ -32,6 +32,7 @@ import { createCredibilityEngine } from './src/lib/credibility/engine.ts';
 import { createExportPipeline } from './src/lib/export/pipeline.ts';
 import type { ExportFormat } from './src/lib/export/types.ts';
 import dotenv from 'dotenv';
+import { newsTranslator } from './scripts/lib/glmNews.ts';
 
 // Load environment variables
 dotenv.config();
@@ -40,6 +41,20 @@ const app = express();
 const PORT = 3000;
 
 app.use(express.json());
+
+const glmNews = newsTranslator();
+app.post('/api/news/translate/:hash', async (req, res) => {
+  if (!/^[a-f0-9]{64}$/.test(req.params.hash) || Object.keys(req.body ?? {}).length) {
+    return res.sendStatus(400);
+  }
+  try {
+    const translation = await glmNews.translate(req.params.hash);
+    return res.json({ translation });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : '';
+    return res.sendStatus(code === 'unknown' ? 404 : code === 'busy' || code === 'GLM HTTP 429' ? 429 : 502);
+  }
+});
 
 // In-memory data state
 // The API feed is source-backed only. Demo seed content is kept out of server state.
@@ -126,6 +141,10 @@ function mapNewsItems(items: Array<Awaited<ReturnType<typeof refreshNewsWindows>
     freshnessWindow: item.windowLabel,
     centerPriority: item.centerPriority,
     reviewStatus: item.reviewStatus,
+    glmNewsHash: glmNews.register({
+      id: item.itemKey, title: item.title, summary: item.summary || item.patientSummary,
+      url: item.sourceUrl, reviewStatus: item.reviewStatus,
+    }),
     sourceEvidence: item.sourceEvidence
   }));
 }
