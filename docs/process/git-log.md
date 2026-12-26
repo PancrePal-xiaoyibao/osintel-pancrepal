@@ -17,3 +17,4 @@
 - 2026-12-26: Pre-push dry-run, lint, build, and all 178 tests passed on Node 22.19. The isolated 1,000-item scoring and filter/pagination baselines passed at 3.5 ms each; npm reported non-blocking Firebase transitive engine warnings.
 - 2026-12-26: Local built-server smoke returned JSON 200 for `/api/health` and JSON 404 for an unknown API route.
 - 2026-12-26: Recorded the validated P0 implementation in a local commit after the user authorized pushing once dry-run and performance checks passed.
+- 2026-12-26: Pushed `98e8624` to `origin/main`; EdgeOne deployment `dp5pu4950n5v` completed. The static app is updated, while API paths still return the SPA HTML.
