@@ -112,12 +112,12 @@ export default function HelpView({ language, onNavigateToTab }: HelpViewProps) {
     <div className="w-full max-w-7xl mx-auto px-4 py-6 md:py-10 space-y-8 animate-fade-in font-sans">
       
       {/* 🚀 Top Premium Brand Banner (Xiao Yi Bao Mascot Greet) */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-teal-950/20 via-purple-950/25 to-zinc-950 border border-white/10 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 shadow-2xl backdrop-blur-md">
+      <div className="relative overflow-hidden bg-(--surface) border border-white/10 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 shadow-2xl backdrop-blur-md">
         <div className="absolute top-0 right-0 w-96 h-96 bg-purple-500/10 rounded-full blur-[100px] pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-teal-500/10 rounded-full blur-[90px] pointer-events-none" />
         
         {/* Mascot Mascot Floating Logo Wrapper */}
-        <div className="relative shrink-0 p-1.5 bg-gradient-to-tr from-teal-500/20 to-purple-500/20 rounded-full border border-teal-500/30 shadow-inner group">
+        <div className="relative shrink-0 p-1.5 bg-(--surface) rounded-full border border-teal-500/30 shadow-inner group">
           <svg viewBox="0 0 100 100" className="h-24 w-24 md:h-28 md:w-28 drop-shadow-[0_0_12px_rgba(20,184,166,0.3)]" fill="none" xmlns="http://www.w3.org/2000/svg">
             <ellipse cx="50" cy="50" rx="45" ry="45" fill="rgba(20, 184, 166, 0.1)" />
             <rect x="25" y="16" width="50" height="42" rx="21" fill="#14b8a6" stroke="#0d9488" strokeWidth="2" />
@@ -171,7 +171,7 @@ export default function HelpView({ language, onNavigateToTab }: HelpViewProps) {
               placeholder={language === 'ZH' ? '搜索帮助条目/高频词...' : 'Search guidelines...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-zinc-950 border border-white/10 rounded-xl pl-9 pr-4 py-2 text-xs text-zinc-300 placeholder-zinc-500 font-sans focus:outline-none focus:border-purple-500/40 focus:ring-1 focus:ring-purple-500/20"
+              className="w-full bg-zinc-950 border border-white/10 rounded-xl pl-9 pr-4 py-2 text-xs text-zinc-300 placeholder-zinc-500 font-sans focus:outline-none focus:border-(--choice) focus:ring-1 focus:ring-(--choice)/40"
             />
           </div>
 
@@ -184,11 +184,7 @@ export default function HelpView({ language, onNavigateToTab }: HelpViewProps) {
               <button
                 key={seg.id}
                 onClick={() => setActiveSegment(seg.id)}
-                className={`w-full text-left p-3.5 rounded-xl transition flex gap-3.5 items-start cursor-pointer group ${
-                  activeSegment === seg.id 
-                    ? 'bg-purple-950/15 border border-purple-500/30 text-white' 
-                    : 'border border-transparent hover:bg-white/5 text-zinc-400 hover:text-zinc-200'
-                }`}
+                aria-pressed={activeSegment === seg.id} className="action-choice w-full text-left p-3.5 rounded-xl transition flex gap-3.5 items-start cursor-pointer group"
               >
                 <div className={`p-2 rounded-lg shrink-0 ${
                   activeSegment === seg.id ? 'bg-purple-500/20 text-purple-400' : 'bg-zinc-900 group-hover:bg-zinc-850 text-zinc-500'
@@ -196,7 +192,7 @@ export default function HelpView({ language, onNavigateToTab }: HelpViewProps) {
                   {seg.icon}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h4 className="text-xs font-semibold tracking-tight leading-none mb-1 group-hover:text-purple-300 transition">
+                  <h4 className="text-xs font-semibold tracking-tight leading-none mb-1 group-hover:text-(--choice) transition">
                     {seg.title}
                   </h4>
                   <p className="text-[10.5px] text-zinc-500 leading-normal line-clamp-2">
@@ -275,7 +271,7 @@ export default function HelpView({ language, onNavigateToTab }: HelpViewProps) {
             {onNavigateToTab && (
               <button 
                 onClick={() => onNavigateToTab('feed')}
-                className="w-full mt-2.5 bg-gradient-to-r from-teal-500/10 to-teal-400/20 text-teal-300 border border-teal-550/20 py-2 rounded-xl text-xs font-semibold hover:from-teal-500/20 hover:to-teal-400/30 transition text-center flex items-center justify-center gap-1 cursor-pointer"
+                className="action-secondary w-full mt-2.5 border py-2 rounded-xl text-xs font-semibold transition text-center flex items-center justify-center gap-1 cursor-pointer"
               >
                 <span>{language === 'ZH' ? '前往控制中心' : 'Go to Control Center'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />

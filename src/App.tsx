@@ -1,3 +1,4 @@
+import ToolDock from './components/ToolDock';
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { OSINTItem, WatchdogStatus, ResourceCenter, SystemReport15Day, PatientProfile } from './types';
 import OSINTFeedView from './components/OSINTFeedView';
@@ -6,6 +7,7 @@ import { domestic, cloudReady, cloudPublicDatabase, cloudUser, firebaseReady } f
 import { getLlmProvider, LLM_PROVIDER_IDS } from './lib/llm-providers';
 import { MOCK_15DAY_REPORT, INITIAL_OSINT_FEED, INITIAL_RESOURCE_CENTERS } from './seed-data';
 import { 
+  Sun, Moon, Monitor,
   Activity, 
   Terminal, 
   Map, 
@@ -33,7 +35,10 @@ import {
   CheckCircle,
   X
 } from 'lucide-react';
-import { LanguageCode, LANGUAGES, TRANSLATIONS } from './translations';
+import { LanguageCode } from './translations';
+import i18n from './i18n';
+import { useTranslation } from 'react-i18next';
+import type { DiseaseCode } from './lib/clinicalTrialsStore';
 
 const ResourceMapView = lazy(() => import('./components/ResourceMapView'));
 const WatchdogConsoleView = lazy(() => import('./components/WatchdogConsoleView'));
@@ -80,10 +85,39 @@ async function loadPublishedResourceCenters(): Promise<ResourceCenter[]> {
   }
 }
 
+function ThemePicker({ english }: { english: boolean }) {
+  const [mode, setMode] = useState(() => {
+    try {
+      const saved = localStorage.getItem('osintel.theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {}
+    return 'system';
+  });
+  React.useLayoutEffect(() => {
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      document.documentElement.dataset.theme = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode;
+    };
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [mode]);
+  return <div className="theme-picker" role="group" aria-label={english ? 'Appearance' : '外观'}>
+    {([['light', Sun, '白天', 'Light'], ['dark', Moon, '夜间', 'Dark'], ['system', Monitor, '跟随系统', 'System']] as const)
+      .map(([value, Icon, zh, en]) => <button key={value} type="button" title={english ? en : zh}
+        aria-label={english ? en : zh} aria-pressed={mode === value} onClick={() => {
+          setMode(value);
+          try { localStorage.setItem('osintel.theme', value); } catch {}
+        }}><Icon size={17} aria-hidden /></button>)}
+  </div>;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<'feed' | 'trials' | 'map' | 'watchdog' | 'report' | 'guidelines' | 'target_insight' | 'patient_profile' | 'ai_elements' | 'hotspot_drugs' | 'help' | 'my'>('feed');
-  const [expandedOpsSection, setExpandedOpsSection] = useState<'watchdog' | 'report' | null>(null);
+  const [expandedOpsSection, setExpandedOpsSection] = useState<'watchdog' | 'report' | 'health' | null>(null);
   const [items, setItems] = useState<OSINTItem[]>([]);
+  const [snapshotDate, setSnapshotDate] = useState('');
+  const [refreshedAt, setRefreshedAt] = useState<string | null>(null);
   const [newsRefreshMode, setNewsRefreshMode] = useState<'real' | 'graceful_fallback' | 'demo_only' | 'unavailable'>('unavailable');
   const [newsSources, setNewsSources] = useState<Array<{ source: string; ok: boolean; count: number }>>([]);
   const [searchLog, setSearchLog] = useState<string[]>([]);
@@ -96,8 +130,10 @@ export default function App() {
   const [consoleMsg, setConsoleMsg] = useState('System initialized.');
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmissionOpen, setIsSubmissionOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [feedSearchTerm, setFeedSearchTerm] = useState('');
+  const [trialLaunchFilter, setTrialLaunchFilter] = useState<{ query: string; disease: DiseaseCode | 'all' } | null>(null);
 
   // Patient Profile state for Personalization Match engine (탈민/脱敏, stored strictly in LocalStorage)
   const [profile, setProfile] = useState<PatientProfile | null>(null);
@@ -105,7 +141,12 @@ export default function App() {
 
   // Language & Config States (persisted)
   const [activeLanguage, setActiveLanguage] = useState<LanguageCode>('ZH');
-  const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
+  const locale = activeLanguage === 'EN' ? 'en' : 'zh-CN';
+  const { t } = useTranslation(undefined, { lng: locale });
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    void i18n.changeLanguage(locale);
+  }, [locale]);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [isAiElementsOpen, setIsAiElementsOpen] = useState(false);
 
@@ -171,7 +212,7 @@ export default function App() {
       stop = onSnapshot(doc(db, 'users', preferenceUid), snapshot => {
         if (!active || auth.currentUser?.uid !== preferenceUid) return;
         const code = snapshot.data()?.language;
-        if (LANGUAGES.some(option => option.code === code)) {
+        if (code === 'ZH' || code === 'EN') {
           setActiveLanguage(code);
           try { localStorage.setItem('pancreas_osint_language', code); } catch {}
         }
@@ -196,7 +237,7 @@ export default function App() {
 
       // 1. Language Loading
       const savedLang = localStorage.getItem('pancreas_osint_language') as LanguageCode;
-      if (savedLang && ['ZH','ZT','EN','FR','RU','JA','KO','ES','AR','HI'].includes(savedLang)) {
+      if (savedLang === 'ZH' || savedLang === 'EN') {
         setActiveLanguage(savedLang);
       }
 
@@ -269,7 +310,6 @@ export default function App() {
 
   const handleSelectLanguage = (code: LanguageCode) => {
     setActiveLanguage(code);
-    setIsLangDropdownOpen(false);
     try {
       localStorage.setItem('pancreas_osint_language', code);
     } catch (_) {}
@@ -362,6 +402,7 @@ export default function App() {
           .then((resObj) => {
             if (resObj.status === 'ok' || resObj.status === 'unavailable') {
               setItems(resObj.data || []);
+              setRefreshedAt(resObj.refreshedAt ?? null);
               setNewsRefreshMode(resObj.mode || ((resObj.data || []).length ? 'real' : 'unavailable'));
               setNewsSources(resObj.sources || []);
             }
@@ -385,6 +426,7 @@ export default function App() {
           const resObj = JSON.parse(ev.data);
           if (resObj.status === 'ok' || resObj.status === 'unavailable') {
             setItems(resObj.data || []);
+            setRefreshedAt(resObj.refreshedAt ?? null);
             setNewsRefreshMode(resObj.mode || ((resObj.data || []).length ? 'real' : 'unavailable'));
             setNewsSources(resObj.sources || []);
             setNewsWindowLabel((resObj.windows?.[0]?.label || '30d') as '24h' | '7d' | '30d');
@@ -451,6 +493,7 @@ export default function App() {
 
         const feedItems = Array.isArray(feedObj.data) ? feedObj.data : [];
         setItems(feedItems);
+        setRefreshedAt(feedObj.refreshedAt ?? null);
         setNewsRefreshMode(feedObj.mode || (feedItems.length ? 'real' : 'unavailable'));
         setNewsSources(feedObj.sources || []);
         setNewsWindowLabel((feedObj.selectedWindow || feedObj.windows?.[0]?.label || '30d') as '24h' | '7d' | '30d');
@@ -461,6 +504,7 @@ export default function App() {
       } catch (err) {
         console.error('Failed to sync state from full-stack server endpoints, utilizing offline fallback:', err);
         // Bundled content is demo-only and must never be presented as current intelligence.
+        setRefreshedAt(null);
         setItems(INITIAL_OSINT_FEED);
         setNewsRefreshMode(INITIAL_OSINT_FEED.length ? 'demo_only' : 'unavailable');
         setNewsWindowLabel('30d');
@@ -484,6 +528,7 @@ export default function App() {
         .then((obj) => {
           if (obj.status === 'ok' || obj.status === 'unavailable') {
             setItems(obj.data || []);
+            setRefreshedAt(obj.refreshedAt ?? null);
             setNewsRefreshMode(obj.mode || ((obj.data || []).length ? 'real' : 'unavailable'));
             setNewsSources(obj.sources || []);
           }
@@ -504,12 +549,10 @@ export default function App() {
           if (watchdogObj.status === 'ok') {
             setWatchdog(watchdogObj.data);
           }
-          if (healthObj.status === 'ok') {
-            setRuntimeHealth(healthObj.data);
-          }
+          setRuntimeHealth(healthObj.data ?? null);
         })
         .catch(() => {
-          // Silent catch in offline mode to prevent console spam
+          setRuntimeHealth(null);
         });
     }, 15000);
     return () => clearInterval(timer);
@@ -623,6 +666,9 @@ export default function App() {
     }
   };
 
+  const en = activeLanguage === 'EN';
+  const healthLabel = !runtimeHealth ? (en ? 'Unknown' : '未连接') : runtimeHealth.ok ? (en ? 'Healthy' : '正常') : (en ? 'Check' : '需检查');
+  const picker = <ThemePicker english={activeLanguage === 'EN'} />;
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#050505] flex flex-col justify-center items-center relative">
@@ -630,6 +676,7 @@ export default function App() {
           <div className="absolute -top-24 -right-24 w-96 h-96 bg-slate-500/5 rounded-full blur-[100px]"></div>
           <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-white/5 rounded-full blur-[80px]"></div>
         </div>
+        <div hidden>{picker}</div>
         <Activity className="h-10 w-10 text-slate-300 animate-spin mb-4 relative z-10" />
         <p className="text-base font-sans italic text-white relative z-10">Pancreas OSINT.</p>
         <p className="text-xs text-white/45 mt-2 relative z-10 font-mono uppercase tracking-widest">Node active: synchronizing global core registry...</p>
@@ -637,11 +684,17 @@ export default function App() {
     );
   }
 
-  const t = TRANSLATIONS[activeLanguage] || TRANSLATIONS['ZH'];
+  const languageSwitch = (
+    <button type="button" className="action-secondary inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs"
+      lang={en ? 'zh-CN' : 'en'} onClick={() => handleSelectLanguage(en ? 'ZH' : 'EN')}>
+      <Globe className="h-4 w-4" />{en ? '中文' : 'English'}
+    </button>
+  );
 
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-[#050505] flex flex-col justify-center items-center relative py-8 px-4 overflow-y-auto">
+      <div className="min-h-screen bg-[#050505] flex flex-col justify-center items-center relative pt-20 pb-8 px-4 overflow-y-auto">
+        <div className="absolute top-3 right-4 z-20 flex items-center gap-2">{languageSwitch}{picker}</div>
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute -top-32 -right-32 w-[500px] h-[500px] bg-slate-500/[0.03] rounded-full blur-[120px]"></div>
           <div className="absolute -bottom-32 -left-32 w-[400px] h-[400px] bg-zinc-500/[0.02] rounded-full blur-[100px]"></div>
@@ -676,18 +729,18 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen text-zinc-300 flex flex-col font-sans bg-[#050505] selection:bg-[#9333ea]/30 selection:text-white">
+    <div className="app-shell min-h-screen text-zinc-300 flex flex-col font-sans bg-[#050505] selection:bg-[#9333ea]/30 selection:text-white">
       
       {/* Absolute High-Contrast Global Medical Redline Banner */}
       <div className="bg-slate-950/40 text-slate-300 text-[11px] sm:text-xs py-2 px-6 border-b border-white/10 text-center flex justify-center items-center gap-2 select-none leading-normal shrink-0 glass">
         <ShieldAlert className="h-4 w-4 shrink-0 text-slate-400" />
         <span className="font-sans">
-          {t.bannerTitle}
+          {t('bannerTitle')}
         </span>
       </div>
 
       {/* Main Header Wrapper */}
-      <header className="border-b border-white/10 px-4 sm:px-8 py-4 flex flex-col md:flex-row justify-between md:items-center gap-4 glass z-40 sticky top-0 backdrop-blur-md">
+      <header className="border-b border-white/10 px-4 sm:px-8 py-4 flex flex-col md:flex-row justify-between md:items-center gap-4 glass z-40 top-0 backdrop-blur-md">
         <div className="max-w-7xl w-full mx-auto flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
           <div className="flex items-center gap-4">
             <div className="p-1.5 bg-slate-500/10 border border-slate-500/30 rounded-xl shrink-0 flex items-center justify-center shadow-lg shadow-black/20 animate-pulse" title="小胰宝 AI 助手 Mascot">
@@ -750,7 +803,7 @@ export default function App() {
                   小胰宝 <span className="font-extrabold text-slate-300 font-mono tracking-wide uppercase">OSINT</span>
                 </h1>
                 <p className="text-[11px] sm:text-xs text-white/90 font-sans font-medium mt-1.5 leading-snug">
-                  全球胰腺肿瘤开源情报中心
+                  {t('subtitle')}
                 </p>
                 <div className="flex items-center gap-1.5 mt-1">
                   <span className="text-[9px] bg-slate-500/15 border border-slate-500/30 text-slate-300 px-1.5 py-0.25 rounded font-mono uppercase tracking-wide opacity-90">
@@ -761,123 +814,53 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 self-end sm:self-center font-mono">
-            {/* Core Telemetry Quick widgets on Header (Desktop) */}
-            {watchdog && (
-              <div className="flex items-center gap-2 sm:gap-4 text-xs font-mono">
-                <button 
-                  onClick={() => {
-                    const nextVal = expandedOpsSection === 'watchdog' ? null : 'watchdog';
-                    setExpandedOpsSection(nextVal);
-                    if (nextVal) {
-                      setConsoleMsg("智能守护进程控制台已在独立浮窗中打开。");
-                    }
-                  }}
-                  className={`bg-white/5 border px-3 py-1.5 rounded-lg text-left transition cursor-pointer select-none ${
-                    expandedOpsSection === 'watchdog' ? 'border-slate-500/50 bg-slate-950/20' : 'border-white/10 hover:border-slate-500/30'
-                  }`}
-                  title="点击打开智能控制台浮窗"
-                >
-                  <span className="text-white/40 block text-[9px] uppercase tracking-wider cursor-pointer">{t.statusTitle}</span>
-                  <span className="text-slate-300 font-bold flex items-center gap-1 mt-0.5 cursor-pointer">
-                    <span className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-pulse"></span>
-                    HEALTHY
-                  </span>
-                </button>
-
-                <button 
-                  onClick={() => {
-                    const nextVal = expandedOpsSection === 'report' ? null : 'report';
-                    setExpandedOpsSection(nextVal);
-                    if (nextVal) {
-                      setConsoleMsg("15天系统运转综合报告已在独立浮窗中打开。");
-                    }
-                  }}
-                  className={`bg-white/5 border px-3 py-1.5 rounded-lg text-left transition cursor-pointer select-none ${
-                    expandedOpsSection === 'report' ? 'border-slate-500/50 bg-slate-950/20' : 'border-white/10 hover:border-slate-500/30'
-                  }`}
-                  title="点击打开15天运行运维报告浮窗"
-                >
-                  <span className="text-white/40 block text-[9px] uppercase tracking-wider cursor-pointer">{t.uptimeTitle}</span>
-                  <span className="text-white font-medium block mt-0.5 cursor-pointer">{watchdog.uptime}</span>
-                </button>
-
-                <div className="bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg">
-                  <span className="text-white/40 block text-[9px] uppercase tracking-wider">{t.quotaTitle}</span>
-                  <span className="text-slate-300 font-bold block mt-0.5">{watchdog.apiQuotaUsed}</span>
-                </div>
-
-                <div className="bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg min-w-[150px]">
-                  <span className="text-white/40 block text-[9px] uppercase tracking-wider">Runtime Health</span>
-                  <span className={`font-bold block mt-0.5 ${runtimeHealth?.ok ? 'text-slate-300' : 'text-amber-400'}`}>
-                    {runtimeHealth?.ok ? 'OK' : 'CHECK'}
-                  </span>
-                  <span className="text-[10px] text-white/45 block mt-0.5">
-                    {runtimeHealth?.issues?.length ? `${runtimeHealth.issues.length} issue(s)` : 'all probes pass'}
-                  </span>
-                </div>
+          <div className="flex justify-end items-center gap-2 self-end sm:self-center font-mono min-w-0 max-w-full">
+            <details className="ops-summary" onKeyDown={e => {
+              if (e.key === 'Escape') e.currentTarget.open = false;
+            }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}>
+              <summary title={en ? 'System status' : '系统状态'} aria-label={(en ? 'System status ' : '系统状态 ') + healthLabel}>
+                <span className={runtimeHealth?.ok ? 'bg-emerald-500' : runtimeHealth ? 'bg-amber-500' : 'bg-zinc-400'} />
+              </summary>
+              <div className="ops-grid">
+                {([
+                  [t('statusTitle'), watchdog?.status ?? '—', 'watchdog'],
+                  [t('uptimeTitle'), watchdog?.uptime ?? '—', 'report'],
+                  [t('quotaTitle'), watchdog?.apiQuotaUsed ?? '—', 'watchdog'],
+                  [en ? 'API health' : '接口健康', healthLabel, 'health'],
+                ] as const).map(([name, value, section]) =>
+                  <button type="button" key={name} disabled={!watchdog && section === 'watchdog'}
+                    onClick={e => {
+                      e.currentTarget.closest('details')!.open = false;
+                      setExpandedOpsSection(section);
+                    }}>
+                    <span>{name}</span><strong>{value}</strong>
+                    <small>{section === 'health' ? '/api/health' : en ? 'Demo' : '演示指标'}</small>
+                  </button>)}
               </div>
-            )}
+            </details>
 
             {/* Language & Config controls */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap justify-end items-center gap-2">
               {/* Account sign-in; patient profile storage remains local. */}
               <UserAuth onUserChanged={handleUserChanged} language={activeLanguage} currentUser={currentUser} isDemoUser={isDemoUser} />
 
-              {/* Language Selector Dropdown */}
-              <div className="relative font-sans">
-                <button
-                  onClick={() => setIsLangDropdownOpen(!isLangDropdownOpen)}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 bg-zinc-900 border border-white/10 hover:border-slate-500/40 rounded-xl text-xs font-semibold text-zinc-300 transition cursor-pointer"
-                  title="Select Language / 选择语言"
-                >
-                  <Globe className="h-3.5 w-3.5 text-slate-400" />
-                  <span>
-                    {LANGUAGES.find(l => l.code === activeLanguage)?.flag || '🇺🇸'}{' '}
-                    {LANGUAGES.find(l => l.code === activeLanguage)?.localeName || 'EN'}
-                  </span>
-                  <ChevronDown className="h-3 w-3 text-zinc-500" />
-                </button>
-
-                {isLangDropdownOpen && (
-                  <div className="absolute right-0 mt-2 bg-[#0c0c0e] border border-white/10 rounded-xl py-1.5 w-[160px] shadow-2xl z-50 overflow-hidden font-sans">
-                    {LANGUAGES.map((lang) => (
-                      <button
-                        key={lang.code}
-                        onClick={() => handleSelectLanguage(lang.code)}
-                        className={`w-full text-left px-3 py-1.5 text-xs flex items-center justify-between transition cursor-pointer hover:bg-white/5 ${
-                          activeLanguage === lang.code ? 'text-slate-300 font-bold bg-slate-950/10' : 'text-zinc-400'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <span>{lang.flag}</span>
-                          <span>{lang.name}</span>
-                        </span>
-                        {activeLanguage === lang.code && <Check className="h-3.5 w-3.5 text-slate-400 font-bold" />}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              {languageSwitch}
 
               {/* Help Guide Logo & Entrance Button */}
               <button
                 onClick={() => setActiveTab('help')}
-                className={`p-2 bg-gradient-to-tr from-zinc-900 to-zinc-950 hover:from-slate-950/20 hover:to-slate-900/20 text-zinc-300 hover:text-slate-200 border rounded-xl transition cursor-pointer relative group shrink-0 ${
-                  activeTab === 'help' 
-                    ? 'border-slate-500 text-slate-200 bg-slate-950/20' 
-                    : 'border-white/10 hover:border-slate-500/30'
-                }`}
+                aria-pressed={activeTab === 'help'} className="action-choice p-2 border rounded-xl transition cursor-pointer relative group shrink-0"
                 title="帮助中心 & 新手指引 / Help Guide"
               >
                 <HelpCircle className="h-4.5 w-4.5 animate-pulse" />
               </button>
 
+              {picker}
               {/* Config Gear Button */}
               <button
                 onClick={() => setIsConfigOpen(true)}
-                className="p-2 bg-gradient-to-tr from-zinc-900 to-zinc-950 hover:from-slate-950/20 hover:to-slate-900/20 text-zinc-300 hover:text-slate-200 border border-white/10 hover:border-slate-500/30 rounded-xl transition cursor-pointer relative group shrink-0"
-                title={t.configBtnTooltip}
+                className="action-secondary p-2 border rounded-xl transition cursor-pointer relative group shrink-0"
+                title={t('configBtnTooltip')}
               >
                 <Settings className="h-4.5 w-4.5" />
                 <span className="absolute top-0 right-0 flex h-1.5 w-1.5">
@@ -891,44 +874,32 @@ export default function App() {
       </header>
 
       {/* Navigation Sub-Menu Tab items */}
-      <nav className="bg-[#09090b]/80 border-b border-white/10 shrink-0 sticky top-[73px] z-30 backdrop-blur-md">
+      <nav className="bg-[#09090b]/80 border-b border-white/10 shrink-0 sticky top-0 z-30 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex space-x-1 py-2 overflow-x-auto scrollbar-none">
             
             <button
-              onClick={() => setActiveTab('feed')}
-              className={`py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'feed' 
-                  ? 'bg-white/10 text-white font-medium border border-white/15 active-glow' 
-                  : 'text-white/50 hover:text-white hover:bg-white/5'
-              }`}
+              aria-current={activeTab === 'feed' ? 'page' : undefined} onClick={() => setActiveTab('feed')}
+              className="action-choice py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5"
             >
-              <Database className="h-4 w-4 shrink-0 text-zinc-450" />
-              {t.tabFeed}
+              <Database className="h-4 w-4 shrink-0" />
+              {t('tabFeed')}
             </button>
 
             <button
-              onClick={() => setActiveTab('trials')}
-              className={`py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'trials'
-                  ? 'bg-teal-600/15 text-teal-200 font-medium border border-teal-500/30'
-                  : 'text-teal-300/60 hover:text-teal-200 hover:bg-teal-900/10'
-              }`}
+              aria-current={activeTab === 'trials' ? 'page' : undefined} onClick={() => setActiveTab('trials')}
+              className="action-choice py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5"
             >
-              <BookOpen className="h-4 w-4 shrink-0 text-teal-400" />
-              {activeLanguage === 'EN' ? 'Clinical trials' : '临床试验'}
+              <BookOpen className="h-4 w-4 shrink-0" />
+              {t('tabTrials')}
             </button>
 
             <button
-              onClick={() => setActiveTab('my')}
-              className={`py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'my'
-                  ? 'bg-teal-600/15 text-teal-200 font-medium border border-teal-500/30'
-                  : 'text-teal-300/60 hover:text-teal-200 hover:bg-teal-900/10'
-              }`}
+              aria-current={activeTab === 'my' ? 'page' : undefined} onClick={() => setActiveTab('my')}
+              className="action-choice py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5"
             >
-              <HeartPulse className="h-4 w-4 shrink-0 text-teal-400" />
-              {t.tabMy || '我的专属'}
+              <HeartPulse className="h-4 w-4 shrink-0" />
+              {t('tabMy') || '我的专属'}
               {profile ? (
                 <span className="h-1.5 w-1.5 rounded-full bg-teal-400 animate-pulse"></span>
               ) : (
@@ -937,67 +908,47 @@ export default function App() {
             </button>
 
             <button
-              onClick={() => setActiveTab('target_insight')}
-              className={`py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'target_insight' 
-                  ? 'bg-white/10 text-white font-medium border border-white/15 active-glow' 
-                  : 'text-white/50 hover:text-white hover:bg-white/5'
-              }`}
+              aria-current={activeTab === 'target_insight' ? 'page' : undefined} onClick={() => setActiveTab('target_insight')}
+              className="action-choice py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5"
             >
-              <Target className="h-4 w-4 shrink-0 text-slate-400/90" />
-              {t.tabTargetInsight}
+              <Target className="h-4 w-4 shrink-0" />
+              {t('tabTargetInsight')}
             </button>
 
             <button
-              onClick={() => setActiveTab('hotspot_drugs')}
-              className={`py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'hotspot_drugs' 
-                  ? 'bg-slate-600/15 text-slate-200 font-medium border border-slate-500/30' 
-                  : 'text-white/50 hover:text-white hover:bg-white/5'
-              }`}
+              aria-current={activeTab === 'hotspot_drugs' ? 'page' : undefined} onClick={() => setActiveTab('hotspot_drugs')}
+              className="action-choice py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5"
             >
-              <Sparkles className="h-4 w-4 shrink-0 text-slate-400/90" />
-              {t.tabHotspotDrugs}
+              <Sparkles className="h-4 w-4 shrink-0" />
+              {t('tabHotspotDrugs')}
             </button>
 
             <button
-              onClick={() => setActiveTab('map')}
-              className={`py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'map' 
-                  ? 'bg-white/10 text-white font-medium border border-white/15 active-glow' 
-                  : 'text-white/50 hover:text-white hover:bg-white/5'
-              }`}
+              aria-current={activeTab === 'map' ? 'page' : undefined} onClick={() => setActiveTab('map')}
+              className="action-choice py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5"
             >
-              <Map className="h-4 w-4 shrink-0 text-zinc-450" />
-              {t.tabMap}
+              <Map className="h-4 w-4 shrink-0" />
+              {t('tabMap')}
             </button>
 
 
 
             <button
-              onClick={() => setActiveTab('guidelines')}
-              className={`py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'guidelines' 
-                  ? 'bg-white/10 text-white font-medium border border-white/15 active-glow' 
-                  : 'text-white/50 hover:text-white hover:bg-white/5'
-              }`}
+              aria-current={activeTab === 'guidelines' ? 'page' : undefined} onClick={() => setActiveTab('guidelines')}
+              className="action-choice py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5"
             >
-              <FileText className="h-4 w-4 shrink-0 text-zinc-450" />
-              {t.tabGuidelines}
+              <FileText className="h-4 w-4 shrink-0" />
+              {t('tabGuidelines')}
             </button>
 
 
 
             <button
-              onClick={() => setActiveTab('patient_profile')}
-              className={`py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'patient_profile' 
-                  ? 'bg-slate-600/15 text-slate-200 font-medium border border-slate-500/30' 
-                  : 'text-slate-300/60 hover:text-slate-200 hover:bg-slate-900/10'
-              }`}
+              aria-current={activeTab === 'patient_profile' ? 'page' : undefined} onClick={() => setActiveTab('patient_profile')}
+              className="action-choice py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5"
             >
-              <User className="h-4 w-4 shrink-0 text-zinc-400" />
-              {t.tabPatientProfile}
+              <User className="h-4 w-4 shrink-0" />
+              {t('tabPatientProfile')}
               {profile ? (
                 <span className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-pulse"></span>
               ) : (
@@ -1019,7 +970,7 @@ export default function App() {
         <div className="relative z-10 space-y-6">
           
           {/* Dual-Perspective / Matchmaker Status Bar & Control Row */}
-          {activeTab !== 'watchdog' && activeTab !== 'report' && activeTab !== 'guidelines' && activeTab !== 'patient_profile' && activeTab !== 'ai_elements' && activeTab !== 'my' && activeTab !== 'trials' && (
+          {activeTab !== 'hotspot_drugs' && activeTab !== 'watchdog' && activeTab !== 'report' && activeTab !== 'guidelines' && activeTab !== 'patient_profile' && activeTab !== 'ai_elements' && activeTab !== 'my' && activeTab !== 'trials' && (
             <div className="bg-zinc-950/80 border border-white/10 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 glass shadow-xl shadow-black/40">
               <div className="flex items-center gap-3">
                 <div className={`p-2 rounded-lg border transition ${
@@ -1036,20 +987,20 @@ export default function App() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[10px] uppercase tracking-widest font-mono font-bold text-zinc-500">
-                      双视角研判系统
+                      {en ? 'View' : '双视角研判系统'}
                     </span>
                     <span className={`text-[9px] px-1.5 py-0.2 rounded font-bold font-mono tracking-wider ${
                       perspective === 'personalized' 
                         ? 'bg-slate-500/15 text-slate-300 border border-slate-500/30' 
                         : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
                     }`}>
-                      {perspective === 'personalized' ? 'PERSONALIZED MODE / 个性化匹配视角' : 'GENERIC MODE / 全面通用视角'}
+                      {perspective === 'personalized' ? (en ? 'Personalized' : '个性化匹配') : (en ? 'General' : '全局浏览')}
                     </span>
                   </div>
                   <p className="text-xs text-zinc-400 mt-1 leading-normal font-sans">
                     {perspective === 'personalized' && profile
-                       ? `已基于特征（突变: ${profile.mutations.join(', ') || '未选'} | 城市: ${profile.city || '未填'} | 化疗方案等指标）激活个性重排序与高亮契合。`
-                       : '未激活病情特征：情报、临床大厅 and 医疗导航均为全局广谱统计视角。'}
+                       ? (en ? 'Local profile matches are highlighted and ranked first.' : '已根据本机画像优先展示并标记匹配结果。')
+                       : (en ? 'Showing results without profile matching.' : '当前展示全部结果，未使用病情画像匹配。')}
                   </p>
                 </div>
               </div>
@@ -1061,13 +1012,9 @@ export default function App() {
                     setPerspective('generic');
                     setConsoleMsg('Perspective switch: Switched to [Generic Mode] successfully.');
                   }}
-                  className={`py-1.5 px-3 rounded-lg text-xs font-semibold cursor-pointer border transition duration-150 ${
-                    perspective === 'generic'
-                      ? 'bg-zinc-800 border-zinc-700 text-zinc-300 font-medium'
-                      : 'bg-black/40 border-white/5 text-zinc-500 hover:text-zinc-300'
-                  }`}
+                  aria-pressed={perspective === 'generic'} className="action-choice py-1.5 px-3 rounded-lg text-xs font-semibold cursor-pointer border transition duration-150"
                 >
-                  通用大厅视角
+                  {en ? 'General' : '通用大厅视角'}
                 </button>
                 
                 <button
@@ -1080,20 +1027,16 @@ export default function App() {
                       setConsoleMsg('Perspective switch: Switched to [Personalized Mode] successfully.');
                     }
                   }}
-                  className={`py-1.5 px-3 rounded-lg text-xs font-semibold cursor-pointer border transition duration-150 flex items-center gap-1.5 ${
-                    perspective === 'personalized'
-                      ? 'bg-slate-500/10 border-slate-500/40 text-slate-300 font-medium'
-                      : 'bg-black/40 border-white/5 text-zinc-500 hover:text-slate-300 hover:border-slate-500/20'
-                  }`}
+                  aria-pressed={perspective === 'personalized'} className="action-choice py-1.5 px-3 rounded-lg text-xs font-semibold cursor-pointer border transition duration-150 flex items-center gap-1.5"
                 >
                   <Sparkles className="h-3 w-3" />
-                  开启病情个性化拟合视角
+                  {en ? 'Personalized' : '开启病情个性化拟合视角'}
                 </button>
                 
                 {!profile && (
                   <button
                     onClick={() => setActiveTab('patient_profile')}
-                    className="text-[11px] text-slate-300 hover:text-slate-200 underline font-semibold font-sans shrink-0 pl-1"
+                    className="action-link text-[11px] underline font-semibold font-sans shrink-0 pl-1"
                   >
                     维护本地特征 ➔
                   </button>
@@ -1108,13 +1051,13 @@ export default function App() {
                 <div className="bg-[#09090c]/40 border border-zinc-850 rounded-2xl p-6 md:p-8 flex flex-col items-center justify-center text-center max-w-xl mx-auto space-y-4 shadow-xl shadow-black/[0.01] animate-fade-in font-sans">
                   <div className="space-y-2">
                     <span className="text-[10px] uppercase tracking-widest text-slate-300 font-bold font-mono">
-                      云同步与个性化医学研判中心 / CLOUD OSINT CO-PILOT
+                      {en ? 'Local profile' : '本机画像'}
                     </span>
                     <h3 className="text-xl font-light font-serif text-white">
-                      解锁专属胰腺导管癌靶点情报与病例特征云同步
+                      {en ? 'Personalized research' : '个性化学术检索'}
                     </h3>
                     <p className="text-xs text-zinc-400 max-w-md mx-auto leading-relaxed">
-                      欢迎登录学术情报系统。开启后，您的临床组化指标、常驻城市、突变基因等病情特征将全周期加密保存，并自动触发智能化医学重排序重筛选匹配服务。
+                      {en ? 'Your profile stays in this browser. Sharing selected fields for research requires separate permission.' : '画像仅保存在当前浏览器，检索时共享指定字段需要单独授权。'}
                     </p>
                   </div>
                   <UserAuth onUserChanged={handleUserChanged} language={activeLanguage} isInline={true} />
@@ -1130,6 +1073,7 @@ export default function App() {
                 onGenerateSummary={handleGenerateSummary}
                 isFetching={isFetching}
                 statusMessage={consoleMsg}
+                refreshedAt={refreshedAt}
                 newsRefreshMode={newsRefreshMode}
                 newsWindowLabel={newsWindowLabel}
                 newsSources={newsSources}
@@ -1151,7 +1095,13 @@ export default function App() {
 
           {activeTab === 'trials' && (
             <Suspense fallback={<div className="rounded-2xl border border-white/10 bg-zinc-950/80 p-6 text-sm text-zinc-400">Loading clinical trials...</div>}>
-              <ClinicalTrialsView language={activeLanguage} />
+              <ClinicalTrialsView
+                onSnapshot={setSnapshotDate}
+                language={activeLanguage}
+                initialQuery={trialLaunchFilter?.query}
+                initialDisease={trialLaunchFilter?.disease}
+                onConsumeInitialFilter={() => setTrialLaunchFilter(null)}
+              />
             </Suspense>
           )}
 
@@ -1203,7 +1153,14 @@ export default function App() {
 
           {activeTab === 'hotspot_drugs' && (
             <Suspense fallback={<div className="rounded-2xl border border-white/10 bg-zinc-950/80 p-6 text-sm text-zinc-400">Loading drug view...</div>}>
-              <HotspotDrugsView />
+              <HotspotDrugsView
+                items={items}
+                onSnapshot={setSnapshotDate}
+                onOpenTrials={(query, disease) => {
+                  setTrialLaunchFilter({ query, disease: disease ?? 'pancreatic' });
+                  setActiveTab('trials');
+                }}
+              />
             </Suspense>
           )}
 
@@ -1265,22 +1222,23 @@ export default function App() {
                   </div>
                   <div>
                     <h2 className="text-base sm:text-lg font-serif font-light text-white leading-none">
-                      {expandedOpsSection === 'watchdog' ? '智能守望自纠自主诊断控制台 (System Watchdog)' : '15天智能运维与自治评估报告 (Autonomous Quality Audit)'}
+                      {expandedOpsSection === 'health' ? 'API · '+healthLabel : expandedOpsSection === 'watchdog' ? '智能守望自纠自主诊断控制台 (System Watchdog)' : '15天智能运维与自治评估报告 (Autonomous Quality Audit)'}
                     </h2>
                     <p className="text-[10px] text-zinc-500 font-mono tracking-wider uppercase mt-1">
-                      Autonomous Node System Operations Center · Level 2 Extended Control Screen
+                      {expandedOpsSection === 'health' ? '/api/health' : '演示数据 · Demo'}
                     </p>
                   </div>
                 </div>
                 <button 
                   onClick={() => setExpandedOpsSection(null)}
-                  className="p-1.5 px-3 bg-zinc-900 border border-white/10 hover:border-slate-500/25 text-zinc-400 hover:text-slate-300 transition rounded-xl text-xs flex items-center gap-1.5 cursor-pointer font-sans"
+                  className="action-secondary p-1.5 px-3 border transition rounded-xl text-xs flex items-center gap-1.5 cursor-pointer font-sans"
                 >
                   <X className="h-4 w-4" />
                   <span>关闭面板</span>
                 </button>
               </div>
 
+              {expandedOpsSection === 'health' && <p>{runtimeHealth?.issues?.map(i => i.message).join(' · ') || healthLabel}</p>}
               {expandedOpsSection === 'watchdog' && watchdog && (
                 <Suspense fallback={null}>
                   <WatchdogConsoleView 
@@ -1310,62 +1268,25 @@ export default function App() {
               Pancreas OSINT.
             </p>
             <p className="text-white/40">
-              全球去中心化多语对端抗干扰爬取网络 · 100% 独立生命周期评估完成
+              {en ? 'Dates refer to the displayed dataset.' : '数据日期以各页面标注为准。'}
             </p>
           </div>
 
           <div className="flex flex-col items-center md:items-end font-mono text-[10px] space-y-1">
-            <span>Server Local Time: 2026-06-22 UTC+8</span>
-            <div className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-              <span className="text-white/50 tracking-wider">ENGINE: ONLINE</span>
-            </div>
+            {activeTab === 'feed' && refreshedAt && Number.isFinite(Date.parse(refreshedAt)) &&
+              <span>{en ? 'Feed updated' : '情报刷新'} {new Date(refreshedAt).toLocaleString(en ? 'en-GB' : 'zh-CN', {hour12:false,timeZoneName:'short'})}</span>}
+            {activeTab === 'trials' && snapshotDate && <span>{en ? 'Snapshot date' : '登记快照'} · {snapshotDate}</span>}
+            <span>API · {healthLabel}</span>
           </div>
         </div>
       </footer>
 
-      {/* Global advanced AI assistant (floating, bottom-left) */}
       <Suspense fallback={null}>
-        <FloatingChatbot />
+        <FloatingChatbot open={assistantOpen} onClose={() => setAssistantOpen(false)} />
       </Suspense>
-
-      {/* Persistent Shimmering Floating Action Button / Logo for Manual Submission */}
-      <div className="fixed bottom-6 right-6 z-40 select-none">
-        <button
-          onClick={() => setIsSubmissionOpen(true)}
-          className="bg-slate-700 hover:bg-slate-600 text-white font-bold p-3.5 sm:p-4 rounded-full shadow-2xl flex items-center justify-center cursor-pointer transition duration-300 scale-100 hover:scale-105 active:scale-95 group active-glow relative border border-white/20"
-          title="学术协同：投递开源医学新信源 (Manual Suggest Ingest)"
-        >
-          {/* Pulsing ring */}
-          <span className="absolute inset-0 h-full w-full rounded-full bg-slate-500 animate-ping opacity-25 group-hover:opacity-35"></span>
-          
-          <div className="flex items-center gap-2 font-sans text-xs font-semibold tracking-wide">
-            <Sparkles className="h-4.5 w-4.5 text-slate-200 animate-pulse" />
-            <span className="max-w-px overflow-hidden group-hover:max-w-[120px] transition-all duration-300 ease-out whitespace-nowrap opacity-0 group-hover:opacity-100 text-white pr-1">
-              投递开源信源
-            </span>
-          </div>
-        </button>
-      </div>
-
-      {/* Persistent Shimmering Floating Action Button / Logo for OSINT AI Scientist Chatbot */}
-      <div className="fixed bottom-22 right-6 z-40 select-none">
-        <button
-          onClick={() => setIsChatOpen(true)}
-          className="bg-slate-700 hover:bg-slate-600 text-white font-bold p-3.5 sm:p-4 rounded-full shadow-2xl flex items-center justify-center cursor-pointer transition duration-300 scale-100 hover:scale-105 active:scale-95 group active-glow relative border border-white/20"
-          title="医学探索：科幻智慧大脑研究助手 (MDT AI Chatbot)"
-        >
-          {/* Pulsing ring */}
-          <span className="absolute inset-0 h-full w-full rounded-full bg-slate-500 animate-ping opacity-25 group-hover:opacity-35"></span>
-          
-          <div className="flex items-center gap-2 font-sans text-xs font-semibold tracking-wide font-sans">
-            <MessageSquare className="h-4.5 w-4.5 text-slate-200 animate-pulse" />
-            <span className="max-w-px overflow-hidden group-hover:max-w-[120px] transition-all duration-300 ease-out whitespace-nowrap opacity-0 group-hover:opacity-100 text-white pr-1">
-              {t.btnAssistant}
-            </span>
-          </div>
-        </button>
-      </div>
+      {!assistantOpen && !isChatOpen && !isSubmissionOpen && !expandedOpsSection &&
+        <ToolDock english={en} onAssistant={() => setAssistantOpen(true)}
+          onChat={() => setIsChatOpen(true)} onSubmit={() => setIsSubmissionOpen(true)} />}
 
       {/* Manual Ingestion Popup Dialog Portal */}
       <Suspense fallback={null}>
@@ -1433,7 +1354,7 @@ export default function App() {
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-white tracking-wide">
-                    {t.configBtnTooltip}
+                    {t('configBtnTooltip')}
                   </h2>
                   <p className="text-[10px] text-zinc-500 mt-0.5">
                     Configure LLM services, routing credentials, and automated diagnostic modules
@@ -1442,7 +1363,7 @@ export default function App() {
               </div>
               <button 
                 onClick={() => setIsConfigOpen(false)}
-                className="p-1.5 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg text-zinc-400 hover:text-white transition cursor-pointer"
+                className="action-secondary p-1.5 border rounded-lg transition cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1467,7 +1388,7 @@ export default function App() {
                     <select 
                       value={configProvider}
                       onChange={(e) => setConfigProvider(e.target.value)}
-                      className="w-full bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 font-sans outline-none focus:border-slate-500/50 transition cursor-pointer text-xs"
+                      className="w-full bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 font-sans outline-none focus:border-(--choice) transition cursor-pointer text-xs"
                     >
                       <option value="siliconflow">SiliconFlow (DeepSeek, Qwen)</option>
                       <option value="dashscope">Alibaba Cloud DashScope</option>
@@ -1485,12 +1406,12 @@ export default function App() {
                         value={configApiKey}
                         onChange={(e) => setConfigApiKey(e.target.value)}
                         placeholder={`Provide ${configProvider === 'siliconflow' ? 'SiliconFlow' : configProvider} private key...`}
-                        className="w-full bg-zinc-900 border border-white/10 rounded-lg pl-2.5 pr-8 py-1.5 font-mono text-xs text-white placeholder-zinc-600 focus:border-slate-500/50 transition focus:outline-none"
+                        className="w-full bg-zinc-900 border border-white/10 rounded-lg pl-2.5 pr-8 py-1.5 font-mono text-xs text-white placeholder-zinc-600 focus:border-(--choice) transition focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfigApiKey(!showConfigApiKey)}
-                        className="absolute right-2 top-2 text-zinc-500 hover:text-zinc-300 cursor-pointer"
+                        className="action-quiet absolute right-2 top-2 cursor-pointer"
                       >
                         {showConfigApiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                       </button>
@@ -1505,7 +1426,7 @@ export default function App() {
                       value={configBaseUrl}
                       onChange={(e) => setConfigBaseUrl(e.target.value)}
                       placeholder="e.g. https://api.siliconflow.cn/v1"
-                      className="w-full bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white placeholder-zinc-700 focus:border-slate-500/50 transition focus:outline-none"
+                      className="w-full bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white placeholder-zinc-700 focus:border-(--choice) transition focus:outline-none"
                     />
                   </div>
 
@@ -1528,7 +1449,7 @@ export default function App() {
                               setConfigModel('');
                             }
                           }}
-                          className="w-full bg-[#141418] border border-white/10 rounded-lg px-2.5 py-1.5 font-sans outline-none focus:border-slate-500/50 transition cursor-pointer text-xs text-white"
+                          className="w-full bg-[#141418] border border-white/10 rounded-lg px-2.5 py-1.5 font-sans outline-none focus:border-(--choice) transition cursor-pointer text-xs text-white"
                         >
                           {(PROVIDER_PRESET_MODELS[configProvider] || []).map(m => (
                             <option key={m} value={m}>{m}</option>
@@ -1542,7 +1463,7 @@ export default function App() {
                             value={configModel}
                             onChange={(e) => setConfigModel(e.target.value)}
                             placeholder="e.g. your-chosen-model-id"
-                            className="w-full bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white placeholder-zinc-700 focus:border-slate-500/50 transition focus:outline-none animate-fade-in"
+                            className="w-full bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white placeholder-zinc-700 focus:border-(--choice) transition focus:outline-none animate-fade-in"
                           />
                         )}
                       </div>
@@ -1552,7 +1473,7 @@ export default function App() {
                         value={configModel}
                         onChange={(e) => setConfigModel(e.target.value)}
                         placeholder="e.g. deepseek-ai/DeepSeek-V3"
-                        className="w-full bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white placeholder-zinc-650 focus:border-slate-500/50 transition focus:outline-none"
+                        className="w-full bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white placeholder-zinc-650 focus:border-(--choice) transition focus:outline-none"
                       />
                     )}
                   </div>
@@ -1580,9 +1501,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setConfigSimulateOnNoKey(!configSimulateOnNoKey)}
-                      className={`h-5 w-9 rounded-full relative transition shrink-0 cursor-pointer ${
-                        configSimulateOnNoKey ? 'bg-slate-600' : 'bg-zinc-800'
-                      }`}
+                      aria-pressed={configSimulateOnNoKey} className="action-switch h-5 w-9 rounded-full relative transition shrink-0 cursor-pointer"
                     >
                       <span className={`h-3.5 w-3.5 rounded-full bg-white absolute top-0.75 transition-all duration-200 ${
                         configSimulateOnNoKey ? 'left-4.5' : 'left-0.75'
@@ -1601,9 +1520,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setConfigWatchdogAutoRepair(!configWatchdogAutoRepair)}
-                      className={`h-5 w-9 rounded-full relative transition shrink-0 cursor-pointer ${
-                        configWatchdogAutoRepair ? 'bg-slate-600' : 'bg-zinc-800'
-                      }`}
+                      aria-pressed={configWatchdogAutoRepair} className="action-switch h-5 w-9 rounded-full relative transition shrink-0 cursor-pointer"
                     >
                       <span className={`h-3.5 w-3.5 rounded-full bg-white absolute top-0.75 transition-all duration-200 ${
                         configWatchdogAutoRepair ? 'left-4.5' : 'left-0.75'
@@ -1620,11 +1537,7 @@ export default function App() {
                           key={s}
                           type="button"
                           onClick={() => setConfigAlertSensitivity(s as any)}
-                          className={`py-1.5 rounded-lg border text-[10px] uppercase font-mono font-bold transition cursor-pointer ${
-                            configAlertSensitivity === s
-                              ? 'bg-slate-600/20 border-slate-500/40 text-slate-300 font-semibold'
-                              : 'bg-zinc-900 border-white/5 text-zinc-500 hover:bg-white/5'
-                          }`}
+                          aria-pressed={configAlertSensitivity === s} className="action-choice py-1.5 rounded-lg border text-[10px] uppercase font-mono font-bold transition cursor-pointer"
                         >
                           {s}
                         </button>
@@ -1654,7 +1567,7 @@ export default function App() {
                     setIsConfigOpen(false);
                     setIsAiElementsOpen(true);
                   }}
-                  className="px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-xl text-xs font-bold font-sans cursor-pointer flex items-center justify-center gap-1.5 active-glow shrink-0 transition"
+                  className="action-primary px-4 py-2.5 rounded-xl text-xs font-bold font-sans cursor-pointer flex items-center justify-center gap-1.5 shrink-0 transition"
                 >
                   <Sparkles className="h-4 w-4 text-slate-200" />
                   <span>启动沙盒 ➔</span>
@@ -1670,13 +1583,13 @@ export default function App() {
               <div className="flex gap-2">
                 <button
                   onClick={() => setIsConfigOpen(false)}
-                  className="px-3.5 py-1.5 bg-zinc-950 border border-white/10 text-zinc-400 hover:text-zinc-200 rounded-lg text-xs font-semibold cursor-pointer transition duration-150 font-sans"
+                  className="action-secondary px-3.5 py-1.5 border rounded-lg text-xs font-semibold cursor-pointer transition duration-150 font-sans"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSaveGlobalConfig}
-                  className="px-4 py-1.5 bg-slate-700 text-white hover:bg-slate-600 border border-slate-500/30 rounded-lg text-xs font-bold font-sans cursor-pointer flex items-center gap-1.5 active-glow font-sans"
+                  className="action-primary px-4 py-1.5 border rounded-lg text-xs font-bold font-sans cursor-pointer flex items-center gap-1.5 font-sans"
                 >
                   <Save className="h-3.5 w-3.5" />
                   Save System parameters

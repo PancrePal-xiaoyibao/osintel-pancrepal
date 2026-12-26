@@ -42,3 +42,22 @@
 - 2026-12-26: Local Firebase Auth and Firestore preferences integration, project alias and rules. No release of this change.
 - 2026-12-26: Recorded free-tier design and network observations locally. No new deployment.
 - 2026-12-26: Local regional login implementation. Database and rules provisioned separately. No Git push or frontend deployment.
+
+- 2026-12-26 · 首页展示服务端 refreshedAt，外观偏好 osintel.theme 默认跟随系统。临床页在本机按来源、国家地区、靶点主题和状态交叉筛选，按展示日期倒序。EgoLite 本地演示模式验证四项组合 7 条，重置 9,918 条。完整数据仍按千条分页拉取后筛选。此次仅本地修改。
+
+- 2026-12-26 · 本地界面修改，新增 src/components/ToolDock.tsx，包含前一轮未提交的主题和筛选调整。未推送。
+
+
+### 2026-12-26 · 交互配色
+
+本地工作区更新交互样式和组件，未提交或推送。 参见[配色规范](../design/interaction-colors.md)。
+
+- 2026-12-26 · OSINTFeedView 恢复默认展示动态地球，未推送。
+
+### 2026-12-26 · 公开内容翻译与药物证据
+
+本地新增双语药物数据、混元和本机翻译适配器及测试，更新前端依赖和视图。尚未推送。 参见[设计与核验记录](../design/languages-and-therapy-evidence.md)。
+
+### 2026-12-26 · 热点新药联动、中心临床库多渠道同步与 PDAC 新闻质量排序
+
+整理提交并推送近期全部已完成工作（交互配色统一、首页地球恢复、i18next 与本机翻译、20 项胰腺癌药物证据及 9,918 条临床试验联动、中心数据库设计文档与 `v1_public_trials` 视图迁移、内化 4 渠道适配器与 CloudBase 直写、GitHub Actions 每 12 小时增量同步、PDAC 新闻时效与质量排序）。

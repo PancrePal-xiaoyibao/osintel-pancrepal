@@ -355,7 +355,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
           <button 
             type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 px-3 py-1.5 bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white border border-white/10 rounded-xl transition cursor-pointer z-50 flex items-center gap-1.5 text-[10px] font-sans font-bold"
+            className="action-secondary absolute top-4 right-4 px-3 py-1.5 border rounded-xl transition cursor-pointer z-50 flex items-center gap-1.5 text-[10px] font-sans font-bold"
           >
             <span>✕ 关闭沙盒 / Close Sandbox</span>
           </button>
@@ -429,7 +429,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
                 <select
                   value={activeProvider}
                   onChange={(e) => handleProviderChange(e.target.value)}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-500/40 cursor-pointer"
+                  className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-(--choice)/40 cursor-pointer"
                 >
                   {Object.values(PROVIDERS).map((p) => (
                     <option key={p.id} value={p.id}>
@@ -453,7 +453,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
                 placeholder="https://api.yourprovider.com/v1"
-                className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-slate-500/40 font-mono"
+                className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-(--choice)/40 font-mono"
               />
             </div>
 
@@ -466,7 +466,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
                 <button
                   type="button"
                   onClick={() => setShowApiKey(!showApiKey)}
-                  className="text-[10px] text-slate-300 hover:text-white underline font-semibold cursor-pointer"
+                  className="action-link text-[10px] underline font-semibold cursor-pointer"
                 >
                   {showApiKey ? '隐藏秘钥' : '明文显示'}
                 </button>
@@ -477,7 +477,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                   placeholder={`配置 ${PROVIDERS[activeProvider].name} 的 API Key (例: ${PROVIDERS[activeProvider].placeholderKey})`}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-xl pl-3.5 pr-20 py-2.5 text-xs text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-slate-500/40 font-mono"
+                  className="w-full bg-zinc-900 border border-white/10 rounded-xl pl-3.5 pr-20 py-2.5 text-xs text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-(--choice)/40 font-mono"
                 />
                 <span className="absolute right-2 top-2.5 text-[9px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-500 select-none font-mono">
                   AES-256
@@ -496,7 +496,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
               <select
                 value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value)}
-                  className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-500/40 cursor-pointer font-sans"
+                  className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-(--choice)/40 cursor-pointer font-sans"
               >
                 <option value="auto">🌐 Auto-Select (模型智能自动选择)</option>
                 {PROVIDERS[activeProvider].defaultModels.map((m) => (
@@ -514,7 +514,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
                     value={customModelInput}
                     onChange={(e) => setCustomModelInput(e.target.value)}
                     placeholder="请输入大模型完整标识符 (e.g. gpt-4-turbo, deepseek-r1:70b)"
-                    className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-slate-500/40 font-mono"
+                    className="w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-(--choice)/40 font-mono"
                   />
                 </div>
               )}
@@ -525,7 +525,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
               <button
                 type="button"
                 onClick={handleClearConfig}
-                className="flex-1 py-2.5 bg-black/40 hover:bg-zinc-900 border border-white/10 hover:border-white/20 text-zinc-400 hover:text-zinc-200 rounded-xl text-xs font-semibold cursor-pointer transition duration-150"
+                className="action-secondary flex-1 py-2.5 border rounded-xl text-xs font-semibold cursor-pointer transition duration-150"
               >
                 重置此供应商
               </button>
@@ -534,7 +534,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
                 type="button"
                 onClick={handleSaveConfig}
                 disabled={isSaving}
-                className="flex-1 py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-xl text-xs font-semibold cursor-pointer transition duration-150 flex items-center justify-center gap-1 border border-white/10 shadow-lg"
+                className="action-primary flex-1 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition duration-150 flex items-center justify-center gap-1 border shadow-lg"
               >
                 {isSaving ? (
                   <span className="h-4 w-4 rounded-full border-2 border-white/20 border-t-white animate-spin"></span>
@@ -567,7 +567,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
                     handleSendMessage("针对 KRAS G12D 突变靶点治疗，MRTX1133 的药理机制、临床试验缓解率如何？是否有联合用药方向？");
                     setStatusMessage("已向沙盒发送测试指令：探讨胰脏癌 KRAS G12D 靶点。");
                   }}
-                    className="p-2.5 bg-zinc-900/60 hover:bg-white/5 border border-white/5 hover:border-white/15 rounded-xl text-[10px] text-zinc-400 hover:text-white transition text-left cursor-pointer"
+                    className="action-secondary p-2.5 border rounded-xl text-[10px] transition text-left cursor-pointer"
                 >
                   🧬 探讨 KRAS G12D
                 </button>
@@ -577,7 +577,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
                     handleSendMessage("胰腺癌术后由于胰腺外分泌障碍出现严重营养不良与腹泻，如何随餐服用胰酶PERT？标准用量是多少？");
                     setStatusMessage("已向沙盒发送测试指令：探讨胰酶替代疗法 PERT 随餐实操。");
                   }}
-                    className="p-2.5 bg-zinc-900/60 hover:bg-white/5 border border-white/5 hover:border-white/15 rounded-xl text-[10px] text-zinc-400 hover:text-white transition text-left cursor-pointer"
+                    className="action-secondary p-2.5 border rounded-xl text-[10px] transition text-left cursor-pointer"
                 >
                   💊 营养摄入 PERT 用量
                 </button>
@@ -715,7 +715,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
                                 href={c.url} 
                                 target="_blank" 
                                 rel="noreferrer"
-                                className="text-slate-400 hover:text-slate-300 ml-1 font-mono text-[8.5px] uppercase flex items-center gap-0.5 underline shrink-0"
+                                className="action-link ml-1 font-mono text-[8.5px] uppercase flex items-center gap-0.5 underline shrink-0"
                               >
                                 Source
                               </a>
@@ -833,13 +833,13 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
               onChange={(e) => setPromptInput(e.target.value)}
               placeholder={isTyping ? '提供商接口正在反馈中，请耐心等候...' : '输入提问或指令，AI Elements Primitives 进行解析...'}
               disabled={isTyping}
-              className="flex-1 bg-zinc-900 border border-white/10 rounded-xl px-4 py-3 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-slate-500/40 transition disabled:opacity-50 font-sans"
+              className="flex-1 bg-zinc-900 border border-white/10 rounded-xl px-4 py-3 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-(--choice)/40 transition disabled:opacity-50 font-sans"
             />
 
             <button
               type="submit"
               disabled={isTyping || (!promptInput.trim() && attachedFiles.length === 0)}
-                  className="p-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl cursor-pointer transition flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed shrink-0 border border-white/10 shadow-lg"
+                  className="action-primary p-3 rounded-xl cursor-pointer transition flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed shrink-0 border shadow-lg"
               title="提交查询"
             >
               <Send className="h-4.5 w-4.5" />
@@ -871,21 +871,21 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
             <button
               type="button"
               onClick={() => setDocTab('vercel_sdk')}
-              className={`px-3 py-1.5 rounded-lg cursor-pointer transition ${docTab === 'vercel_sdk' ? 'bg-white/5 text-white border border-white/10' : 'text-zinc-500 hover:text-zinc-300'}`}
+              aria-pressed={docTab === 'vercel_sdk'} className="action-choice px-3 py-1.5 rounded-lg cursor-pointer transition"
             >
               1. 安装依赖 & env
             </button>
             <button
               type="button"
               onClick={() => setDocTab('ai_elements')}
-              className={`px-3 py-1.5 rounded-lg cursor-pointer transition ${docTab === 'ai_elements' ? 'bg-white/5 text-white border border-white/10' : 'text-zinc-500 hover:text-zinc-300'}`}
+              aria-pressed={docTab === 'ai_elements'} className="action-choice px-3 py-1.5 rounded-lg cursor-pointer transition"
             >
               2. 路由接口 (chat/route)
             </button>
             <button
               type="button"
               onClick={() => setDocTab('custom_router')}
-              className={`px-3 py-1.5 rounded-lg cursor-pointer transition ${docTab === 'custom_router' ? 'bg-white/5 text-white border border-white/10' : 'text-zinc-500 hover:text-zinc-300'}`}
+              aria-pressed={docTab === 'custom_router'} className="action-choice px-3 py-1.5 rounded-lg cursor-pointer transition"
             >
               3. AI Elements 组件使用
             </button>
@@ -909,7 +909,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
               <div className="bg-zinc-900 p-4 rounded-xl border border-white/10 relative">
                 <button
                   onClick={() => handleCopyCode(`npm install ai @ai-sdk/openai @ai-sdk/google @ai-sdk/anthropic lucide-react`, 'd1')}
-                  className="absolute right-3 top-3 text-[10px] text-slate-400 hover:text-slate-300 font-semibold flex items-center gap-1 cursor-pointer bg-black/40 px-2 py-1 rounded"
+                  className="action-secondary absolute right-3 top-3 text-[10px] font-semibold flex items-center gap-1 cursor-pointer px-2 py-1 rounded"
                 >
                   {copiedCode === 'd1' ? <Check className="h-3 w-3 text-slate-300" /> : <Copy className="h-3 w-3" />}
                   {copiedCode === 'd1' ? '已复制' : '复制代码'}
@@ -932,7 +932,7 @@ export default function AIElementsPlayground({ onClose }: { onClose?: () => void
               <div className="bg-zinc-900 p-4 rounded-xl border border-white/10 relative">
                 <button
                   onClick={() => handleCopyCode(`# Google Gemini API Key\nGEMINI_API_KEY="AIzaSy..."\n\n# OpenAI Key & Base Endpoint\nOPENAI_API_KEY="sk-proj-..."\n\n# SiliconFlow Key\nSILICONFLOW_API_KEY="sk-sf-..."\nSILICONFLOW_BASE_URL="https://api.siliconflow.cn/v1"\n\n# OpenRouter API Key\nOPENROUTER_API_KEY="sk-or-..."`, 'd2')}
-                  className="absolute right-3 top-3 text-[10px] text-slate-400 hover:text-slate-300 font-semibold flex items-center gap-1 cursor-pointer bg-black/40 px-2 py-1 rounded"
+                  className="action-secondary absolute right-3 top-3 text-[10px] font-semibold flex items-center gap-1 cursor-pointer px-2 py-1 rounded"
                 >
                   {copiedCode === 'd2' ? <Check className="h-3 w-3 text-slate-300" /> : <Copy className="h-3 w-3" />}
                   {copiedCode === 'd2' ? '已复制' : '复制代码'}
@@ -970,7 +970,7 @@ OPENROUTER_API_KEY="sk-or-..."`}
               <div className="bg-zinc-900 p-4 rounded-xl border border-white/10 relative max-h-[350px] overflow-y-auto scrollbar-thin">
                 <button
                   onClick={() => handleCopyCode(NEXTJS_RAW_API, 'd3')}
-                  className="absolute right-3 top-3 text-[10px] text-slate-400 hover:text-slate-300 font-semibold flex items-center gap-1 cursor-pointer bg-black/40 px-2 py-1 rounded z-20"
+                  className="action-secondary absolute right-3 top-3 text-[10px] font-semibold flex items-center gap-1 cursor-pointer px-2 py-1 rounded z-20"
                 >
                   {copiedCode === 'd3' ? <Check className="h-3 w-3 text-slate-300" /> : <Copy className="h-3 w-3" />}
                   {copiedCode === 'd3' ? '已复制' : '复制代码'}
@@ -996,7 +996,7 @@ OPENROUTER_API_KEY="sk-or-..."`}
               <div className="bg-zinc-900 p-4 rounded-xl border border-white/10 relative max-h-[350px] overflow-y-auto scrollbar-thin">
                 <button
                   onClick={() => handleCopyCode(NEXTJS_RAW_FE, 'd4')}
-                  className="absolute right-3 top-3 text-[10px] text-slate-400 hover:text-slate-300 font-semibold flex items-center gap-1 cursor-pointer bg-black/40 px-2 py-1 rounded z-20"
+                  className="action-secondary absolute right-3 top-3 text-[10px] font-semibold flex items-center gap-1 cursor-pointer px-2 py-1 rounded z-20"
                 >
                   {copiedCode === 'd4' ? <Check className="h-3 w-3 text-slate-300" /> : <Copy className="h-3 w-3" />}
                   {copiedCode === 'd4' ? '已复制' : '复制代码'}

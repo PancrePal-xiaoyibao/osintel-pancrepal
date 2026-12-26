@@ -150,7 +150,7 @@ export default function ManualSubmissionView({
       <div className="w-full max-w-2xl bg-[#09090b] border border-white/10 rounded-2xl shadow-2xl relative overflow-hidden flex flex-col max-h-[90vh] glass animate-fade-in">
         
         {/* Subtle top decoration light lines */}
-        <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-blue-500 via-indigo-500 to-rose-500"></div>
+        <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-(--choice)"></div>
 
         {/* Header section with X button */}
         <div className="flex justify-between items-center border-b border-white/5 p-5 shrink-0">
@@ -165,7 +165,7 @@ export default function ManualSubmissionView({
           </div>
           <button 
             onClick={onClose}
-            className="p-1.5 text-zinc-400 hover:text-white hover:bg-white/5 rounded-lg transition shrink-0 cursor-pointer"
+            className="action-secondary p-1.5 rounded-lg transition shrink-0 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -201,7 +201,7 @@ export default function ManualSubmissionView({
                   placeholder="例如: Phase III Trial of Gemcitabine and S-1 combination..."
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3.5 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500/60"
+                  className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3.5 text-xs sm:text-sm text-white focus:outline-none focus:border-(--choice)"
                 />
               </div>
 
@@ -216,7 +216,7 @@ export default function ManualSubmissionView({
                     placeholder="例如: PubMed, ASCO Abstract, The Lancet"
                     value={source}
                     onChange={(e) => setSource(e.target.value)}
-                    className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500/60"
+                    className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3 text-xs sm:text-sm text-white focus:outline-none focus:border-(--choice)"
                   />
                 </div>
 
@@ -228,7 +228,7 @@ export default function ManualSubmissionView({
                     placeholder="例如: USA, China, Global"
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
-                    className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500/60"
+                    className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3 text-xs sm:text-sm text-white focus:outline-none focus:border-(--choice)"
                   />
                 </div>
 
@@ -243,7 +243,7 @@ export default function ManualSubmissionView({
                   placeholder="例如: https://pubmed.ncbi.nlm.nih.gov/3029140..."
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
-                  className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3.5 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500/60 font-mono"
+                  className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3.5 text-xs sm:text-sm text-white focus:outline-none focus:border-(--choice) font-mono"
                 />
               </div>
 
@@ -255,7 +255,7 @@ export default function ManualSubmissionView({
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as OSINTCategory)}
-                    className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3 text-xs sm:text-sm text-zinc-300 focus:outline-none focus:border-blue-500/60"
+                    className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3 text-xs sm:text-sm text-zinc-300 focus:outline-none focus:border-(--choice)"
                   >
                     {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
                       <option key={key} value={key}>{label}</option>
@@ -269,7 +269,7 @@ export default function ManualSubmissionView({
                   <select
                     value={evidenceLevel}
                     onChange={(e) => setEvidenceLevel(e.target.value as EvidenceLevel)}
-                    className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3 text-xs sm:text-sm text-zinc-303 focus:outline-none focus:border-blue-500/60"
+                    className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3 text-xs sm:text-sm text-zinc-303 focus:outline-none focus:border-(--choice)"
                   >
                     <option value="A">A级 (金标准RCT指南)</option>
                     <option value="B">B级 (临床II/III期前瞻试验)</option>
@@ -290,7 +290,7 @@ export default function ManualSubmissionView({
                     placeholder="如: KRAS G12D, PERT, Whipple (逗号隔开)"
                     value={entitiesInput}
                     onChange={(e) => setEntitiesInput(e.target.value)}
-                    className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500/60"
+                    className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3 text-xs sm:text-sm text-white focus:outline-none focus:border-(--choice)"
                   />
                 </div>
 
@@ -302,7 +302,7 @@ export default function ManualSubmissionView({
                     placeholder="如: NCT04620165, jRCT1052..."
                     value={clinicalTrialId}
                     onChange={(e) => setClinicalTrialId(e.target.value)}
-                    className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500/60 font-mono"
+                    className="w-full bg-black/60 border border-white/10 rounded-lg py-2 px-3 text-xs sm:text-sm text-white focus:outline-none focus:border-(--choice) font-mono"
                   />
                 </div>
 
@@ -322,7 +322,7 @@ export default function ManualSubmissionView({
                   placeholder="此处填写中文严谨译文或多学科提要。需概括突变特征、临床试用疗效及病理减毒方案..."
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
-                  className="w-full bg-black/60 border border-white/10 rounded-lg py-2.5 px-3.5 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500/60 leading-relaxed font-sans"
+                  className="w-full bg-black/60 border border-white/10 rounded-lg py-2.5 px-3.5 text-xs sm:text-sm text-white focus:outline-none focus:border-(--choice) leading-relaxed font-sans"
                 />
               </div>
 
@@ -331,14 +331,14 @@ export default function ManualSubmissionView({
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="py-2 px-4 bg-zinc-900 border border-white/5 hover:bg-zinc-850 hover:text-white text-xs font-semibold text-zinc-400 rounded-xl cursor-pointer transition"
+                  className="action-secondary py-2 px-4 border text-xs font-semibold rounded-xl cursor-pointer transition"
                 >
                   清空重置
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="py-2 px-5 bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-800 text-xs font-semibold text-white rounded-xl cursor-pointer transition flex items-center gap-1.5 active-glow"
+                  className="action-primary py-2 px-5 text-xs font-semibold rounded-xl cursor-pointer transition flex items-center gap-1.5"
                 >
                   <Send className="h-3.5 w-3.5 text-blue-200" />
                   {isSubmitting ? '正在调用质检探针评估...' : '递交 AI 质检研判'}
@@ -418,13 +418,13 @@ export default function ManualSubmissionView({
               <div className="flex justify-end gap-3 pt-4 border-t border-white/5 shrink-0">
                 <button
                   onClick={handleReset}
-                  className="py-1.5 px-3.5 bg-zinc-900 border border-white/5 hover:bg-zinc-850 text-xs text-zinc-300 font-medium rounded-lg cursor-pointer transition"
+                  className="action-secondary py-1.5 px-3.5 border text-xs font-medium rounded-lg cursor-pointer transition"
                 >
                   继续录入新信源
                 </button>
                 <button
                   onClick={onClose}
-                  className="py-1.5 px-4 bg-blue-600 hover:bg-blue-500 text-xs text-white font-semibold rounded-lg cursor-pointer transition active-glow"
+                  className="action-primary py-1.5 px-4 text-xs font-semibold rounded-lg cursor-pointer transition"
                 >
                   完成退出 
                 </button>

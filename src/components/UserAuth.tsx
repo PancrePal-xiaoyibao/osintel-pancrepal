@@ -245,7 +245,7 @@ export default function UserAuth({
         {showClose && (
           <button 
             onClick={() => setIsOpen(false)}
-            className="absolute right-4 top-4 p-1 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg text-zinc-400 hover:text-white transition cursor-pointer"
+            className="action-secondary absolute right-4 top-4 p-1 border rounded-lg transition cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -270,7 +270,7 @@ export default function UserAuth({
           {[true, false].map(cn => (
             <button key={String(cn)} type="button" aria-pressed={cn === domestic}
               onClick={() => { if (cn !== domestic) changeRegion(cn); }}
-              className={`rounded-lg py-2 text-xs ${cn === domestic ? 'bg-purple-900 text-white' : 'text-zinc-300'}`}>
+              className="action-choice rounded-lg py-2 text-xs">
               {cn ? (language === 'ZH' ? '国内 · 腾讯云' : 'China · CloudBase') : (language === 'ZH' ? '海外 · Firebase' : 'Global · Firebase')}
             </button>
           ))}
@@ -301,7 +301,7 @@ export default function UserAuth({
             onClick={handleGoogleLogin}
             type="button"
             disabled={isLoading}
-            className="w-full py-2.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white border border-white/10 hover:border-white/20 rounded-xl text-xs font-semibold cursor-pointer flex justify-center items-center gap-2 transition font-sans"
+            className="action-secondary w-full py-2.5 border rounded-xl text-xs font-semibold cursor-pointer flex justify-center items-center gap-2 transition font-sans"
           >
             <Chrome className="h-4 w-4 text-rose-450" />
             <span>
@@ -323,8 +323,8 @@ export default function UserAuth({
           <form onSubmit={handleEmailAuth} className="space-y-3 mb-4">
             <input required autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)}
               placeholder={language === 'ZH' ? '邮箱验证码' : 'Email code'} className="w-full p-2 rounded bg-zinc-900 text-white" />
-            <button disabled={isLoading} className="text-sm text-purple-300">{language === 'ZH' ? '验证并继续' : 'Verify'}</button>
-            <button type="button" onClick={() => { setVerify(null); setOtp(''); setSuccess(null); }} className="ml-4 text-xs text-zinc-300">{language === 'ZH' ? '返回' : 'Back'}</button>
+            <button disabled={isLoading} className="action-link text-sm">{language === 'ZH' ? '验证并继续' : 'Verify'}</button>
+            <button type="button" onClick={() => { setVerify(null); setOtp(''); setSuccess(null); }} className="action-quiet ml-4 text-xs">{language === 'ZH' ? '返回' : 'Back'}</button>
           </form>
         ) : (
         <form onSubmit={handleEmailAuth} className="space-y-3 mb-5">
@@ -343,7 +343,7 @@ export default function UserAuth({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl pl-9.5 pr-4 py-2 text-xs text-white placeholder-zinc-650 focus:outline-none focus:ring-1 focus:ring-purple-500/40 font-mono"
+                className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl pl-9.5 pr-4 py-2 text-xs text-white placeholder-zinc-650 focus:outline-none focus:ring-1 focus:ring-(--choice)/40 font-mono"
               />
             </div>
           </div>
@@ -363,7 +363,7 @@ export default function UserAuth({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl pl-9.5 pr-4 py-2 text-xs text-white placeholder-zinc-655 focus:outline-none focus:ring-1 focus:ring-purple-500/40 font-mono"
+                className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl pl-9.5 pr-4 py-2 text-xs text-white placeholder-zinc-655 focus:outline-none focus:ring-1 focus:ring-(--choice)/40 font-mono"
               />
             </div>
           </div>
@@ -372,7 +372,7 @@ export default function UserAuth({
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full mt-2 py-2.5 bg-purple-700 hover:bg-purple-650 text-white rounded-xl text-xs font-bold cursor-pointer transition flex justify-center items-center gap-1.5 font-sans active-glow shadow shadow-purple-900/15"
+            className="action-primary w-full mt-2 py-2.5 rounded-xl text-xs font-bold cursor-pointer transition flex justify-center items-center gap-1.5 font-sans shadow"
           >
             {isLoading ? (
               <div className="h-4 w-4 rounded-full border-2 border-white/20 border-t-white animate-spin"></div>
@@ -393,7 +393,7 @@ export default function UserAuth({
             <button
               onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
               type="button"
-              className="text-[10px] text-zinc-500 hover:text-purple-400 transition cursor-pointer underline font-sans"
+              className="action-link text-[10px] transition cursor-pointer underline font-sans"
             >
               {mode === 'login'
                 ? (language === 'ZH' ? "还没有账户？申请密码快速注册" : "Don't have an account? Sign up")
@@ -415,7 +415,7 @@ export default function UserAuth({
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder={language === 'ZH' ? '昵称（可选）' : 'Display name (optional)'}
-              className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl px-3 py-1.5 text-xs text-white placeholder-zinc-650 focus:outline-none focus:ring-1 focus:ring-teal-500/40 font-mono"
+              className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl px-3 py-1.5 text-xs text-white placeholder-zinc-650 focus:outline-none focus:ring-1 focus:ring-(--choice)/40 font-mono"
             />
           )}
           <div className="relative">
@@ -425,7 +425,7 @@ export default function UserAuth({
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder={language === 'ZH' ? '用户名' : 'Username'}
-              className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-zinc-650 focus:outline-none focus:ring-1 focus:ring-teal-500/40 font-mono"
+              className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-zinc-650 focus:outline-none focus:ring-1 focus:ring-(--choice)/40 font-mono"
             />
           </div>
           <div className="relative">
@@ -435,13 +435,13 @@ export default function UserAuth({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={language === 'ZH' ? '密码' : 'Password'}
-              className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-zinc-650 focus:outline-none focus:ring-1 focus:ring-teal-500/40 font-mono"
+              className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-zinc-650 focus:outline-none focus:ring-1 focus:ring-(--choice)/40 font-mono"
             />
           </div>
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-2 bg-teal-700 hover:bg-teal-600 text-white rounded-xl text-[11px] font-bold cursor-pointer transition flex justify-center items-center gap-1.5"
+            className="action-primary w-full py-2 rounded-xl text-[11px] font-bold cursor-pointer transition flex justify-center items-center gap-1.5"
           >
             {isLoading ? (
               <div className="h-3.5 w-3.5 rounded-full border-2 border-white/20 border-t-white animate-spin"></div>
@@ -453,7 +453,7 @@ export default function UserAuth({
             <button
               type="button"
               onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
-              className="text-[9px] text-zinc-500 hover:text-teal-400 transition cursor-pointer underline"
+              className="action-link text-[9px] transition cursor-pointer underline"
             >
               {mode === 'login'
                 ? (language === 'ZH' ? '没有账号？点此注册' : 'No account? Register')
@@ -474,7 +474,7 @@ export default function UserAuth({
         <button
           onClick={handleDemoLogin}
           type="button"
-          className="w-full py-2.5 bg-gradient-to-r from-purple-800/10 to-indigo-800/10 hover:from-purple-800/20 hover:to-indigo-800/20 text-purple-300 border border-purple-500/25 hover:border-purple-500/40 rounded-xl text-xs font-bold cursor-pointer flex justify-center items-center gap-2 transition duration-150 relative overflow-hidden group font-sans shrink-0 active:scale-[0.98]"
+          className="action-secondary w-full py-2.5 border rounded-xl text-xs font-bold cursor-pointer flex justify-center items-center gap-2 transition duration-150 relative overflow-hidden group font-sans shrink-0 active:scale-[0.98]"
         >
           <Zap className="h-4 w-4 text-purple-400 animate-pulse" />
           <span>
@@ -507,7 +507,7 @@ export default function UserAuth({
 
           <div className="relative group">
             <div className="p-1 px-1.5 bg-zinc-900 border border-white/10 group-hover:border-purple-500/30 rounded-xl flex items-center gap-2">
-              <div className="h-6 w-6 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-[10px] font-bold text-white shadow font-sans uppercase">
+              <div className="h-6 w-6 rounded-lg bg-(--action) text-[#fff] flex items-center justify-center text-[10px] font-bold shadow font-sans uppercase">
                 {(user.displayName?.slice(0, 1) || user.email?.slice(0, 1) || 'U')}
               </div>
               
@@ -524,7 +524,7 @@ export default function UserAuth({
       ) : (
         <button
           onClick={() => setIsOpen(true)}
-          className="flex items-center gap-2 px-3.5 py-1.5 bg-gradient-to-r from-purple-800 to-indigo-900 hover:from-purple-700 hover:to-indigo-800 text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-lg shadow-purple-900/20 active:scale-95 font-sans"
+          className="action-primary flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition shadow-lg active:scale-95 font-sans"
         >
           <LogIn className="h-3.5 w-3.5" />
           <span>{language === 'ZH' ? '登录 / 注册' : 'Sign In / Register'}</span>

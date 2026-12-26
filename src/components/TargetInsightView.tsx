@@ -938,7 +938,7 @@ export default function TargetInsightView({
 
       {/* Top Header Card */}
       <div className="bg-[#09090b] border border-white/10 rounded-2xl p-6 relative overflow-hidden shadow-2xl glass" id="target-header-banner">
-        <div className="absolute top-0 left-0 w-full h-[1.5px] bg-gradient-to-r from-blue-500 via-emerald-500 to-indigo-500"></div>
+        <div className="absolute top-0 left-0 w-full h-[1.5px] bg-(--choice)"></div>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2 flex-wrap">
@@ -985,7 +985,7 @@ export default function TargetInsightView({
                   <span className="text-[10px] text-zinc-500 font-mono uppercase tracking-wider block">5分钟自动刷新周期</span>
                   <button 
                     onClick={() => setIsTimerPaused(!isTimerPaused)}
-                    className="text-zinc-550 hover:text-white transition"
+                    className="action-quiet transition"
                     title={isTimerPaused ? "开始自动刷新倒计时" : "暂停自动刷新倒计时"}
                   >
                     {isTimerPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
@@ -1041,24 +1041,9 @@ export default function TargetInsightView({
                           setActiveId(config.id);
                           setSubSearch('');
                         }}
-                        className={`w-full text-left p-3 rounded-xl transition duration-150 relative overflow-hidden group border cursor-pointer flex items-center justify-between ${
-                          isActive 
-                            ? isTargetMatched(config)
-                              ? 'bg-purple-950/20 border-purple-500/40 text-white font-medium shadow-lg shadow-purple-500/5'
-                              : 'bg-blue-600/10 border-blue-500/40 text-white font-medium shadow-lg shadow-blue-500/5' 
-                            : isTargetMatched(config)
-                              ? 'bg-purple-950/5 border-purple-900/25 hover:border-purple-500/30 text-zinc-300'
-                              : 'bg-black/40 border-white/5 text-zinc-400 hover:text-white hover:border-white/10'
-                        }`}
+                        aria-pressed={isActive} data-matched={isTargetMatched(config)} className="action-choice w-full text-left p-3 rounded-xl transition duration-150 relative overflow-hidden group border cursor-pointer flex items-center justify-between"
                       >
-                        {/* Shimmer light on hover or active */}
-                        {isActive && (
-                          <span className={`absolute left-0 top-0 bottom-0 w-1 ${
-                            isTargetMatched(config)
-                              ? 'bg-gradient-to-b from-purple-400 to-pink-500' 
-                              : 'bg-gradient-to-b from-blue-400 to-indigo-500'
-                          }`}></span>
-                        )}
+                        {isActive && <span className="absolute left-0 top-0 bottom-0 w-1 bg-current" />}
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-xs font-semibold sm:text-xs tracking-wide block">
@@ -1115,22 +1100,14 @@ export default function TargetInsightView({
               <div className="flex bg-black/80 border border-white/5 p-1 rounded-xl shrink-0 self-start">
                 <button
                   onClick={() => setExplainLevel('academic')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1 ${
-                    explainLevel === 'academic' 
-                      ? 'bg-blue-600 text-white font-medium shadow active-glow' 
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
+                  aria-pressed={explainLevel === 'academic'} className="action-choice px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1"
                 >
                   <BookOpen className="h-3.5 w-3.5" />
                   学术专业版
                 </button>
                 <button
                   onClick={() => setExplainLevel('layperson')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1 ${
-                    explainLevel === 'layperson' 
-                      ? 'bg-emerald-600 text-white font-medium shadow active-glow' 
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
+                  aria-pressed={explainLevel === 'layperson'} className="action-choice px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1"
                 >
                   <HelpCircle className="h-3.5 w-3.5" />
                   轻松科普版
@@ -1217,7 +1194,7 @@ export default function TargetInsightView({
                       {drug.stage}
                     </div>
                     <div className="space-y-0.5">
-                      <span className="font-bold text-white text-xs block group-hover:text-blue-400 transition">
+                      <span className="font-bold text-white text-xs block group-hover:text-(--choice) transition">
                         {drug.name}
                       </span>
                       <span className="text-[9px] text-[var(--font-mono)] text-zinc-550 block">
@@ -1239,7 +1216,7 @@ export default function TargetInsightView({
               </span>
               <button
                 onClick={handleApplyFilterToMainFeed}
-                className="py-1.5 px-4 bg-zinc-800 hover:bg-zinc-750 text-xs font-semibold text-white rounded-xl cursor-pointer transition flex items-center gap-1.5 border border-white/5"
+                className="action-secondary py-1.5 px-4 text-xs font-semibold rounded-xl cursor-pointer transition flex items-center gap-1.5 border"
               >
                 <span>在主情报大厅中呈现匹配结果</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -1271,7 +1248,7 @@ export default function TargetInsightView({
                   placeholder="不用到学术大厅，在此输入关键字直接搜索..."
                   value={subSearch}
                   onChange={(e) => setSubSearch(e.target.value)}
-                  className="w-full bg-black/80 border border-white/10 rounded-xl py-2 pl-9 pr-3 text-xs text-white placeholder-zinc-550 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50"
+                  className="w-full bg-black/80 border border-white/10 rounded-xl py-2 pl-9 pr-3 text-xs text-white placeholder-zinc-550 focus:outline-none focus:border-(--choice) focus:ring-1 focus:ring-(--choice)/40"
                   id="target-direct-search-input"
                 />
               </div>
@@ -1294,11 +1271,7 @@ export default function TargetInsightView({
                     <button
                       key={idx}
                       onClick={() => handleQuickChipClick(tag.value, tag.label)}
-                      className={`text-[11px] px-2.5 py-1.5 rounded-lg border transition duration-150 text-left flex flex-col gap-0.5 cursor-pointer max-w-[140px] ${
-                        isCurrentlyActive 
-                          ? 'bg-blue-600/20 border-blue-500/60 text-white' 
-                          : 'bg-zinc-900/60 border-white/5 text-zinc-400 hover:text-white hover:border-white/10 hover:bg-zinc-900'
-                      }`}
+                      aria-pressed={isCurrentlyActive} className="action-choice text-[11px] px-2.5 py-1.5 rounded-lg border transition duration-150 text-left flex flex-col gap-0.5 cursor-pointer max-w-[140px]"
                       title={tag.description}
                     >
                       <span className="font-bold font-mono text-[10px] truncate">{tag.label}</span>
@@ -1324,7 +1297,7 @@ export default function TargetInsightView({
               <button
                 onClick={() => handleCrawlSearch(subSearch || currentConfig.tagFilter)}
                 disabled={isCrawlLoading}
-                className="py-2.5 px-5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-505 disabled:opacity-50 text-xs font-semibold text-white rounded-xl cursor-pointer transition flex items-center justify-center gap-2 shadow-lg hover:shadow-indigo-500/10 active-glow relative overflow-hidden self-start sm:self-center shrink-0 min-w-[140px]"
+                className="action-primary py-2.5 px-5 disabled:opacity-50 text-xs font-semibold rounded-xl cursor-pointer transition flex items-center justify-center gap-2 shadow-lg relative overflow-hidden self-start sm:self-center shrink-0 min-w-[140px]"
                 id="target-search-more-btn"
               >
                 {isCrawlLoading ? (
@@ -1408,7 +1381,7 @@ export default function TargetInsightView({
                         href={getRealItemUrl(item)}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="text-xs sm:text-xs font-semibold text-white leading-relaxed hover:text-blue-400 hover:underline transition flex items-center gap-1.5 cursor-pointer text-left"
+                        className="action-link text-xs sm:text-xs font-semibold leading-relaxed hover:underline transition flex items-center gap-1.5 cursor-pointer text-left"
                         id={`target-title-link-${item.id}`}
                       >
                         <span className="flex-1">{item.title}</span>
@@ -1434,7 +1407,7 @@ export default function TargetInsightView({
                         <div className="flex items-center gap-3">
                           <button
                             onClick={() => toggleItemExpanded(item.id)}
-                            className="text-[10px] text-zinc-400 hover:text-white transition flex items-center gap-0.5"
+                            className="action-quiet text-[10px] transition flex items-center gap-0.5"
                           >
                             <span>{isExpanded ? '收起专业临床释义' : '展开多维深度研读'}</span>
                             {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
@@ -1476,7 +1449,7 @@ export default function TargetInsightView({
                                   href={getRealItemUrl(item)} 
                                   target="_blank" 
                                   rel="referrer noopener"
-                                  className="text-blue-400 hover:text-blue-300 font-medium tracking-wide hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                  className="action-link font-medium tracking-wide hover:underline inline-flex items-center gap-1 cursor-pointer"
                                   id={`item-link-${item.id}`}
                                 >
                                   <span>阅读公开医学期刊文献原文</span>

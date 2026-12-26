@@ -560,7 +560,7 @@ export default function OSINTChatView({
               onNavigateToTab('patient_profile');
               onClose();
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/5 text-zinc-200 border border-white/10 rounded-lg text-[10px] font-semibold hover:bg-white/10 transition cursor-pointer"
+            className="action-secondary inline-flex items-center gap-1.5 px-3 py-1 border rounded-lg text-[10px] font-semibold transition cursor-pointer"
           >
             <Sparkle className="h-3.5 w-3.5 text-slate-300" />
             {t.btnVerifyFile}
@@ -703,28 +703,28 @@ export default function OSINTChatView({
           <div className="flex items-center gap-2">
             <button
               onClick={handleSaveConversation}
-              className="p-1.5 bg-zinc-900 border border-white/5 text-zinc-400 hover:text-zinc-200 rounded-lg transition cursor-pointer"
+              className="action-secondary p-1.5 border rounded-lg transition cursor-pointer"
               title="保存会话"
             >
               <BookOpen className="h-4 w-4" />
             </button>
             <button
               onClick={handleExportConversation}
-              className="p-1.5 bg-zinc-900 border border-white/5 text-zinc-400 hover:text-zinc-200 rounded-lg transition cursor-pointer"
+              className="action-secondary p-1.5 border rounded-lg transition cursor-pointer"
               title="导出会话"
             >
               <FileCheck2 className="h-4 w-4" />
             </button>
             <button 
               onClick={handleClearHistory}
-              className="p-1.5 bg-zinc-900 border border-white/5 text-zinc-400 hover:text-zinc-200 rounded-lg transition cursor-pointer"
+              className="action-secondary p-1.5 border rounded-lg transition cursor-pointer"
               title={t.chatClearTitle}
             >
               <RotateCcw className="h-4 w-4" />
             </button>
             <button 
               onClick={onClose}
-              className="p-1.5 bg-zinc-900 border border-white/5 text-zinc-400 hover:text-white rounded-lg transition cursor-pointer"
+              className="action-secondary p-1.5 border rounded-lg transition cursor-pointer"
               title={t.chatCloseTitle}
             >
               <X className="h-4 w-4" />
@@ -742,12 +742,12 @@ export default function OSINTChatView({
             </div>
             {chatConsentId ? (
               <button type="button" disabled={chatSyncBusy} onClick={handleWithdrawCloudChatSync}
-                className="shrink-0 text-zinc-300 hover:text-white underline underline-offset-2 disabled:opacity-50">
+                className="action-link shrink-0 underline underline-offset-2 disabled:opacity-50">
                 {language === 'ZH' ? '停止云端保存' : 'Stop cloud saving'}
               </button>
             ) : (
               <button type="button" disabled={chatSyncBusy} onClick={() => { setConsentChecked(false); setShowChatConsent(true); }}
-                className="shrink-0 text-slate-200 hover:text-white underline underline-offset-2 disabled:opacity-50">
+                className="action-link shrink-0 underline underline-offset-2 disabled:opacity-50">
                 {language === 'ZH' ? '单独授权保存' : 'Consent to cloud saving'}
               </button>
             )}
@@ -831,7 +831,7 @@ export default function OSINTChatView({
                   <div className="bg-black/50 border border-white/10 rounded-xl overflow-hidden shadow-md">
                     <button 
                       onClick={() => toggleReasoning(msg.id)}
-                      className="w-full text-left px-3 py-2 bg-white/5 flex items-center justify-between text-[10px] text-zinc-300 font-mono hover:bg-white/10 transition cursor-pointer"
+                      className="action-secondary w-full text-left px-3 py-2 flex items-center justify-between text-[10px] font-mono transition cursor-pointer"
                     >
                       <span className="flex items-center gap-1.5">
                         <Brain className="h-3.5 w-3.5 text-slate-300 animate-pulse" />
@@ -861,14 +861,14 @@ export default function OSINTChatView({
                           href={cit.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block text-[10.5px] bg-zinc-900 border border-white/5 hover:border-white/15 rounded-lg p-2.5 hover:bg-white/5 transition cursor-pointer group"
+                          className="action-secondary block text-[10.5px] border rounded-lg p-2.5 transition cursor-pointer group"
                         >
-                          <div className="flex items-center justify-between font-medium text-zinc-100 group-hover:text-slate-300">
+                          <div className="flex items-center justify-between font-medium text-zinc-100 group-hover:text-(--choice)">
                             <span className="truncate flex items-center gap-1.5">
                               <span className="text-[9px] font-mono bg-white/5 text-slate-300 rounded px-1.5 py-0.1">[{cit.id}]</span>
                               {cit.title}
                             </span>
-                            <span className="text-[8px] font-mono text-zinc-500 group-hover:text-slate-300">➔</span>
+                            <span className="text-[8px] font-mono text-zinc-500 group-hover:text-(--choice)">➔</span>
                           </div>
                           <p className="text-[9.5px] text-zinc-400 line-clamp-2 mt-1 italic group-hover:text-zinc-300 font-sans">{cit.excerpt}</p>
                         </a>
@@ -912,7 +912,7 @@ export default function OSINTChatView({
                 key={idx}
                 onClick={() => handleSendMessage(topic.text)}
                 disabled={isTyping}
-                className="shrink-0 px-2 py-1 bg-zinc-900 hover:bg-white/5 text-zinc-300 hover:text-white border border-white/10 hover:border-white/20 rounded-lg text-[9px] font-medium font-sans cursor-pointer transition duration-150 disabled:opacity-50"
+                className="action-secondary shrink-0 px-2 py-1 border rounded-lg text-[9px] font-medium font-sans cursor-pointer transition duration-150 disabled:opacity-50"
               >
                 {topic.label}
               </button>
@@ -929,7 +929,7 @@ export default function OSINTChatView({
                 <span className="max-w-[150px] truncate">{att.name}</span>
                 <button 
                   onClick={() => setDraftAttachments(prev => prev.filter(f => f.id !== att.id))}
-                  className="text-zinc-500 hover:text-white ml-1 text-xs font-semibold cursor-pointer"
+                  className="action-quiet ml-1 text-xs font-semibold cursor-pointer"
                 >
                   ×
                 </button>
@@ -951,9 +951,7 @@ export default function OSINTChatView({
                   <button
                     key={item.id}
                     onClick={() => handleAttachSimulated(item)}
-                    className={`w-full text-left px-2 py-1.5 rounded-lg text-[10px] flex items-center justify-between transition cursor-pointer ${
-                      isSelected ? 'bg-white/5 text-white font-semibold' : 'hover:bg-white/5 text-zinc-300'
-                    }`}
+                    aria-pressed={isSelected} className="action-choice w-full text-left px-2 py-1.5 rounded-lg text-[10px] flex items-center justify-between transition cursor-pointer"
                   >
                     <span>{item.name}</span>
                     <span className="text-zinc-500 text-[9px]">{item.size}</span>
@@ -963,7 +961,7 @@ export default function OSINTChatView({
               <div className="border-t border-white/5 my-1.5"></div>
               <button
                 onClick={triggerFileDialog}
-                className="w-full text-center py-1 bg-white/5 hover:bg-white/10 rounded-lg text-[10px] text-white font-medium transiton cursor-pointer"
+                className="action-secondary w-full text-center py-1 rounded-lg text-[10px] font-medium transiton cursor-pointer"
               >
                 💻 本地上传任意文件 (PDF, PNG, JPG)
               </button>
@@ -989,9 +987,7 @@ export default function OSINTChatView({
             <button
               type="button"
               onClick={() => setShowTemplateDropdown(!showTemplateDropdown)}
-              className={`p-2.5 rounded-xl cursor-pointer transition flex items-center justify-center shrink-0 border border-white/10 shadow-lg ${
-                showTemplateDropdown ? 'bg-slate-700 text-white' : 'bg-zinc-900 text-zinc-300 hover:text-white'
-              }`}
+              aria-pressed={showTemplateDropdown} className="action-choice p-2.5 rounded-xl cursor-pointer transition flex items-center justify-center shrink-0 border shadow-lg"
               title={t.chatAttachFile}
             >
               <Paperclip className="h-4.5 w-4.5" />
@@ -1003,13 +999,13 @@ export default function OSINTChatView({
               onChange={(e) => setInputText(e.target.value)}
               placeholder={isTyping ? t.chatTyping : t.chatPlaceholder}
               disabled={isTyping}
-              className="flex-1 bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-slate-500/40 transition disabled:opacity-50 font-sans"
+              className="flex-1 bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-(--choice)/40 transition disabled:opacity-50 font-sans"
             />
             
             <button
               type="submit"
               disabled={isTyping || (!inputText.trim() && draftAttachments.length === 0)}
-              className="p-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-xl cursor-pointer transition flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed shrink-0 border border-white/10 shadow-lg"
+              className="action-primary p-2.5 rounded-xl cursor-pointer transition flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed shrink-0 border shadow-lg"
             >
               <Send className="h-4.5 w-4.5" />
             </button>
@@ -1030,15 +1026,15 @@ export default function OSINTChatView({
                 : 'If you agree, the current and future chat text will be saved to your CloudBase account. Patient profile fields, LLM configuration and API keys are not stored as cloud records. Chat text may contain information you type, so avoid identifiable personal details. You can stop future saving at any time.'}
             </p>
             <label className="mt-4 flex items-start gap-2.5 text-xs text-zinc-200">
-              <input type="checkbox" checked={consentChecked} onChange={event => setConsentChecked(event.target.checked)} className="mt-0.5 accent-slate-300" />
+              <input type="checkbox" checked={consentChecked} onChange={event => setConsentChecked(event.target.checked)} className="mt-0.5 accent-(--action)" />
               <span>{language === 'ZH' ? '我已阅读并单独同意保存对话正文。' : 'I have read this and separately agree to save chat text.'}</span>
             </label>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setShowChatConsent(false)} className="rounded-lg px-3 py-2 text-xs text-zinc-300 hover:bg-white/5">
+              <button type="button" onClick={() => setShowChatConsent(false)} className="action-secondary rounded-lg px-3 py-2 text-xs">
                 {language === 'ZH' ? '暂不' : 'Not now'}
               </button>
               <button type="button" disabled={!consentChecked || chatSyncBusy} onClick={handleEnableCloudChatSync}
-                className="rounded-lg bg-slate-200 px-3 py-2 text-xs font-semibold text-zinc-900 disabled:opacity-40">
+                className="action-primary rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-40">
                 {language === 'ZH' ? '同意并开启' : 'Agree and enable'}
               </button>
             </div>

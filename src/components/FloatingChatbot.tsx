@@ -90,8 +90,7 @@ function readStoredConfig(provider: string): { apiKey: string; baseUrl: string; 
   return { apiKey: '', baseUrl: defaults.defaultBaseUrl, model: defaults.defaultModels[0] || '' };
 }
 
-export default function FloatingChatbot() {
-  const [open, setOpen] = useState(false);
+export default function FloatingChatbot({open, onClose}: {open:boolean; onClose:()=>void}) {
   const [showSettings, setShowSettings] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
 
@@ -261,21 +260,9 @@ export default function FloatingChatbot() {
 
   return (
     <>
-      {/* Floating action button */}
-      {!open && (
-        <button
-          onClick={() => setOpen(true)}
-          className="fixed bottom-6 left-6 z-[60] h-14 w-14 rounded-2xl bg-gradient-to-tr from-teal-600 to-purple-600 text-white shadow-2xl shadow-black/40 flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer group"
-          title="AI 助手"
-        >
-          <Bot className="h-6 w-6" />
-          <span className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-teal-400 border-2 border-[#050505] animate-pulse" />
-        </button>
-      )}
-
       {/* Chat window */}
       {open && (
-        <div className="fixed bottom-6 left-6 z-[60] w-[min(94vw,420px)] h-[min(82vh,640px)] flex flex-col rounded-2xl border border-white/15 bg-[#0b0f17] shadow-2xl shadow-black/60 overflow-hidden glass">
+        <div className="fixed bottom-4 left-[3vw] z-[60] w-[min(94vw,420px)] h-[min(82vh,640px)] flex flex-col rounded-2xl border border-white/15 bg-[#0b0f17] shadow-2xl shadow-black/60 overflow-hidden glass">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-zinc-950/60">
             <div className="flex items-center gap-2">
@@ -288,16 +275,16 @@ export default function FloatingChatbot() {
               </div>
             </div>
             <div className="flex items-center gap-1">
-              <button onClick={handleNewChat} title="新对话" className="p-1.5 text-zinc-400 hover:text-teal-300 hover:bg-white/5 rounded-lg cursor-pointer">
+              <button onClick={handleNewChat} title="新对话" className="action-secondary p-1.5 rounded-lg cursor-pointer">
                 <Plus className="h-4 w-4" />
               </button>
-              <button onClick={() => setShowHistory((v) => !v)} title="历史对话" className={`p-1.5 rounded-lg cursor-pointer ${showHistory ? 'text-teal-300 bg-white/5' : 'text-zinc-400 hover:text-teal-300 hover:bg-white/5'}`}>
+              <button onClick={() => setShowHistory((v) => !v)} title="历史对话" aria-pressed={showHistory} className="action-choice p-1.5 rounded-lg cursor-pointer">
                 <MessageSquare className="h-4 w-4" />
               </button>
-              <button onClick={() => setShowSettings((v) => !v)} title="配置" className={`p-1.5 rounded-lg cursor-pointer ${showSettings ? 'text-teal-300 bg-white/5' : 'text-zinc-400 hover:text-teal-300 hover:bg-white/5'}`}>
+              <button onClick={() => setShowSettings((v) => !v)} title="配置" aria-pressed={showSettings} className="action-choice p-1.5 rounded-lg cursor-pointer">
                 <Settings className="h-4 w-4" />
               </button>
-              <button onClick={() => setOpen(false)} title="关闭" className="p-1.5 text-zinc-400 hover:text-rose-300 hover:bg-white/5 rounded-lg cursor-pointer">
+              <button onClick={onClose} title="关闭" className="p-1.5 text-zinc-400 hover:text-rose-300 hover:bg-white/5 rounded-lg cursor-pointer">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -308,7 +295,7 @@ export default function FloatingChatbot() {
             <div className="absolute top-[57px] left-0 right-0 bottom-0 z-10 bg-[#0b0f17]/98 backdrop-blur p-3 overflow-y-auto">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-semibold text-zinc-300">历史对话 ({conversations.length})</span>
-                <button onClick={handleNewChat} className="text-[11px] text-teal-300 flex items-center gap-1 cursor-pointer"><Plus className="h-3 w-3" />新建</button>
+                <button onClick={handleNewChat} className="action-link text-[11px] flex items-center gap-1 cursor-pointer"><Plus className="h-3 w-3" />新建</button>
               </div>
               <div className="space-y-1.5">
                 {conversations.map((c) => (
@@ -348,7 +335,7 @@ export default function FloatingChatbot() {
 
               <div>
                 <label className="block text-[10px] text-zinc-500 mb-1 uppercase tracking-wider">提供商 Provider</label>
-                <select value={provider} onChange={(e) => setProvider(e.target.value)} className="w-full text-xs bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-teal-500/50">
+                <select value={provider} onChange={(e) => setProvider(e.target.value)} className="w-full text-xs bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-(--choice)">
                   {LLM_PROVIDER_IDS.map((id) => (
                     <option key={id} value={id}>{getLlmProvider(id).name}</option>
                   ))}
@@ -357,19 +344,19 @@ export default function FloatingChatbot() {
 
               <div>
                 <label className="block text-[10px] text-zinc-500 mb-1 uppercase tracking-wider">模型 Model</label>
-                <select value={model} onChange={(e) => setModel(e.target.value)} className="w-full text-xs bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-teal-500/50 mb-1.5">
+                <select value={model} onChange={(e) => setModel(e.target.value)} className="w-full text-xs bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-(--choice) mb-1.5">
                   {modelOptions.map((m) => (
                     <option key={m} value={m}>{m}</option>
                   ))}
                 </select>
-                <input value={customModel} onChange={(e) => setCustomModel(e.target.value)} placeholder="或自定义模型名 (覆盖上方)" className="w-full text-xs bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-teal-500/50" />
+                <input value={customModel} onChange={(e) => setCustomModel(e.target.value)} placeholder="或自定义模型名 (覆盖上方)" className="w-full text-xs bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-(--choice)" />
               </div>
 
               <div>
                 <label className="block text-[10px] text-zinc-500 mb-1 uppercase tracking-wider">API Key（留空则用服务端托管/仿真）</label>
                 <div className="relative">
-                  <input type={showKey ? 'text' : 'password'} value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={providerDef.placeholderKey} className="w-full text-xs bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-2 pr-9 text-white focus:outline-none focus:border-teal-500/50" />
-                  <button onClick={() => setShowKey((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 cursor-pointer">
+                  <input type={showKey ? 'text' : 'password'} value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={providerDef.placeholderKey} className="w-full text-xs bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-2 pr-9 text-white focus:outline-none focus:border-(--choice)" />
+                  <button onClick={() => setShowKey((v) => !v)} className="action-quiet absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer">
                     {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                   </button>
                 </div>
@@ -377,15 +364,15 @@ export default function FloatingChatbot() {
 
               <div>
                 <label className="block text-[10px] text-zinc-500 mb-1 uppercase tracking-wider">Base URL（可选）</label>
-                <input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={providerDef.defaultBaseUrl} className="w-full text-xs bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-teal-500/50" />
+                <input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={providerDef.defaultBaseUrl} className="w-full text-xs bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-(--choice)" />
               </div>
 
               <div>
                 <label className="block text-[10px] text-zinc-500 mb-1 uppercase tracking-wider">系统上下文 / 记忆设定（可选）</label>
-                <textarea value={context} onChange={(e) => setContext(e.target.value)} rows={3} placeholder="例如：你是胰腺癌科研助手，回答需附循证依据..." className="w-full text-xs bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-teal-500/50 resize-none leading-relaxed" />
+                <textarea value={context} onChange={(e) => setContext(e.target.value)} rows={3} placeholder="例如：你是胰腺癌科研助手，回答需附循证依据..." className="w-full text-xs bg-zinc-950 border border-white/10 rounded-lg px-2.5 py-2 text-white focus:outline-none focus:border-(--choice) resize-none leading-relaxed" />
               </div>
 
-              <button onClick={saveConfig} className="w-full bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold py-2 rounded-lg cursor-pointer transition">保存配置</button>
+              <button onClick={saveConfig} className="action-primary w-full text-xs font-semibold py-2 rounded-lg cursor-pointer transition">保存配置</button>
             </div>
           )}
 
@@ -406,7 +393,7 @@ export default function FloatingChatbot() {
                     <div className="mb-2">
                       <button
                         onClick={() => setExpandedReasoning((p) => ({ ...p, [m.id]: !p[m.id] }))}
-                        className="flex items-center gap-1 text-[10px] text-purple-300 hover:text-purple-200 cursor-pointer font-mono"
+                        className="action-link flex items-center gap-1 text-[10px] cursor-pointer font-mono"
                       >
                         {expandedReasoning[m.id] ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                         <Brain className="h-3 w-3" /> 思维链 Thinking
@@ -444,12 +431,12 @@ export default function FloatingChatbot() {
                 }
               }}
               placeholder="输入消息，Enter 发送..."
-              className="flex-1 bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-teal-500/50"
+              className="flex-1 bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-(--choice)"
             />
             <button
               onClick={send}
               disabled={loading || !input.trim()}
-              className="bg-teal-600 hover:bg-teal-500 text-white rounded-xl px-3.5 flex items-center cursor-pointer transition disabled:opacity-50"
+              className="action-primary rounded-xl px-3.5 flex items-center cursor-pointer transition disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
             </button>

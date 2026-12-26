@@ -242,17 +242,17 @@ export default function WarRoomGlobe() {
         </div>
         <div className="mt-2 flex items-center justify-between text-xs">
           <span className="text-zinc-300">{STREAM_LOGS[logIndex]}</span>
-          <span className="text-[10px] text-emerald-400 font-mono">LIVE</span>
+          <span className="text-[10px] text-emerald-400 font-mono">示意</span>
         </div>
       </div>
-      <div ref={mountRef} className="relative h-[340px] rounded-2xl border border-white/10 bg-[radial-gradient(circle_at_top,#0f172a_0,#050507_70%)] overflow-hidden">
-        <div className="absolute inset-x-0 top-3 flex items-center justify-center gap-3 px-4 text-[9px] text-zinc-400 font-mono">
+      <div ref={mountRef} className="network-map relative h-[280px] rounded-2xl border border-white/10 bg-[radial-gradient(circle_at_top,#0f172a_0,#050507_70%)] overflow-hidden">
+        <div className="absolute inset-x-0 top-3 flex flex-wrap items-center justify-center gap-2 px-4 text-[9px] text-zinc-400 font-mono">
           <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Center</span>
           <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-sky-400" /> Trial</span>
           <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-purple-400" /> Drug</span>
           <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-orange-400" /> Support</span>
         </div>
-        <div className="absolute inset-x-0 bottom-3 flex items-center justify-between px-4 text-[10px] text-zinc-500 font-mono">
+        <div className="absolute inset-x-0 bottom-3 flex flex-wrap items-center justify-between px-2 text-[10px] text-zinc-500 font-mono">
           <span className="flex items-center gap-1"><Share2 className="h-3 w-3" /> {LINKS.length} links</span>
           <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {HOSPITAL_NODES.length} centres</span>
           <span className="flex items-center gap-1"><Activity className="h-3 w-3" /> 24h / 7d / 30d</span>

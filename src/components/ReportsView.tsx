@@ -228,22 +228,14 @@ ${report.recommendations.map((rec, i) => `提案 #${i + 1}: ${rec} [沙箱预编
         <div className="flex border-b border-white/5 sm:border-none p-1 bg-black/40 rounded-xl">
           <button
             onClick={() => setActiveTab('audit')}
-            className={`py-2 px-4 text-xs font-semibold transition flex items-center gap-2 rounded-lg cursor-pointer ${
-              activeTab === 'audit' 
-                ? 'bg-blue-600/15 border border-blue-500/30 text-blue-300 font-bold active-glow' 
-                : 'border border-transparent text-zinc-400 hover:text-white'
-            }`}
+            aria-pressed={activeTab === 'audit'} className="action-choice py-2 px-4 text-xs font-semibold transition flex items-center gap-2 rounded-lg cursor-pointer"
           >
             <TrendingUp className="h-3.5 w-3.5" />
             15天独立运行审计评估报告
           </button>
           <button
             onClick={() => setActiveTab('prd')}
-            className={`py-2 px-4 text-xs font-semibold transition flex items-center gap-2 rounded-lg cursor-pointer ${
-              activeTab === 'prd' 
-                ? 'bg-blue-600/15 border border-blue-500/30 text-blue-300 font-bold active-glow' 
-                : 'border border-transparent text-zinc-400 hover:text-white'
-            }`}
+            aria-pressed={activeTab === 'prd'} className="action-choice py-2 px-4 text-xs font-semibold transition flex items-center gap-2 rounded-lg cursor-pointer"
           >
             <BookOpen className="h-3.5 w-3.5" />
             PRD 需求与系统自升级规格书
@@ -554,7 +546,7 @@ ${report.recommendations.map((rec, i) => `提案 #${i + 1}: ${rec} [沙箱预编
             {/* Close */}
             <button 
               onClick={() => setIsShareModalOpen(false)}
-              className="absolute right-5 top-5 p-1 px-1.5 bg-zinc-900 hover:bg-zinc-850 border border-white/10 rounded-lg text-zinc-400 hover:text-white transition cursor-pointer text-xs font-mono"
+              className="action-secondary absolute right-5 top-5 p-1 px-1.5 border rounded-lg transition cursor-pointer text-xs font-mono"
             >
               Close
             </button>
@@ -616,7 +608,7 @@ ${report.recommendations.map((rec, i) => `提案 #${i + 1}: ${rec} [沙箱预编
 
                   <button
                     onClick={() => handleCopyToClipboard(sharePreviewWeChatText, 'wechat')}
-                    className="py-1 px-3 bg-emerald-700 hover:bg-emerald-650 text-white text-[10px] font-bold rounded-lg transition active:scale-95 flex items-center gap-1 shrink-0"
+                    className="action-primary py-1 px-3 text-[10px] font-bold rounded-lg transition active:scale-95 flex items-center gap-1 shrink-0"
                   >
                     {copiedChannel === 'wechat' ? '✓ 已复制朋友圈文案' : '一键复制口令文案'}
                   </button>
@@ -642,7 +634,7 @@ ${report.recommendations.map((rec, i) => `提案 #${i + 1}: ${rec} [沙箱预编
                 <div className="text-right">
                   <button
                     onClick={() => handleCopyToClipboard(sharePreviewFeishuText, 'feishu')}
-                    className="py-1 px-3 bg-blue-800 hover:bg-blue-750 text-white text-[10px] font-bold rounded-lg transition active:scale-95 inline-flex items-center gap-1"
+                    className="action-primary py-1 px-3 text-[10px] font-bold rounded-lg transition active:scale-95 inline-flex items-center gap-1"
                   >
                     {copiedChannel === 'feishu' ? '✓ 已复制 Markdown 消息卡片' : '复制 Feishu 卡片 JSON'}
                   </button>
@@ -662,7 +654,7 @@ ${report.recommendations.map((rec, i) => `提案 #${i + 1}: ${rec} [沙箱预编
                   href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(sharePreviewWeChatText)}`}
                   target="_blank"
                   referrerPolicy="no-referrer"
-                  className="flex-1 py-2 bg-zinc-900 hover:bg-zinc-850 hover:text-white border border-white/5 hover:border-white/10 text-zinc-300 rounded-xl text-xs font-semibold text-center flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95"
+                  className="action-secondary flex-1 py-2 border rounded-xl text-xs font-semibold text-center flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95"
                 >
                   <span className="font-bold">𝕏</span> Twitter (X)
                 </a>
@@ -672,7 +664,7 @@ ${report.recommendations.map((rec, i) => `提案 #${i + 1}: ${rec} [沙箱预编
                   href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareLink)}`}
                   target="_blank"
                   referrerPolicy="no-referrer"
-                  className="flex-1 py-2 bg-zinc-900 hover:bg-zinc-850 hover:text-white border border-white/5 hover:border-white/10 text-zinc-300 rounded-xl text-xs font-semibold text-center flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95"
+                  className="action-secondary flex-1 py-2 border rounded-xl text-xs font-semibold text-center flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95"
                 >
                   LinkedIn
                 </a>
@@ -680,7 +672,7 @@ ${report.recommendations.map((rec, i) => `提案 #${i + 1}: ${rec} [沙箱预编
                 {/* Email Direct */}
                 <a
                   href={`mailto:?subject=${encodeURIComponent(shareTitle)}&body=${encodeURIComponent(sharePreviewWeChatText)}`}
-                  className="p-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-xl cursor-pointer transition active:scale-95"
+                  className="action-secondary p-2 rounded-xl cursor-pointer transition active:scale-95"
                   title="通过电子邮件直接转发给医学专家"
                 >
                   <Mail className="h-4 w-4" />

@@ -1,0 +1,31 @@
+{
+  "version": "2.0",
+  "envId": "adequate-crane-d9g1u83s670d801d0",
+  "region": "ap-shanghai",
+  "functionRoot": "./cloudfunctions",
+  "functions": [
+    {
+      "name": "trials-sync",
+      "timeout": 300,
+      "memorySize": 512,
+      "runtime": "Nodejs20.19",
+      "handler": "index.main",
+      "installDependency": true,
+      "envVariables": {
+        "CLOUDBASE_ENV_ID": "adequate-crane-d9g1u83s670d801d0",
+        "CLOUDBASE_REGION": "ap-shanghai"
+      },
+      "ignore": [
+        "entry.mjs",
+        "*.md"
+      ],
+      "triggers": [
+        {
+          "name": "sync-every-12h",
+          "type": "timer",
+          "config": "0 0 1,13 * * * *"
+        }
+      ]
+    }
+  ]
+}

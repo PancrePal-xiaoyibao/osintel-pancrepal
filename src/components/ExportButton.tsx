@@ -62,7 +62,7 @@ export default function ExportButton({ onExport, isExporting }: ExportButtonProp
         className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-lg border transition
           ${done
             ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-            : 'border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/20 bg-zinc-950/60'
+            : 'action-secondary'
           }
           disabled:opacity-50 disabled:cursor-not-allowed`}
       >
@@ -83,7 +83,7 @@ export default function ExportButton({ onExport, isExporting }: ExportButtonProp
         <div className="absolute right-0 top-full mt-1.5 w-52 bg-zinc-900 border border-white/10 rounded-xl shadow-2xl z-[80] overflow-hidden glass animate-fade-in">
           <button
             onClick={() => handleExport('json')}
-            className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs text-zinc-300 hover:bg-white/5 transition"
+            className="action-secondary w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs transition"
           >
             <FileJson className="w-3.5 h-3.5 text-blue-400" />
             <div className="text-left">
@@ -94,7 +94,7 @@ export default function ExportButton({ onExport, isExporting }: ExportButtonProp
           <div className="border-t border-white/5" />
           <button
             onClick={() => handleExport('csv')}
-            className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs text-zinc-300 hover:bg-white/5 transition"
+            className="action-secondary w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs transition"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
             <div className="text-left">

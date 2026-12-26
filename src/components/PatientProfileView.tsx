@@ -168,6 +168,7 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
 
   const cities = COMMON_CITIES;
   const mutations = COMMON_MUTATIONS;
+  const ihcTokens = ihcResults.split('\n');
   const ihc推荐 = isCN ? COMMON_IHC_CN : COMMON_IHC_EN;
   const regimens = isCN ? COMMON_REGIMENS_CN : COMMON_REGIMENS_EN;
 
@@ -260,9 +261,10 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
         {/* Local storage and research search disclosure */}
         <div className="mt-4 p-3 bg-zinc-950/60 border border-zinc-800/80 rounded-xl flex items-start gap-2.5 text-xs text-zinc-400" id="compliance-note">
           <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-          <p className="leading-relaxed font-sans">
-            <strong>{textDict.policyTitle}</strong>{textDict.policyDesc}
-          </p>
+          <details>
+            <summary className="cursor-pointer">{isCN ? '请勿填写姓名、电话、证件号或病历号。查看授权与脱敏细则' : 'Omit names, phone numbers and IDs. View consent details'}</summary>
+            <p className="mt-2 leading-relaxed">{textDict.howDesc}</p>
+          </details>
         </div>
       </div>
 
@@ -270,7 +272,7 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
         {/* Left column: Location & Genetic Mutations */}
-        <div className="space-y-6" id="profile-left-col">
+        <div className="flex flex-col gap-4" id="profile-left-col">
           
           {/* City configuration */}
           <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 space-y-4" id="city-config-card">
@@ -287,7 +289,7 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder={textDict.cityPlaceholder}
-                  className="w-full text-xs font-medium bg-zinc-950 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-teal-500/50 transition-colors"
+                  className="w-full text-xs font-medium bg-zinc-950 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-(--choice) transition-colors"
                   id="profile-city-input"
                 />
               </div>
@@ -300,13 +302,9 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
                     const displayLabel = isCN ? c.split(' ')[0] : (c === '北京市' ? 'Beijing' : c === '上海规划' ? 'Shanghai' : c === '上海市' ? 'Shanghai' : c === '广州市' ? 'Guangzhou' : c === '深圳市' ? 'Shenzhen' : c === '杭州市' ? 'Hangzhou' : c === '成都市' ? 'Chengdu' : c === '武汉市' ? 'Wuhan' : c);
                     return (
                       <button
-                        key={c}
+                        key={c} type="button" aria-pressed={city === c}
                         onClick={() => setCity(c)}
-                        className={`text-[10px] px-2 py-1 rounded transition border cursor-pointer ${
-                          city === c 
-                            ? 'bg-teal-500/20 border-teal-400 text-teal-300' 
-                            : 'bg-white/5 border-white/5 hover:border-white/15 text-zinc-400'
-                        }`}
+                        className="action-choice text-[10px] px-2 py-1 rounded transition border cursor-pointer"
                       >
                         {displayLabel}
                       </button>
@@ -318,13 +316,37 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
           </div>
 
           {/* Genetic Mutation configuration */}
-          <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 space-y-4" id="genomic-config-card">
+          <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 space-y-4 flex-1" id="genomic-config-card">
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
               <Dna className="h-4 w-4 text-purple-400" />
               {textDict.secMutations}
             </h3>
             
             <div className="space-y-4">
+              {/* Custom mutations input */}
+              <div className="pt-2 border-t border-white/5">
+                <label className="block text-[11px] text-zinc-500 mb-1">{textDict.customLabel}</label>
+                <div className="flex gap-2">
+                  <input 
+                    type="text" 
+                    aria-label={textDict.customLabel} value={customMutation}
+                    onChange={(e) => setCustomMutation(e.target.value)}
+                    placeholder={textDict.inputCustomPlaceholder}
+                    className="min-w-0 flex-1 text-xs bg-zinc-950 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-(--choice)"
+                    id="profile-custom-mutation-input"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleAddCustomMutation();
+                    }}
+                  />
+                  <button
+                    onClick={handleAddCustomMutation}
+                    className="action-secondary border text-xs px-3 rounded-xl transition cursor-pointer"
+                  >
+                    {textDict.addBtn}
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-[11px] text-zinc-500 mb-2 tracking-wider uppercase">{textDict.mutLabels}</label>
                 <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
@@ -332,13 +354,9 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
                     const isSelected = selectedMutations.includes(mut);
                     return (
                       <button
-                        key={mut}
+                        key={mut} type="button" aria-pressed={isSelected}
                         onClick={() => toggleMutation(mut)}
-                        className={`text-[10px] sm:text-xs px-2.5 py-1.5 rounded-lg border flex items-center gap-1 cursor-pointer transition ${
-                          isSelected 
-                            ? 'bg-purple-500/20 border-purple-500/50 text-purple-300 font-semibold shadow-inner' 
-                            : 'bg-white/5 border-white/5 hover:border-white/10 text-zinc-400 hover:text-zinc-300'
-                        }`}
+                        className="action-choice text-[10px] sm:text-xs px-2.5 py-1.5 rounded-lg border flex items-center gap-1 cursor-pointer transition"
                       >
                         <Tag className="h-3 w-3 shrink-0" />
                         {mut}
@@ -348,33 +366,9 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
                 </div>
               </div>
 
-              {/* Custom mutations input */}
-              <div className="pt-2 border-t border-white/5">
-                <label className="block text-[11px] text-zinc-500 mb-1">{textDict.customLabel}</label>
-                <div className="flex gap-2">
-                  <input 
-                    type="text" 
-                    value={customMutation}
-                    onChange={(e) => setCustomMutation(e.target.value)}
-                    placeholder={textDict.inputCustomPlaceholder}
-                    className="flex-1 text-xs bg-zinc-950 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-purple-500/50"
-                    id="profile-custom-mutation-input"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleAddCustomMutation();
-                    }}
-                  />
-                  <button
-                    onClick={handleAddCustomMutation}
-                    className="bg-purple-950/40 hover:bg-purple-950/60 border border-purple-900/40 text-purple-300 text-xs px-3 rounded-xl transition cursor-pointer"
-                  >
-                    {textDict.addBtn}
-                  </button>
-                </div>
-              </div>
-
               {/* Selected List Badge */}
               <div className="space-y-1">
-                <span className="text-[10px] text-purple-300/80 font-mono">{textDict.selectedBadgePrefix} ({selectedMutations.length}):</span>
+                <span aria-live="polite" className="text-xs text-purple-300 font-mono">{textDict.selectedBadgePrefix} ({selectedMutations.length}):</span>
                 {selectedMutations.length === 0 ? (
                   <span className="text-zinc-500 text-[11px] block italic">{textDict.noMutationSelected}</span>
                 ) : (
@@ -382,7 +376,7 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
                     {selectedMutations.map(mut => (
                       <span key={mut} className="bg-purple-500/10 border border-purple-500/20 text-purple-400 font-mono text-[10px] px-2 py-0.5 rounded-md flex items-center gap-1">
                         {mut}
-                        <button onClick={() => toggleMutation(mut)} className="hover:text-rose-400 font-semibold cursor-pointer text-[9px] pl-1">×</button>
+                        <button type="button" aria-label={(isCN ? "移除 " : "Remove ") + mut} onClick={() => toggleMutation(mut)} className="hover:text-rose-400 font-semibold cursor-pointer text-[9px] pl-1">×</button>
                       </span>
                     ))}
                   </div>
@@ -394,7 +388,7 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
         </div>
 
         {/* Right column: Pathology & Treatment */}
-        <div className="space-y-6" id="profile-right-col">
+        <div className="flex flex-col gap-4" id="profile-right-col">
           
           {/* Immunohistochemistry */}
           <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 space-y-4" id="ihc-config-card">
@@ -406,12 +400,11 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
             <div className="space-y-3">
               <div>
                 <label className="block text-[11px] text-zinc-500 mb-1 leading-relaxed">{textDict.ihcSubLabel}</label>
-                <input 
-                  type="text"
+                <textarea rows={2} aria-label={textDict.ihcSubLabel}
                   value={ihcResults}
                   onChange={(e) => setIhcResults(e.target.value)}
                   placeholder={textDict.ihcPlaceholder}
-                  className="w-full text-xs font-medium bg-zinc-950 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500/50 transition-colors"
+                  className="w-full text-xs font-medium bg-zinc-950 border border-white/10 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-(--choice) transition-colors"
                   id="profile-ihc-input"
                 />
               </div>
@@ -421,13 +414,11 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
                 <div className="flex flex-wrap gap-1">
                   {ihc推荐.map(i => (
                     <button
-                      key={i}
-                      onClick={() => setIhcResults(i)}
-                      className={`text-[10px] px-2 py-1 rounded transition border cursor-pointer ${
-                        ihcResults === i 
-                          ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-medium' 
-                          : 'bg-white/5 border-white/5 hover:border-white/15 text-zinc-400'
-                      }`}
+                      key={i} type="button" aria-pressed={ihcTokens.includes(i)}
+                      onClick={() => setIhcResults(ihcTokens.includes(i)
+                        ? ihcTokens.filter(token => token !== i).join('\n')
+                        : ihcResults ? ihcResults + '\n' + i : i)}
+                      className="action-choice text-[10px] px-2 py-1 rounded transition border cursor-pointer"
                     >
                       {i}
                     </button>
@@ -438,7 +429,7 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
           </div>
 
           {/* Treatment Regimens & History */}
-          <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 space-y-4" id="regimen-config-card">
+          <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-5 space-y-4 flex-1" id="regimen-config-card">
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
               <ClipboardList className="h-4 w-4 text-purple-400" />
               {textDict.secHistory}
@@ -450,7 +441,7 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
                 <select 
                   value={regimen}
                   onChange={(e) => setRegimen(e.target.value)}
-                  className="w-full text-xs bg-zinc-950 border border-white/10 rounded-xl px-3 py-2.5 text-white/90 focus:outline-none focus:border-purple-500/50"
+                  className="w-full text-xs bg-zinc-950 border border-white/10 rounded-xl px-3 py-2.5 text-white/90 focus:outline-none focus:border-(--choice)"
                   id="profile-regimen-select"
                 >
                   <option value="">{textDict.dropdownPlaceholder}</option>
@@ -473,13 +464,9 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
                     const isSelected = efficacy === eff.val || efficacy === eff.valEN;
                     return (
                       <button
-                        key={eff.val}
+                        key={eff.val} type="button" aria-pressed={isSelected}
                         onClick={() => setEfficacy(activeVal)}
-                        className={`text-[10px] py-2 px-2.5 rounded-lg border text-center transition cursor-pointer ${
-                          isSelected 
-                            ? 'bg-purple-500/15 border-purple-500/50 text-purple-300 font-semibold active-glow' 
-                            : 'bg-white/5 border-white/5 hover:border-white/10 text-zinc-400'
-                        }`}
+                        className="action-choice text-[10px] py-2 px-2.5 rounded-lg border text-center transition cursor-pointer"
                       >
                         {eff.label}
                       </button>
@@ -506,7 +493,7 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
           onChange={(e) => setSummary(e.target.value.substring(0, 200))}
           placeholder={textDict.narrativePlaceholder}
           rows={3}
-          className="w-full text-xs bg-zinc-950 border border-white/10 rounded-xl px-3 py-2.5 text-white/90 focus:outline-none focus:border-purple-500/50 leading-relaxed resize-none"
+          className="w-full text-xs bg-zinc-950 border border-white/10 rounded-xl px-3 py-2.5 text-white/90 focus:outline-none focus:border-(--choice) leading-relaxed resize-none"
           id="profile-narrative-textarea"
         />
         <div className="flex justify-between items-center text-[10px] text-zinc-500">
@@ -525,7 +512,7 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className="bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold py-2.5 px-6 rounded-xl flex items-center gap-2 hover:scale-103 active:scale-97 transition cursor-pointer shadow-lg disabled:opacity-55 shrink-0 active-glow-purple"
+          className="action-primary text-xs font-semibold py-2.5 px-6 rounded-xl flex items-center gap-2 hover:scale-103 active:scale-97 transition cursor-pointer shadow-lg disabled:opacity-55 shrink-0 active-glow-purple"
           id="profile-save-button"
         >
           {isSaving ? (
@@ -545,17 +532,6 @@ export default function PatientProfileView({ profile, onSaveProfile, onClearProf
             </>
           )}
         </button>
-      </div>
-
-      {/* Help card */}
-      <div className="bg-zinc-950/40 p-4 border border-zinc-800/80 rounded-2xl flex items-start gap-3" id="profile-dual-modes-explain">
-        <AlertCircle className="h-4 w-4 text-zinc-500 shrink-0 mt-0.5" />
-        <div className="text-[11px] text-zinc-400/80 leading-relaxed space-y-1">
-          <p className="font-bold text-zinc-400">{textDict.howTitle}</p>
-          <p>
-            {textDict.howDesc}
-          </p>
-        </div>
       </div>
 
     </div>

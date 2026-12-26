@@ -10,7 +10,9 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test:cloudbase-seed": "node --test tests/cloudbase-trial-seed.test.mjs",
-    "test:cloud-chat-privacy": "node --import tsx --test tests/cloud-chat-privacy.test.mjs"
+    "test:cloud-chat-privacy": "node --import tsx --test tests/cloud-chat-privacy.test.mjs",
+    "sync:trials:dry-run": "node scripts/sync-trials-incremental.mjs --dry-run",
+    "build:tcb:trials-sync": "esbuild cloudfunctions/trials-sync/entry.mjs --bundle --platform=node --format=cjs --packages=external --outfile=cloudfunctions/trials-sync/index.js"
   },
   "dependencies": {
     "@cloudbase/js-sdk": "^3.12.1",
@@ -20,11 +22,13 @@
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "firebase": "^13.5.1",
+    "i18next": "^27.2.17",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "node-cron": "^4.5.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "react-i18next": "^18.0.5",
     "rss-parser": "^3.13.0",
     "three": "^0.184.0",
     "vite": "^6.4.6"

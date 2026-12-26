@@ -30,7 +30,7 @@
 - P0-04: the My view's research consent sends selected mutation labels plus optional city. This does not cover every chat path: `OSINTChatView` currently puts profile-derived treatment, mutation and city in chat history sent to the API. Repair and verify all paths before claiming this boundary is satisfied.
 - Local username/password auth requires `LOCAL_AUTH_ENABLED=true`, `VITE_ENABLE_LOCAL_AUTH=true`, and a development runtime. Production startup sets `NODE_ENV=production`; there is no default account fallback.
 - Current `npm audit --omit=dev` result: 0 critical, 0 high, 2 moderate. Vite 6.4.6 and Firebase 13.5.1 are locked. Pre-push checks pass on Node 22.19: npm install dry-run, lint, build, all 178 tests, and the local built-server health/JSON-404 smoke. Pipeline performance baseline passes at 3.5 ms for 1,000-item scoring and 3.5 ms for filtering/pagination. The npm dry-run warns that some Firebase transitives declare Node >=24.12; install and build both complete on Node 22.19. Browser sign-in remains unverified; production API routes are confirmed to return SPA HTML and need runtime mapping.
-- Plan 007 P1-05/06 contain the approved i18n/content-translation design. `react-i18next` has not yet been added; current language state and reload behavior still need migration.
+- Plan 007 P1-05/06 contain the approved i18n/content-translation design. See the December 26 migration update below.
 - EdgeOne GitHub auto deployment is enabled for `main`; the push succeeded and the static build completed. No Firebase rules publish or manual deployment was performed. The EdgeOne production environment still lists `DEFAULT_USERNAME` and `DEFAULT_PASSWORD` variable names; values are masked and must never be copied into records. Do not publish Firebase rules or change production settings without authorization.
 - 2026-12-26: Local .env.development.local selects osintel-9261e for Vite development only. Confirm Authentication initialization, providers and authorized domains before switching production. Keep Admin credentials outside client builds.
 - 2026-12-26: Set VITE_FIREBASE_API_KEY for the specified Web app in EdgeOne before release. The Singapore Firestore database and reviewed rules exist; verify Google and email sessions, preference isolation and logout. No Blaze upgrade. Public trial snapshots and guest browsing are planned only.
@@ -41,3 +41,33 @@
 - 2026-12-26: The user confirmed they developed the private upstream project and own the imported snapshot rights. A previous public OSINT commit already contains the files; no additional public data publish or history rewrite was done.
 - 2026-12-26: Unified MCP `ctv.db` studies=1,434; ChiCTR pancreatic archive=468; a separate MCP ChiCTR file=1 placeholder. No configured canonical `trialDatabase` path was found, so full-baseline reconciliation is still open. Next: obtain rights determination, enumerate official source archives/read-only schemas and coverage, then wire a validated CloudBase trial read path and implement OSIntel-owned adapters/sync.
 - 2026-12-26: Added a public read-only CloudBase `ClinicalTrialsView` with six-disease filters, keyword/protocol/sponsor/site search, detail fields, bounded pagination and payload compatibility. Added a forward migration for typed trial card columns, normalized cross-registry links, and verified resource centers. Migration is not applied because local `tcb` CLI has no authenticated identity. Resource map now prefers verified DB rows and falls back to its existing data until a vetted center dataset is loaded.
+
+- 2026-12-26 · 首页展示服务端 refreshedAt，外观偏好 osintel.theme 默认跟随系统。临床页在本机按来源、国家地区、靶点主题和状态交叉筛选，按展示日期倒序。EgoLite 本地演示模式验证四项组合 7 条，重置 9,918 条。完整数据仍按千条分页拉取后筛选。此次仅本地修改。
+
+- 2026-12-26 · 本地 3000 端口可预览。实测沉浸式翻译扩展在桌面右侧截获部分点击，默认停靠左侧。未操作扩展。临床 9,918 行首卡中心摘要为河南省肿瘤医院，登记快照日期独立显示。
+
+
+### 2026-12-26 · 交互配色
+
+新增按钮复用 src/index.css 的 action 系列类，用 aria-current 或 aria-pressed 表达选择。后续可补测其余页面。 参见[配色规范](../design/interaction-colors.md)。
+
+- 2026-12-26 · 首页地球沿用 WarRoomGlobe，收起时卸载画布，重新展开后恢复动画。
+
+### 2026-12-26 · 公开内容翻译与药物证据
+
+Plan 007 P1-05/06 部分实现。旧页面仍需逐步迁移。未启用 CloudBase 付费服务，未实测混元生成。药物页为人工核对数据，非自动更新。 参见[设计与核验记录](../design/languages-and-therapy-evidence.md)。
+
+### 2026-12-26 · 热点新药与临床登记联动及 12 小时增量同步
+
+尚未对 ClinicalTrials.gov 外网执行实时拉取（当前沙箱无外网，已在离线 fixture 下完成 dry-run 与原子写盘测试），也未推送到 GitHub 触发 Actions。CDE 与 ChiCTR 国内源在 GitHub 托管 Runner 上保持基线缓存并标记 `stale_domestic_cached`，后续如需全自动国内刷新需补齐国内节点或合规适配器。delta CSV 写入云端 CloudBase 表仍需配置凭证后的导入步骤。
+
+### 2026-12-26 · 中心临床试验数据库与 TCB 多渠道直写
+
+`migrations/20261226070000_central_trials_views.sql` 与 `cloudfunctions/trials-sync` 已在本地完成打包与 20 项单测，尚未推送到线上 CloudBase 环境 `adequate-crane-d9g1u83s670d801d0`。下一步上线顺序：先在 CloudBase 执行 `20261226070000_central_trials_views.sql` 建立只读视图与渠道种子，再用 `tcb fn deploy trials-sync -e adequate-crane-d9g1u83s670d801d0` 部署云函数并注入写库环境变量，先以 `{"dryRun":true}` 实测上海节点对 ClinicalTrials.gov / CDE / ChiCTR 的真实连通性与耗时，确认后再放开正式写库。
+
+### 2026-12-26 · 中心库已落库与云函数部署阻塞点
+
+中心库迁移（`050000` + `070000`）已实际落库并验证通过。已在 CloudBase 控制台创建并上传部署 `trials-sync`（`fn-0b9a5258ef347848`，Node.js 24.11，v2 云函数底座），但实测确认两个平台限制：
+1. 新版 CloudBase v2 云函数控制台明确标注「定时触发器：云开发云函数暂不支持」，无法在 TCB 内部直接配置 12 小时 cron 触发器，且旧版 CLI 3.7.0 的 `tcb fn detail/invoke/code update` 暂不兼容该 v2 底座。
+2. 控制台模板默认 3 秒执行超时，首次 `dryRun` 测试命中 `FUNCTIONS_TIME_LIMIT_EXCEEDED (3000ms)`。
+建议改用 **GitHub Actions 每 12 小时定时调度（`.github/workflows/trials-incremental-sync.yml`）+ `--write-db` 直写上海 CloudBase 中心库**（零费用、20 分钟超时、天然支持 cron 与手动触发），TCB 云函数仅保留为按需轻量 API。

@@ -184,7 +184,7 @@ export default function WatchdogConsoleView({
                   <button
                     onClick={handleRepair}
                     disabled={isRepairing}
-                    className="py-1.5 px-3 bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-800 text-xs font-semibold text-white rounded flex items-center gap-1.5 cursor-pointer transition duration-150 active-glow font-sans"
+                    className="action-primary py-1.5 px-3 text-xs font-semibold rounded flex items-center gap-1.5 cursor-pointer transition duration-150 font-sans"
                   >
                     <Wrench className="h-3.5 w-3.5 text-blue-200" />
                     {isRepairing ? '诊断及自愈中...' : '模拟自愈诊断 (Self-Heal)'}

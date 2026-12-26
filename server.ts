@@ -12,6 +12,7 @@ import { runHealthCheck } from './src/lib/health-check';
 import { buildExtractiveDailySummary, responseMode, unavailableChatResponse } from './src/lib/mock-audit.ts';
 import { refreshNewsWindows } from './src/lib/news/refresh.ts';
 import type { NewsWindowLabel } from './src/lib/news/pipeline.ts';
+import { filterAndRankFeedItems } from './src/lib/news/qualityRanking.ts';
 import { getLlmProvider } from './src/lib/llm-providers.ts';
 import { searchPapers } from './src/lib/research/europepmc-adapter.ts';
 import { searchTrials } from './src/lib/research/ctgov-adapter.ts';
@@ -397,14 +398,14 @@ app.get('/api/osint/feed/cached', (req, res) => {
       : null;
 
     // Map SearchResult[] to the feed item format
-    const items = (result.results || []).map((r: any, i: number) => {
+    const rawItems: OSINTItem[] = (result.results || []).map((r: any, i: number) => {
       const itemTimestamp = typeof r.publishedAt === 'string' && Number.isFinite(Date.parse(r.publishedAt))
         ? r.publishedAt
         : refreshedAt;
       const freshnessMinutes = itemTimestamp
         ? Math.max(0, Math.floor((Date.now() - Date.parse(itemTimestamp)) / 60000))
         : 0;
-      const freshnessWindow = freshnessMinutes <= 24 * 60 ? '24h' : freshnessMinutes <= 7 * 24 * 60 ? '7d' : '30d';
+      const freshnessWindow: '24h' | '7d' | '30d' = freshnessMinutes <= 24 * 60 ? '24h' : freshnessMinutes <= 7 * 24 * 60 ? '7d' : '30d';
       return {
         id: `cached-${i}-${Date.now()}`,
         title: r.title || '',
@@ -429,6 +430,10 @@ app.get('/api/osint/feed/cached', (req, res) => {
       };
     });
 
+    const includeArchive = req.query.includeArchive === 'true';
+    const ranked = filterAndRankFeedItems(rawItems, { includeArchive });
+    const items = ranked.items;
+
     const sourceBacked = Boolean(refreshedAt) && (result.providers || []).some((provider: any) => provider.ok && provider.count > 0);
     res.status(sourceBacked ? 200 : 503).json({
       status: sourceBacked ? 'ok' : 'unavailable',
@@ -437,6 +442,8 @@ app.get('/api/osint/feed/cached', (req, res) => {
       stale: true,
       mode: sourceBacked ? responseMode('graceful_fallback') : responseMode('unavailable'),
       sources: (result.providers || []).map((p: any) => ({ source: p.id, ok: p.ok, count: p.count, reason: p.reason })),
+      filteredOutCount: ranked.filteredOutCount,
+      rejectedByReason: ranked.rejectedByReason,
       data: sourceBacked ? items : []
     });
   } catch (err) {

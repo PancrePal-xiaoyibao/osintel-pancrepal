@@ -50,3 +50,32 @@
 - 2026-12-26: Enabled email/password and authorized OSIntel web domains. Google provider setup needs an authorized console session. Firestore API enable returned 403. Local rules are unpublished.
 - 2026-12-26: Judy console confirms both sign-in providers enabled and no database created. Two Tencent host checks reached EdgeOne but failed to reach the Google identity and database endpoints. Local connectivity succeeded.
 - 2026-12-26: Created Standard (default) in asia-southeast1 under Spark, confirmed database location and published firestore.rules. Regional login lint and build pass. No live end-user sign-in tested.
+
+- 2026-12-26 · 首页展示服务端 refreshedAt，外观偏好 osintel.theme 默认跟随系统。临床页在本机按来源、国家地区、靶点主题和状态交叉筛选，按展示日期倒序。EgoLite 本地演示模式验证四项组合 7 条，重置 9,918 条。完整数据仍按千条分页拉取后筛选。此次仅本地修改。
+
+- 2026-12-26 · 首页清理摘要、时间与日志，资源雷达改为深色独立画布与参数栏。完成跨癌种说明、中心清洗、表单选中语义和指南术语修正。EgoLite 桌面四卡同尺寸 180×86，移动模拟 390px 正文与工具相隔 7px。
+
+
+### 2026-12-26 · 交互配色
+
+登录、导航、筛选、表单、聊天、资源雷达等采用共享交互样式。Ego 实测登录、首页和临床试验，已退出演示并恢复跟随系统。 参见[配色规范](../design/interaction-colors.md)。
+
+- 2026-12-26 · Ego 实测首页地球首屏加载及重新展开后连续帧均有变化，类型检查与构建通过。
+
+### 2026-12-26 · 公开内容翻译与药物证据
+
+药物页 6 类 20 项，核对登记、论文和监管来源，移除随机刷新。Ego 验证 GF276、B7-H3、CLDN18.2 和切换语言后保留查询。实测本机翻译到语言包确认，未下载。类型检查、构建、9 项测试通过。 参见[设计与核验记录](../design/languages-and-therapy-evidence.md)。
+
+### 2026-12-26 · 热点新药与临床登记联动及 12 小时增量同步
+
+完成 `src/lib/therapyTrialMatcher.ts`、`src/lib/clinicalTrialsStore.ts`、`HotspotDrugsView` 与 `ClinicalTrialsView` 的缓存共享和跨页预筛选跳转；新增自包含增量同步脚本 `scripts/sync-trials-incremental.mjs` 与 `.github/workflows/trials-incremental-sync.yml`。`npm run lint`、`npm run build` 及 15 项测试（含 9,918 行实测匹配与离线 dry-run/写盘验证）全部通过。
+
+### 2026-12-26 · 中心临床试验数据库与 TCB 多渠道直写
+
+保存设计文档 `docs/design/central-trials-database.md` 与视图迁移 `migrations/20261226070000_central_trials_views.sql`；内化 4 渠道适配器（`scripts/trials-adapters/`）和中心库直写模块（`scripts/trials-db-writer.mjs`）；完成云函数 `cloudfunctions/trials-sync/`、`cloudbaserc.json` 与打包脚本 `npm run build:tcb:trials-sync`（产物 `37.4kb`）。`npm run lint`、`npm run build` 与 20 项单元测试全部通过。
+
+### 2026-12-26 · 中心库迁移落地与 PDAC 新闻时效质量排序
+
+- 通过 `tcb db execute` 在上海 CloudBase 环境 `adequate-crane-d9g1u83s670d801d0` 顺序执行 `20261226050000_trial_card_contract.sql` 与 `20261226070000_central_trials_views.sql`。只读核验：`osintel_schema_migrations` 3 条记录齐备，`public.v1_public_trials` 9,918 条（含中国中心 3,289 条）、`osintel_trial_registry_links` 123 条、`public.v1_public_trial_sources` 4 渠道视图就绪。
+- 新增 `src/lib/news/qualityRanking.ts` 并接入 `server.ts`（`/api/osint/feed/cached`）与 `src/components/OSINTFeedView.tsx`：默认过滤超过 18 个月的新闻/指南、超过 3 年的文献/试验以及纯动物/细胞体外实验，取消写死的 7.0 分，改为时效衰减 × 循证权威度 × 患者临床相关性动态计分，并提供「显示历史与基础实验」手动开关。
+- `npm run lint`、`npm run build` 及 22 项单元测试（含 `tests/news-quality-ranking.test.mjs`）全部通过。

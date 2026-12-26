@@ -1,0 +1,138 @@
+name: Trials Incremental Sync (12h)
+
+on:
+  schedule:
+    # Every 12 hours at 01:00 and 13:00 UTC (09:00 and 21:00 Asia/Shanghai)
+    - cron: '0 1,13 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run diff and validation without writing snapshot files'
+        required: false
+        type: boolean
+        default: true
+      lookback_days:
+        description: 'Fallback lookback window in days when no prior cursor exists'
+        required: false
+        type: string
+        default: '14'
+      diseases:
+        description: 'Comma-separated disease codes (empty = all 6 diseases)'
+        required: false
+        type: string
+        default: ''
+      channels:
+        description: 'Comma-separated channels (default: ctgov_v2,cde_cn,chictr_cn)'
+        required: false
+        type: string
+        default: ''
+      write_db:
+        description: 'Write delta directly to central CloudBase PostgreSQL when secrets are configured'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: osintel-trials-incremental-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-trials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run self-contained incremental trial sync
+        id: sync
+        env:
+          CLOUDBASE_ENV_ID: ${{ secrets.CLOUDBASE_ENV_ID || vars.CLOUDBASE_ENV_ID || '' }}
+          CLOUDBASE_REGION: ${{ vars.CLOUDBASE_REGION || 'ap-shanghai' }}
+          CLOUDBASE_SERVICE_KEY: ${{ secrets.CLOUDBASE_SERVICE_KEY || '' }}
+          CLOUDBASE_ACCESS_KEY: ${{ secrets.CLOUDBASE_ACCESS_KEY || '' }}
+          CLOUDBASE_ADMIN_EMAIL: ${{ secrets.CLOUDBASE_ADMIN_EMAIL || '' }}
+          CLOUDBASE_ADMIN_PASSWORD: ${{ secrets.CLOUDBASE_ADMIN_PASSWORD || '' }}
+          CDE_COOKIE: ${{ secrets.CDE_COOKIE || '' }}
+          CHICTR_COOKIE: ${{ secrets.CHICTR_COOKIE || '' }}
+          ICTRP_FEED_URL: ${{ secrets.ICTRP_FEED_URL || '' }}
+        run: |
+          mkdir -p artifacts
+          TRIGGER="schedule"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TRIGGER="manual"
+          fi
+          ARGS="--lookback-days ${{ inputs.lookback_days || '14' }} --trigger $TRIGGER"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          if [ -n "${{ inputs.diseases }}" ]; then
+            ARGS="$ARGS --diseases ${{ inputs.diseases }}"
+          fi
+          if [ -n "${{ inputs.channels }}" ]; then
+            ARGS="$ARGS --channels ${{ inputs.channels }}"
+          fi
+          SHOULD_WRITE_DB="true"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.write_db }}" != "true" ]; then
+            SHOULD_WRITE_DB="false"
+          fi
+          if [ "$SHOULD_WRITE_DB" = "true" ] && [ -n "$CLOUDBASE_ENV_ID" ] && [ -n "${CLOUDBASE_SERVICE_KEY}${CLOUDBASE_ACCESS_KEY}" ]; then
+            ARGS="$ARGS --write-db"
+          else
+            echo "INFO: CloudBase DB write secrets not configured or disabled; running snapshot-only sync."
+          fi
+          node scripts/sync-trials-incremental.mjs $ARGS > artifacts/sync-report.json
+          node -e '
+            const r = JSON.parse(require("fs").readFileSync("artifacts/sync-report.json", "utf8"));
+            console.log("status:", r.runStatus, "changed:", r.changedCount, "trackedNCT:", r.trackedTherapyNctCount, "dbWrite:", JSON.stringify(r.dbWrite));
+            if (r.errors?.length) console.log("errors:", JSON.stringify(r.errors));
+          '
+
+      - name: Validate TypeScript and trial/sync tests
+        run: |
+          npm run lint
+          npm run build:tcb:trials-sync
+          node --import tsx --test tests/news-quality-ranking.test.mjs tests/central-trials-sync.test.mjs tests/therapy-translation.test.mjs tests/therapy-trial-link.test.mjs tests/cloudbase-trial-seed.test.mjs
+
+      - name: Upload sync report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trials-sync-report-${{ github.run_id }}
+          path: |
+            artifacts/sync-report.json
+            data/trials/sync-state.json
+          retention-days: 14
+
+      - name: Commit updated snapshot and sync state when changed
+        if: github.event_name == 'schedule' || inputs.dry_run != true
+        run: |
+          if [ -n "$(git status --porcelain data/trials)" ]; then
+            git config user.name "osintel-sync-bot"
+            git config user.email "bot@osintel.local"
+            git add data/trials
+            git commit -m "chore(trials): 12h incremental snapshot sync $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
+            for attempt in 1 2 3; do
+              git push && break
+              sleep 5
+              git pull --rebase origin main || true
+              if [ "$attempt" = "3" ]; then exit 1; fi
+            done
+          else
+            echo "No trial snapshot changes to commit."
+          fi

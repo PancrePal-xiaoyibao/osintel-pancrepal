@@ -280,7 +280,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
   // 3D Globe interactions (Coordinates focused on Shanghai, China)
   const [rotateX, setRotateX] = useState<number>(-121.5);
   const [rotateY, setRotateY] = useState<number>(-31.2);
-  const [scale, setScale] = useState<number>(180);
+  const [scale, setScale] = useState<number>(165);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const dragStart = useRef({ x: 0, y: 0, rX: 0, rY: 0 });
   const draggedDistance = useRef<number>(0);
@@ -412,7 +412,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
     lastInteractTime.current = Date.now();
     setRotateX(-121.5);
     setRotateY(-31.2);
-    setScale(180);
+    setScale(165);
   };
 
   // Auto-rotation effect
@@ -566,44 +566,28 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
           <div className="flex flex-wrap gap-1 bg-black/60 p-1 rounded-xl border border-white/10">
             <button
               onClick={() => { setActiveTab('treatment'); handleReset(); }}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition ${
-                activeTab === 'treatment' 
-                  ? 'bg-blue-600 text-white font-semibold' 
-                  : 'text-zinc-400 hover:text-white hover:bg-white/5'
-              }`}
+              aria-pressed={activeTab === 'treatment'} className="action-choice flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition"
             >
               <Stethoscope className="h-3.5 w-3.5" />
               胰腺治疗中心
             </button>
             <button
               onClick={() => { setActiveTab('complication'); handleReset(); }}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition ${
-                activeTab === 'complication' 
-                  ? 'bg-amber-600/90 text-white font-semibold' 
-                  : 'text-zinc-400 hover:text-white hover:bg-white/5'
-              }`}
+              aria-pressed={activeTab === 'complication'} className="action-choice flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition"
             >
               <Flame className="h-3.5 w-3.5" />
               并发症综合中心
             </button>
             <button
               onClick={() => { setActiveTab('psychology'); handleReset(); }}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition ${
-                activeTab === 'psychology' 
-                  ? 'bg-indigo-600 text-white font-semibold' 
-                  : 'text-zinc-400 hover:text-white hover:bg-white/5'
-              }`}
+              aria-pressed={activeTab === 'psychology'} className="action-choice flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition"
             >
               <Brain className="h-3.5 w-3.5" />
               心理支持中心
             </button>
             <button
               onClick={() => { setActiveTab('nutrition'); handleReset(); }}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition ${
-                activeTab === 'nutrition' 
-                  ? 'bg-emerald-600 text-white font-semibold' 
-                  : 'text-zinc-400 hover:text-white hover:bg-white/5'
-              }`}
+              aria-pressed={activeTab === 'nutrition'} className="action-choice flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition"
             >
               <Apple className="h-3.5 w-3.5" />
               营养支持中心
@@ -617,11 +601,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
               <button
                 key={country}
                  onClick={() => setSelectedCountry(country)}
-                className={`px-2.5 py-1 text-xs rounded transition cursor-pointer font-medium ${
-                  selectedCountry === country 
-                    ? 'bg-white/15 text-white font-semibold' 
-                    : 'text-zinc-400 hover:text-white'
-                }`}
+                aria-pressed={selectedCountry === country} className="action-choice px-2.5 py-1 text-xs rounded transition cursor-pointer font-medium"
               >
                 {country}
               </button>
@@ -641,11 +621,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
               <button
                 key={city}
                 onClick={() => setSelectedCity(city)}
-                className={`px-3 py-1 rounded-full transition cursor-pointer text-[11px] ${
-                  selectedCity === city
-                    ? 'bg-blue-500/10 text-blue-400 border border-blue-500/40 font-semibold shadow'
-                    : 'bg-black/30 text-zinc-400 hover:text-zinc-200 border border-transparent'
-                }`}
+                aria-pressed={selectedCity === city} className="action-choice px-3 py-1 rounded-full transition cursor-pointer text-[11px]"
               >
                 {city}
               </button>
@@ -656,7 +632,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
       </div>
 
       {/* Main Body Grid Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(340px,38%)_minmax(0,1fr)] gap-5">
         
         {/* Level 1: Left Hospital Directory Directory Index */}
         <div className="lg:col-span-1 space-y-4">
@@ -669,13 +645,13 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                 placeholder="键入关键字模糊检索对应医院..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-black border border-white/10 rounded-lg py-2 pl-9 pr-4 text-xs text-white focus:outline-none focus:border-blue-500 text-sans"
+                className="w-full bg-black border border-white/10 rounded-lg py-2 pl-9 pr-4 text-xs text-white focus:outline-none focus:border-(--choice) text-sans"
               />
               <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-500" />
               {searchQuery && (
                 <button 
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-2.5 text-zinc-500 hover:text-white"
+                  className="action-quiet absolute right-3 top-2.5"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -706,13 +682,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                     <button
                       key={center.id}
                       onClick={() => handleSelectCenter(center)}
-                      className={`p-3.5 rounded-xl border text-left transition relative flex flex-col justify-between cursor-pointer ${
-                        isSelected 
-                          ? 'bg-blue-600/10 border-blue-500 shadow-md shadow-blue-500/10'
-                          : isMatched
-                            ? 'bg-purple-950/15 border-purple-500/35 hover:border-purple-500/60'
-                            : 'bg-black/40 border-white/5 hover:border-white/15'
-                      }`}
+                      aria-pressed={isSelected} data-matched={isMatched} className="action-choice p-3.5 rounded-xl border text-left transition relative flex flex-col justify-between cursor-pointer"
                     >
                       <div>
                         {/* Upper line */}
@@ -726,7 +696,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                         </div>
 
                         {/* Title */}
-                        <h4 className="font-serif text-sm font-semibold text-white leading-snug w-full truncate mb-1">
+                        <h4 className="font-serif text-sm font-semibold text-white leading-snug w-full wrap-anywhere mb-1">
                           {center.name}
                         </h4>
 
@@ -766,29 +736,9 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
         </div>
 
         {/* 3D Holo-radar Interactive Globe Visual Frame */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="bg-gradient-to-br from-zinc-950 to-black border border-white/10 rounded-2xl relative shadow-2xl p-4 overflow-hidden flex flex-col justify-between aspect-video md:aspect-[21/10] select-none cursor-grab active:cursor-grabbing">
-            
-            {/* Top Info overlay */}
-            <div className="absolute top-4 left-4 z-10 bg-zinc-950/90 border border-white/10 rounded-xl p-3 backdrop-blur-md max-w-[280px] pointer-events-none gap-2">
-              <span className="text-[10px] uppercase font-mono tracking-widest text-blue-400 font-bold flex items-center gap-1 md:gap-1.5 mb-1">
-                <Globe className="h-3.5 w-3.5 animate-spin" />
-                D3-Orthographic 3D GUIDANCE GLOBE
-              </span>
-              <p className="text-[11px] text-zinc-400 leading-normal font-sans">
-                点击球体绿道坐标点查收医疗节点深度报告。支持触控及按着拖拽旋转地球表面，滑动滚轮可缩放视野。
-              </p>
-            </div>
-
-            {/* Simulated Radar Compass Markers */}
-            <div className="absolute inset-0 pointer-events-none select-none text-[8px] font-mono text-zinc-700">
-              <div className="absolute left-[3%] bottom-[15%] text-zinc-500 select-none flex flex-col space-y-0.5">
-                <span>坐标系: Orthographic Projection</span>
-                <span>方位: Yaw {rotateX.toFixed(1)}° / Pitch {rotateY.toFixed(1)}°</span>
-                <span>聚焦: {selectedCountry} · {selectedCity}</span>
-              </div>
-            </div>
-
+        <div className="min-w-0 space-y-4">
+          <div className="radar-stage">
+            <p className="radar-hint">拖动旋转地球，滚轮缩放，点击站点查看机构详情。</p>
             {/* Interactive SVG projections container */}
             <svg
               id="holo-guidance-globe-svg"
@@ -799,7 +749,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
               onMouseUp={handleMouseUp}
               onMouseLeave={handleMouseUp}
               onWheel={handleWheel}
-              className="w-full h-full"
+              className="w-full h-full cursor-grab active:cursor-grabbing"
             >
               <defs>
                 <style>{`
@@ -863,7 +813,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                 
                 // Mix Low Land "rgb(55, 45, 33)" and High Land "rgb(115, 100, 80)"
                 const isLow = (idx % 3) !== 0;
-                const landColor = isLow ? 'rgb(55, 45, 33)' : 'rgb(115, 100, 80)';
+                const landColor = isLow ? '#609bb1' : '#a1d7dd';
 
                 return (
                   <circle
@@ -909,7 +859,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
 
                 const strokeColor = isSelectedCol ? '#a855f7' : '#E0E0E0';
                 const strokeWidth = isSelectedCol ? 1.6 : 0.8;
-                const strokeOpacity = isSelectedCol ? 0.95 : 0.14;
+                const strokeOpacity = isSelectedCol ? 0.95 : 0.56;
                 const dashArray = isSelectedCol ? undefined : "3 3";
 
                 return paths.map((d, pIdx) => (
@@ -1250,24 +1200,29 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
             </svg>
 
             {/* Earth Control Overlays */}
-            <div className="absolute bottom-4 right-4 z-10 flex items-center gap-2 bg-zinc-950/95 border border-white/10 rounded-xl p-2 shadow-lg backdrop-blur-sm">
+            <div className="radar-bar">
+              <div className="radar-info">
+                <span>坐标系 · 正射投影</span>
+                <span>方位 · {rotateX.toFixed(1)}° / {rotateY.toFixed(1)}°</span>
+                <span>聚焦 · {selectedCountry} · {selectedCity}</span>
+              </div>
               <button
                 onClick={() => setScale(prev => Math.min(850, prev * 1.15))}
                 title="放大"
-                className="p-1 px-2.5 bg-zinc-900 text-zinc-300 border border-white/5 hover:text-white hover:bg-zinc-800 rounded-lg text-xs font-mono font-bold cursor-pointer"
+                className="action-secondary p-1 px-2.5 border rounded-lg text-xs font-mono font-bold cursor-pointer"
               >
                 +
               </button>
               <button
                 onClick={() => setScale(prev => Math.max(80, prev / 1.15))}
                 title="缩小"
-                className="p-1 px-2.5 bg-zinc-900 text-zinc-300 border border-white/5 hover:text-white hover:bg-zinc-800 rounded-lg text-xs font-mono font-bold cursor-pointer"
+                className="action-secondary p-1 px-2.5 border rounded-lg text-xs font-mono font-bold cursor-pointer"
               >
                 -
               </button>
               <button
                 onClick={handleReset}
-                className="p-1 px-2 text-zinc-400 hover:text-white text-[10px] font-mono border border-white/5 hover:bg-zinc-800 rounded-lg cursor-pointer"
+                className="action-secondary p-1 px-2 text-[10px] font-mono border rounded-lg cursor-pointer"
               >
                 复位
               </button>
@@ -1349,7 +1304,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                   </div>
                   <button 
                     onClick={() => setIsDrawerOpen(false)}
-                    className="p-1.5 rounded-full border border-white/10 hover:bg-white/5 text-zinc-400 hover:text-white cursor-pointer hover:border-white/20 transition-all shrink-0 ml-4"
+                    className="action-secondary p-1.5 rounded-full border cursor-pointer transition-all shrink-0 ml-4"
                   >
                     <X className="h-5 w-5" />
                   </button>
@@ -1392,7 +1347,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                 </div>
 
                 {/* 3. 多维度评分卡片 (Multi-dimensional Scores Card) */}
-                <div className="space-y-2 mt-4 bg-gradient-to-b from-blue-950/20 to-zinc-900/10 p-4 rounded-xl border border-white/10">
+                <div className="space-y-2 mt-4 bg-(--surface) p-4 rounded-xl border border-white/10">
                   <div className="flex justify-between items-center mb-1">
                     <strong className="text-[10px] font-mono tracking-widest text-zinc-400 uppercase font-bold flex items-center gap-1">
                       <Award className="h-3.5 w-3.5 text-blue-400" />
@@ -1568,7 +1523,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                         max="100"
                         value={patientWeightInput}
                         onChange={(e) => setPatientWeightInput(Number(e.target.value))}
-                        className="w-full accent-emerald-500 cursor-pointer h-1.5 bg-zinc-800 rounded-lg appearance-none"
+                        className="w-full accent-(--action) cursor-pointer h-1.5 bg-zinc-800 rounded-lg appearance-none"
                       />
                     </div>
 
@@ -1605,7 +1560,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                           </span>
                           <button
                             onClick={() => alert(`[智能诊疗辅助] 已定位并备份指南：\n"${resName}"\n临床要点与高脂餐后补充规则分析已启动...`)}
-                            className="text-[10px] px-2.5 py-1 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 font-semibold rounded border border-blue-500/30 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                            className="action-secondary text-[10px] px-2.5 py-1 font-semibold rounded border transition-all cursor-pointer whitespace-nowrap shrink-0"
                           >
                             锁存副本
                           </button>
@@ -1628,7 +1583,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                       <Mail className="h-4 w-4 text-blue-400 shrink-0" />
                       <a 
                         href={`mailto:${activeCenter.contact}`} 
-                        className="text-blue-400 hover:text-blue-300 select-all font-semibold font-mono truncate"
+                        className="action-link select-all font-semibold font-mono truncate"
                         title="点击直接书写邮件"
                       >
                         {activeCenter.contact}
@@ -1642,7 +1597,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                         setCopiedCenterId(activeCenter.id);
                         setTimeout(() => setCopiedCenterId(null), 3000);
                       }}
-                      className="text-[10px] bg-zinc-800 hover:bg-zinc-700 border border-white/10 hover:border-purple-500/35 px-2.5 py-1.5 rounded text-zinc-300 hover:text-white cursor-pointer transition font-sans shrink-0 ml-2"
+                      className="action-secondary text-[10px] border px-2.5 py-1.5 rounded cursor-pointer transition font-sans shrink-0 ml-2"
                     >
                       {copiedCenterId === activeCenter.id ? '✅ 已成功复制' : '复制直连邮箱'}
                     </button>
@@ -1698,7 +1653,7 @@ function renderParallels(cx: number, cy: number, rotX: number, rotY: number, sca
               key={`parallel-${lat}-s-${i}`}
               d={d}
               fill="none"
-              stroke={lastFront ? 'rgba(59, 130, 246, 0.28)' : 'rgba(59, 130, 246, 0.05)'}
+              stroke={lastFront ? 'rgba(121, 201, 235, 0.52)' : 'rgba(59, 130, 246, 0.05)'}
               strokeWidth="0.8"
               strokeDasharray={lastFront ? undefined : '3 3'}
             />
@@ -1714,7 +1669,7 @@ function renderParallels(cx: number, cy: number, rotX: number, rotY: number, sca
           key={`parallel-${lat}-final`}
           d={d}
           fill="none"
-          stroke={lastFront ? 'rgba(59, 130, 246, 0.28)' : 'rgba(59, 130, 246, 0.05)'}
+          stroke={lastFront ? 'rgba(121, 201, 235, 0.52)' : 'rgba(59, 130, 246, 0.05)'}
           strokeWidth="0.8"
           strokeDasharray={lastFront ? undefined : '3 3'}
         />
@@ -1752,7 +1707,7 @@ function renderMeridians(cx: number, cy: number, rotX: number, rotY: number, sca
               key={`meridian-${lng}-s-${i}`}
               d={d}
               fill="none"
-              stroke={lastFront ? 'rgba(59, 130, 246, 0.22)' : 'rgba(59, 130, 246, 0.04)'}
+              stroke={lastFront ? 'rgba(121, 201, 235, 0.44)' : 'rgba(59, 130, 246, 0.04)'}
               strokeWidth="0.8"
               strokeDasharray={lastFront ? undefined : '3 3'}
             />
@@ -1768,7 +1723,7 @@ function renderMeridians(cx: number, cy: number, rotX: number, rotY: number, sca
           key={`meridian-${lng}-final`}
           d={d}
           fill="none"
-          stroke={lastFront ? 'rgba(59, 130, 246, 0.22)' : 'rgba(59, 130, 246, 0.04)'}
+          stroke={lastFront ? 'rgba(121, 201, 235, 0.44)' : 'rgba(59, 130, 246, 0.04)'}
           strokeWidth="0.8"
           strokeDasharray={lastFront ? undefined : '3 3'}
         />

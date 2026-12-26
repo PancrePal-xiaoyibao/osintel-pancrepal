@@ -1,5 +1,8 @@
+import PublicTranslation from './PublicTranslation';
+import { publicNews } from '../lib/publicTranslation';
 import React, { useState, useRef, useEffect } from 'react';
 import { OSINTItem, OSINTCategory, EvidenceLevel, PatientProfile } from '../types';
+import { filterAndRankFeedItems } from '../lib/news/qualityRanking';
 import WarRoomGlobe from './WarRoomGlobe';
 import { 
   Search, 
@@ -19,7 +22,8 @@ import {
   Heart
 } from 'lucide-react';
 
-import { LanguageCode, TRANSLATIONS } from '../translations';
+import { LanguageCode } from '../translations';
+import { useTranslation } from 'react-i18next';
 
 interface OSINTFeedProps {
   items: OSINTItem[];
@@ -27,6 +31,7 @@ interface OSINTFeedProps {
   onGenerateSummary: () => Promise<string>;
   isFetching: boolean;
   statusMessage?: string;
+  refreshedAt?: string | null;
   newsRefreshMode?: 'real' | 'graceful_fallback' | 'demo_only' | 'unavailable';
   newsWindowLabel?: '24h' | '7d' | '30d';
   newsSources?: Array<{ source: string; ok: boolean; count: number }>;
@@ -220,7 +225,7 @@ const uiTranslation: Record<LanguageCode, any> = {
     intelCat: '情报门类',
     allCatLabel: '全部范畴',
     importanceTip: '注：FDA批准、三期药效优越计 8.5+ 分，一二期初探/指南推荐计 6-8 分，科普饮食计 2-5 分。',
-    decisionSystem: '智能决策自适应系统控键',
+    decisionSystem: '情报工具',
     ingestBtn: '启动 AI 实时学术检索',
     summaryBtn: '生成 24H 实时简报',
     nodeResolved: '全节点研判完成: 共筛选出 {count} 份情报源',
@@ -744,11 +749,12 @@ const uiTranslation: Record<LanguageCode, any> = {
 };
 
 export default function OSINTFeedView({ 
-  items, 
+  items: rawItems,
   onFetchNew, 
   onGenerateSummary, 
   isFetching, 
   statusMessage,
+  refreshedAt,
   newsRefreshMode,
   newsWindowLabel,
   newsSources,
@@ -761,12 +767,20 @@ export default function OSINTFeedView({
   onNavigateToTab,
   language
 }: OSINTFeedProps) {
+  const { t } = useTranslation();
+  const items = React.useMemo(() => {
+    const clean = (input: string) => (input || '').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+      .replace(/<\/?[a-z][^>]*>/gi, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/\s+/g, ' ').trim();
+    return rawItems.map(item => ({...item, title: clean(item.title), summary: clean(item.summary)}));
+  }, [rawItems]);
+  const [networkOpen, setNetworkOpen] = useState(true);
   const [internalSearch, setInternalSearch] = useState('');  const activeSearch = searchTerm !== undefined ? searchTerm : internalSearch;
   const changeSearch = onSearchTermChange || setInternalSearch;
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedEvidence, setSelectedEvidence] = useState<string>('all');
   const [minImportance, setMinImportance] = useState<number>(0);
+  const [includeArchive, setIncludeArchive] = useState<boolean>(false);
   const [selectedItem, setSelectedItem] = useState<OSINTItem | null>(null);
   const [summaryOutput, setSummaryOutput] = useState<string>('');
   const [isSummarizing, setIsSummarizing] = useState(false);
@@ -776,7 +790,8 @@ export default function OSINTFeedView({
   // Auto-scroll the live search console to the latest line.
   const consoleEndRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    consoleEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const log = consoleEndRef.current?.parentElement;
+    if (log) log.scrollTop = log.scrollHeight;
   }, [searchLog]);
 
   const tLocal = uiTranslation[language] || uiTranslation['EN'];
@@ -848,8 +863,13 @@ export default function OSINTFeedView({
     return `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(item.title)}`;
   };
 
+  const qualityResult = React.useMemo(
+    () => filterAndRankFeedItems(items, { includeArchive, includePreclinical: includeArchive }),
+    [items, includeArchive]
+  );
+
   // Filter Items
-  const filteredItems = items.filter(item => {
+  const filteredItems = qualityResult.items.filter(item => {
     const matchesSearch = 
       item.title.toLowerCase().includes(activeSearch.toLowerCase()) ||
       item.summary.toLowerCase().includes(activeSearch.toLowerCase()) ||
@@ -875,22 +895,27 @@ export default function OSINTFeedView({
       if (scoreB !== scoreA) {
         return scoreB - scoreA;
       }
-      return b.importanceScore - a.importanceScore;
+      if (b.importanceScore !== a.importanceScore) {
+        return b.importanceScore - a.importanceScore;
+      }
+      return (Date.parse(b.publishedAt || '') || 0) - (Date.parse(a.publishedAt || '') || 0);
     });
   }, [filteredItems, patientProfile, perspective]);
 
   const handleFetch = async () => {
     setIngestSuccessText(null);
     await onFetchNew();
-    setIngestSuccessText('已成功触发AI智能源抓取，最新癌王靶点情报已载入瀑布流顶部！');
+    setIngestSuccessText('采集请求已结束，请查看数据刷新时间和来源状态。');
     setTimeout(() => setIngestSuccessText(null), 5000);
   };
 
   const formatFreshness = (minutes?: number) => {
-    if (typeof minutes !== 'number' || Number.isNaN(minutes)) return 'fresh';
+    if (typeof minutes !== 'number' || Number.isNaN(minutes)) return '—';
     if (minutes < 60) return `${minutes}m`;
     if (minutes < 24 * 60) return `${Math.round(minutes / 60)}h`;
-    return `${Math.round(minutes / (24 * 60))}d`;
+    const days = Math.floor(minutes / 1440);
+    if (days >= 365) return language === 'EN' ? Math.floor(days / 365) + 'y ago' : Math.floor(days / 365) + ' 年前';
+    return language === 'EN' ? days + 'd ago' : days + ' 天前';
   };
 
   const handleGenerateSummary = async () => {
@@ -913,8 +938,14 @@ export default function OSINTFeedView({
       {/* Search & Left Filters Bar */}
         <div className="lg:col-span-1 bg-zinc-950/60 border border-white/10 rounded-xl p-5 space-y-6 self-start glass">
           <div className="rounded-xl border border-white/10 bg-black/40 p-3 space-y-2">
-            <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-zinc-500 font-mono">
-              <span>Refresh Window</span>
+            <div role="status" className="text-sm text-zinc-200 tabular-nums">
+              {language === 'EN' ? 'Last updated' : '数据刷新时间'}
+              {refreshedAt && Number.isFinite(Date.parse(refreshedAt)) && (newsRefreshMode === 'real' || newsRefreshMode === 'graceful_fallback')
+                ? <time className="block font-semibold" dateTime={refreshedAt}>{new Date(refreshedAt).toLocaleString(language === 'EN' ? 'en-GB' : 'zh-CN', {hour12: false, timeZoneName: 'short'})}</time>
+                : <span className="ml-2">{language === 'EN' ? 'Unavailable' : '暂无记录'}</span>}
+            </div>
+            <div className="flex items-center justify-between text-xs text-zinc-400">
+              <span>{language === 'EN' ? 'Refresh window' : '情报时间范围'}</span>
               <span>{newsWindowLabel || '30d'}</span>
             </div>
             <div className="flex items-center justify-between text-xs text-zinc-300">
@@ -956,64 +987,63 @@ export default function OSINTFeedView({
           </div>
         
         {/* Geographic Dynamic Earth & CLI Crawl Log (War-room effect) */}
-        <WarRoomGlobe />
+        <details open={networkOpen} onToggle={e => setNetworkOpen(e.currentTarget.open)}>
+          <summary className="cursor-pointer text-sm text-zinc-300 py-2">{language === 'EN' ? 'Global research network' : '情报网络示意图'}</summary>
+          {networkOpen && <WarRoomGlobe />}
+        </details>
 
         <h3 className="text-sm font-semibold text-white uppercase tracking-wider flex items-center gap-2 border-t border-white/5 pt-4">
           <SlidersHorizontal className="h-4 w-4 text-blue-400" />
-          多维条件精确研判
+          {tLocal.multidimCond}
         </h3>
 
         {/* Text Search */}
         <div className="space-y-2">
-          <label className="text-xs text-zinc-400 font-medium font-sans">关键字筛选 (靶点、临床、肿瘤)</label>
+          <label className="text-xs text-zinc-400 font-medium font-sans">{tLocal.keywordFilter}</label>
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
             <input 
               type="text" 
-              placeholder="如 KRAS, NALIRIFOX..."
+              placeholder={tLocal.searchPlaceholder}
               value={activeSearch}
               onChange={(e) => changeSearch(e.target.value)}
-              className="w-full bg-black/80 border border-white/10 rounded-lg py-2 pl-9 pr-3 text-sm font-medium text-white placeholder-zinc-500 focus:outline-none focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/40"
+              className="w-full bg-black/80 border border-white/10 rounded-lg py-2 pl-9 pr-3 text-sm font-medium text-white placeholder-zinc-500 focus:outline-none focus:border-(--choice) focus:ring-1 focus:ring-(--choice)/40"
             />
           </div>
         </div>
 
         {/* Category Filter */}
         <div className="space-y-2">
-          <label className="text-xs text-zinc-400 font-medium">情报情报门类</label>
+          <label className="text-xs text-zinc-400 font-medium">{tLocal.intelCat}</label>
           <select 
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-full bg-black border border-white/10 rounded-lg py-2 px-3 text-sm text-zinc-300 focus:outline-none focus:border-blue-500/60"
+            className="w-full bg-black border border-white/10 rounded-lg py-2 px-3 text-sm text-zinc-300 focus:outline-none focus:border-(--choice)"
           >
-            <option value="all">全部范畴</option>
-            <option value="drug">靶点新药 (Drug Target)</option>
-            <option value="trial">临床试验 (Clinical Trials)</option>
-            <option value="surgery">外科手术 (Surgical MDT)</option>
-            <option value="oncology">肿瘤内科 (Oncology Care)</option>
-            <option value="nutrition">营养支持 (Nutrient Support)</option>
-            <option value="psychology">心理关怀 (Psychology Relief)</option>
-            <option value="complication">并发症管理 (Complications)</option>
-            <option value="policy">政策医保 (Health Policy)</option>
-            <option value="patient_resource">患者生存资源 (Survivor Guide)</option>
+            <option value="all">{tLocal.allCatLabel}</option>
+            <option value="drug">{getCategoryLabel('drug', language)}</option>
+            <option value="trial">{getCategoryLabel('trial', language)}</option>
+            <option value="surgery">{getCategoryLabel('surgery', language)}</option>
+            <option value="oncology">{getCategoryLabel('oncology', language)}</option>
+            <option value="nutrition">{getCategoryLabel('nutrition', language)}</option>
+            <option value="psychology">{getCategoryLabel('psychology', language)}</option>
+            <option value="complication">{getCategoryLabel('complication', language)}</option>
+            <option value="policy">{getCategoryLabel('policy', language)}</option>
+            <option value="patient_resource">{getCategoryLabel('patient_resource', language)}</option>
           </select>
         </div>
 
         {/* Evidence Level Filter */}
         <div className="space-y-3">
-          <label className="text-xs text-zinc-400 font-medium block">最少循证证据等级</label>
+          <label className="text-xs text-zinc-400 font-medium block">{tLocal.minEvidence}</label>
           <div className="grid grid-cols-2 gap-2">
             {['all', 'A', 'B', 'C', 'D'].map((lvl) => (
               <button
-                key={lvl}
+                key={lvl} type="button" aria-pressed={selectedEvidence === lvl}
                 onClick={() => setSelectedEvidence(lvl)}
-                className={`py-1.5 px-3 rounded text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
-                  selectedEvidence === lvl 
-                    ? 'bg-blue-500/15 text-blue-400 border border-blue-500/40 active-glow font-bold' 
-                    : 'bg-black text-zinc-400 border border-white/5 hover:text-white hover:border-white/15'
-                }`}
+                className="action-choice py-1.5 px-3 rounded text-xs font-semibold uppercase tracking-wider transition cursor-pointer"
               >
-                {lvl === 'all' ? '全部级别' : `${lvl}级`}
+                {lvl === 'all' ? tLocal.allLevels : lvl + tLocal.level}
               </button>
             ))}
           </div>
@@ -1022,78 +1052,80 @@ export default function OSINTFeedView({
         {/* Importance Score Filter */}
         <div className="space-y-2">
           <div className="flex justify-between items-center">
-            <label className="text-xs text-zinc-400 font-medium">最低情报评级: {minImportance.toFixed(1)}</label>
+            <label className="text-xs text-zinc-400 font-medium">{tLocal.minImportance} · {minImportance.toFixed(1)}</label>
             <span className="text-xs text-zinc-500 font-mono">Max 10.0</span>
           </div>
           <input 
-            type="range" 
+            type="range" aria-label={tLocal.minImportance}
             min="0" 
             max="10" 
             step="0.5"
             value={minImportance}
             onChange={(e) => setMinImportance(parseFloat(e.target.value))}
-            className="w-full accent-blue-500 cursor-pointer"
+            className="w-full accent-(--action) cursor-pointer"
           />
-          <span className="text-[10px] text-zinc-500 block leading-tight">
-            注：FDA批准、三期药效优越计 8.5+ 分，一二期初探/指南推荐计 6-8 分，科普饮食计 2-5 分。
-          </span>
+          <details className="text-xs text-zinc-400 leading-relaxed"><summary className="cursor-pointer">{language === 'EN' ? 'About scoring' : '评分说明'}</summary>
+            {language === 'EN'
+              ? 'Scores combine recency decay, evidence authority, and clinical patient relevance. By default, >18mo news, >3yr papers, and pure animal/cell-line studies are hidden.'
+              : '综合时效衰减、循证权威度与患者临床相关性动态计分。默认自动过滤超过 18 个月的旧闻、超过 3 年的陈旧文献及纯动物/细胞实验。'}
+          </details>
+          <label className="flex items-center justify-between gap-2 pt-2 border-t border-white/10 text-xs text-zinc-300 cursor-pointer">
+            <span>
+              {language === 'EN' ? 'Include archive & preclinical' : '显示历史与基础实验'}
+              {!includeArchive && qualityResult.filteredOutCount > 0 && (
+                <span className="ml-1 text-zinc-400 tabular-nums">({qualityResult.filteredOutCount})</span>
+              )}
+            </span>
+            <input
+              type="checkbox"
+              checked={includeArchive}
+              onChange={(e) => setIncludeArchive(e.target.checked)}
+              className="accent-(--action) cursor-pointer"
+            />
+          </label>
         </div>
 
         {/* Live Commands Block */}
         <div className="border-t border-white/10 pt-5 space-y-3">
-          <h4 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">智能决策自适应系统控键</h4>
+          <h4 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">{language === 'EN' ? 'Research tools' : '情报工具'}</h4>
           
           <button
             onClick={handleFetch}
             disabled={isFetching}
-            className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-805/40 disabled:text-zinc-500 text-xs font-semibold text-white rounded-lg flex items-center justify-center gap-2 cursor-pointer transition duration-150 active-glow"
+            className="action-primary w-full py-2.5 px-4 disabled:cursor-wait text-xs font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition duration-150"
           >
             {isFetching ? (
               <RefreshCw className="h-4 w-4 animate-spin" />
             ) : (
               <Sparkles className="h-4 w-4 text-white animate-pulse" />
             )}
-            {isFetching ? '采集调度与自动解析中...' : '启动 AI 实时采集蜘蛛'}
+            {isFetching ? (language === 'EN' ? 'Refreshing…' : '采集中…') : t('refresh')}
           </button>
 
           <button
             onClick={handleGenerateSummary}
-            className="w-full py-2 px-4 bg-black border border-white/15 hover:bg-zinc-900 text-xs font-semibold text-zinc-200 hover:text-white rounded-lg flex items-center justify-center gap-2 cursor-pointer transition duration-150"
+            className="action-secondary w-full py-2 px-4 border text-xs font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition duration-150"
           >
             <FileText className="h-4 w-4 text-blue-400" />
-            生成 AI 临床综述简报
+            {language === 'EN' ? 'Generate AI brief' : '生成 AI 临床综述简报'}
           </button>
 
           {onOpenSubmission && (
             <button
               onClick={onOpenSubmission}
-              className="w-full py-2 px-4 bg-blue-500/10 border border-blue-500/30 hover:bg-blue-500/15 text-xs font-semibold text-blue-300 hover:text-blue-200 rounded-lg flex items-center justify-center gap-2 cursor-pointer transition duration-150 active-glow-blue"
+              className="action-secondary w-full py-2 px-4 border text-xs font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition duration-150"
             >
               <Sparkles className="h-4 w-4 text-amber-300 animate-pulse animate-duration-1000" />
-              投递新医学学术信源
+              {language === 'EN' ? 'Submit a source' : '投递新医学学术信源'}
             </button>
           )}
 
           {/* Live search terminal console */}
           {(isFetching || (searchLog && searchLog.length > 0) || statusMessage) && (
-            <div className="rounded-lg border border-white/10 bg-[#0a0a0c] overflow-hidden shadow-inner">
-              {/* Terminal title bar */}
-              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900/80 border-b border-white/10">
-                <span className="h-2.5 w-2.5 rounded-full bg-red-500/70"></span>
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500/70"></span>
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/70"></span>
-                <span className="ml-2 text-[10px] font-mono text-zinc-400 tracking-wider">
-                  osintel://search-console
-                </span>
-                {isFetching && (
-                  <span className="ml-auto flex items-center gap-1 text-[9px] font-mono text-emerald-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    LIVE
-                  </span>
-                )}
-              </div>
+            <details className="rounded-lg border border-white/10 overflow-hidden">
+              <summary className="cursor-pointer px-3 py-2 text-xs text-zinc-300">{isFetching ? '采集中 · 查看日志' : '查看采集日志'}</summary>
               {/* Log body */}
-              <div className="h-56 overflow-y-auto px-3 py-2 text-[10.5px] font-mono leading-relaxed bg-[#0a0a0c]">
+              <div className="max-h-40 overflow-y-auto wrap-anywhere px-3 py-2 text-[10.5px] font-mono leading-relaxed bg-[#0a0a0c]">
                 {(searchLog && searchLog.length > 0) ? (
                   searchLog.map((line, i) => {
                     const ok = line.includes('✓');
@@ -1123,7 +1155,7 @@ export default function OSINTFeedView({
                 )}
                 <div ref={consoleEndRef} />
               </div>
-            </div>
+            </details>
           )}
         </div>
       </div>
@@ -1141,11 +1173,11 @@ export default function OSINTFeedView({
 
         <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
           <p className="text-xs text-zinc-400 font-medium">
-            全节点研判完成: 共筛选出 <span className="font-mono text-blue-400 font-bold">{filteredItems.length}</span> 份情报源
+            {t('results', { count: filteredItems.length })}
           </p>
           <div className="flex items-center gap-2 text-xs text-zinc-400 bg-zinc-950 px-3 py-1 rounded-md border border-white/10 glass">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            今日采集活跃度：<span className="font-mono font-bold text-emerald-400">100% 自治运行</span>
+            {isFetching ? (language === 'EN' ? 'Refreshing' : '采集中') : (language === 'EN' ? 'Available sources ' : '本次可用来源 ') + (newsSources?.filter(source => source.ok).length ?? 0)}
           </div>
         </div>
 
@@ -1153,9 +1185,9 @@ export default function OSINTFeedView({
         {filteredItems.length === 0 ? (
           <div className="p-12 text-center bg-zinc-950/20 border border-white/10 rounded-2xl glass">
             <Search className="h-10 w-10 text-zinc-600 mx-auto mb-3" />
-            <h4 className="text-sm font-semibold text-zinc-300">无符合筛选的情报</h4>
+            <h4 className="text-sm font-semibold text-zinc-300">{t('empty')}</h4>
             <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
-              建议放宽检索条件、降低最低評级，或直接点击左侧 “启动 AI 实时采集蜘蛛” 获取最新进展。
+              {language === 'EN' ? 'Broaden the filters or refresh the feed.' : '建议放宽检索条件、降低最低評级，或直接点击左侧 “刷新情报” 获取最新进展。'}
             </p>
           </div>
         ) : (
@@ -1180,7 +1212,7 @@ export default function OSINTFeedView({
                   {item.importanceScore >= 9.0 && (
                     <div className="absolute right-0 top-0 text-[10px] bg-blue-500/15 text-blue-400 border-l border-b border-white/10 px-3 py-1 font-semibold rounded-bl-lg uppercase tracking-wider flex items-center gap-1">
                       <Bookmark className="h-3 w-3" />
-                      高价值研判
+                      {tLocal.highValueTag}
                     </div>
                   )}
 
@@ -1201,14 +1233,14 @@ export default function OSINTFeedView({
                   )}
 
                   <div className="flex flex-wrap items-center gap-2 mb-3">
-                    <span className={`text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded border ${cat.border} ${cat.bg} ${cat.color}`}>
-                      {cat.label}
+                    <span className={`text-[10px] uppercase tracking-wider font-semibold ${cat.color}`}>
+                      {getCategoryLabel(item.category, language)}
                     </span>
                     <span 
                       title={ev.desc}
-                      className={`text-[10px] font-semibold px-2 py-0.5 rounded ${ev.color} ${ev.bg}`}
+                      className={`text-[10px] font-semibold ${ev.color}`}
                     >
-                      循证: {ev.label}
+                      {language === 'EN' ? 'Evidence' : '循证'} · {getEvidenceLabelAndDesc(item.evidenceLevel, language).label}
                     </span>
                     {isMatched && (
                       <span className="text-[10px] bg-purple-500/15 text-purple-300 font-bold border border-purple-500/20 px-2 py-0.5 rounded animate-pulse">
@@ -1232,14 +1264,16 @@ export default function OSINTFeedView({
                   </div>
 
                   {/* Title */}
-                  <h4 className="text-base sm:text-lg font-serif font-light text-white group-hover:text-blue-400 tracking-tight transition leading-snug mb-2 line-clamp-2">
-                    {item.title}
-                  </h4>
+                  <h3 className="text-base sm:text-lg font-serif font-light text-white group-hover:text-(--choice) tracking-tight transition leading-snug mb-2 line-clamp-2">
+                    <button type="button" className="action-quiet text-left cursor-pointer">{item.title}</button>
+                  </h3>
 
                   {/* Summary Snippet */}
-                  <p className="text-xs text-zinc-400 leading-relaxed mb-4 line-clamp-2">
-                    {item.summary}
+                  <p className="text-xs text-zinc-400 leading-relaxed mb-4 min-h-[3.25em] line-clamp-2">
+                    {item.summary || (language === 'EN' ? 'No abstract available' : '暂无摘要')}
                   </p>
+
+                  {publicNews(item) && <PublicTranslation id={item.id} title={item.title} summary={item.summary} />}
 
                   {/* Entities tags & Importance */}
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
@@ -1262,7 +1296,7 @@ export default function OSINTFeedView({
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[10px] text-zinc-500 font-medium">优先级评估</span>
+                      <span className="text-[10px] text-zinc-500 font-medium">{tLocal.priorityEval}</span>
                       <span className="text-xs font-mono font-bold text-blue-400 px-1.5 py-0.5 bg-blue-500/10 border border-blue-500/20 rounded">
                         {item.importanceScore.toFixed(1)}
                       </span>
@@ -1291,7 +1325,7 @@ export default function OSINTFeedView({
               </div>
               <button 
                 onClick={() => setSelectedItem(null)}
-                className="text-zinc-400 hover:text-white font-medium text-xs bg-black px-2.5 py-1.5 rounded border border-white/10 hover:border-white/20 transition duration-150 select-none cursor-pointer"
+                className="action-secondary font-medium text-xs px-2.5 py-1.5 rounded border transition duration-150 select-none cursor-pointer"
               >
                 关闭 ESC
               </button>
@@ -1333,7 +1367,7 @@ export default function OSINTFeedView({
                   AI 语义医学解构 / 简体中文
                 </span>
                 <p className="text-sm text-zinc-300 leading-relaxed bg-black/60 p-4 border border-white/5 rounded-xl whitespace-pre-line font-sans">
-                  {selectedItem.summary}
+                  {selectedItem.summary || (language === 'EN' ? 'No abstract available' : '暂无摘要')}
                 </p>
               </div>
 
@@ -1365,7 +1399,7 @@ export default function OSINTFeedView({
                     href={getRealItemUrl(selectedItem)} 
                     target="_blank" 
                     referrerPolicy="no-referrer"
-                    className="text-xs font-medium text-blue-400 hover:text-blue-300 inline-flex items-center gap-1 select-all"
+                    className="action-link text-xs font-medium inline-flex items-center gap-1 select-all"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     临床原始文献连接 URL (一键阅源 - 真实学术链路)
@@ -1386,7 +1420,7 @@ export default function OSINTFeedView({
             <div className="p-4 border-t border-white/10 bg-zinc-900/20 text-right glass">
               <button 
                 onClick={() => setSelectedItem(null)}
-                className="py-1.5 px-4 bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white rounded-lg transition duration-150 cursor-pointer active-glow"
+                className="action-primary py-1.5 px-4 text-xs font-semibold rounded-lg transition duration-150 cursor-pointer"
               >
                 我知道了
               </button>
@@ -1409,7 +1443,7 @@ export default function OSINTFeedView({
               </div>
               <button 
                 onClick={() => setShowSummaryModal(false)}
-                className="text-zinc-400 hover:text-white bg-black px-3 py-1.5 rounded border border-white/10 text-xs font-medium transition duration-150 cursor-pointer"
+                className="action-secondary px-3 py-1.5 rounded border text-xs font-medium transition duration-150 cursor-pointer"
               >
                 退出 ESC
               </button>
@@ -1456,7 +1490,7 @@ export default function OSINTFeedView({
               </span>
               <button 
                 onClick={() => setShowSummaryModal(false)}
-                className="py-1.5 px-4 bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white rounded-lg transition duration-150 cursor-pointer active-glow"
+                className="action-primary py-1.5 px-4 text-xs font-semibold rounded-lg transition duration-150 cursor-pointer"
               >
                 确认并关闭
               </button>

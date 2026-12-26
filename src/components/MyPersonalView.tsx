@@ -1,3 +1,5 @@
+import PublicTranslation from './PublicTranslation';
+import { publicNews } from '../lib/publicTranslation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   HeartPulse,
@@ -15,7 +17,6 @@ import {
   Dna,
   MapPin,
   AlertCircle,
-  Languages,
   Library
 } from 'lucide-react';
 import { LanguageCode } from '../translations';
@@ -112,12 +113,6 @@ export default function MyPersonalView({
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
-
-  // AI Chinese translation of English research content.
-  const [translateOn, setTranslateOn] = useState(false);
-  const [translating, setTranslating] = useState(false);
-  const [zhMap, setZhMap] = useState<Record<string, { title?: string; summary?: string }>>({});
-  const [translateNote, setTranslateNote] = useState('');
 
   const profilePayload = useMemo(() => {
     if (!profile || !shareProfileForResearch) return {};
@@ -229,53 +224,6 @@ export default function MyPersonalView({
     setEvidenceSources((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
   };
 
-  // Build the translation payload from currently loaded English content.
-  const buildTranslatePayload = () => {
-    const seen = new Set<string>();
-    const out: { id: string; title: string; abstract?: string }[] = [];
-    const push = (id: string, title: string, abstract?: string) => {
-      if (!id || !title || seen.has(id)) return;
-      seen.add(id);
-      out.push({ id, title, abstract });
-    };
-    papers.forEach((p) => push(`PMID:${p.pmid}`, p.title, p.abstract));
-    trials.forEach((t) => push(t.nct, t.title));
-    news.forEach((n) => push(n.id, n.title));
-    return out;
-  };
-
-  const runTranslation = async () => {
-    const payload = buildTranslatePayload();
-    if (payload.length === 0) return;
-    setTranslating(true);
-    setTranslateNote('');
-    try {
-      const res = await postJson<any>('/api/personal/translate', {
-        items: payload,
-        config: llmConfig?.apiKey ? llmConfig : undefined
-      });
-      if (res.status === 'ok' && res.mode !== 'unavailable') {
-        setZhMap((prev) => ({ ...prev, ...(res.translations || {}) }));
-      } else {
-        setTranslateNote(res.message || '翻译引擎暂不可用。');
-      }
-    } catch (_) {
-      setTranslateNote('翻译请求失败，请稍后重试。');
-    } finally {
-      setTranslating(false);
-    }
-  };
-
-  const toggleTranslate = async () => {
-    const next = !translateOn;
-    setTranslateOn(next);
-    if (next && Object.keys(zhMap).length === 0) {
-      await runTranslation();
-    }
-  };
-
-  const zhOf = (id: string) => (translateOn ? zhMap[id] : undefined);
-
   // Initial load once a profile exists.
   useEffect(() => {
     if (!profile) return;
@@ -289,13 +237,6 @@ export default function MyPersonalView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.lastUpdated, shareProfileForResearch]);
 
-  // When new data arrives while translation is on, translate the new items.
-  useEffect(() => {
-    if (translateOn && !translating) {
-      runTranslation();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [papers, trials, news]);
   useEffect(() => {
     if (!profile) return;
     loadNews();
@@ -353,7 +294,7 @@ export default function MyPersonalView({
           </p>
           <button
             onClick={onConfigureProfile}
-            className="bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold py-2.5 px-6 rounded-xl inline-flex items-center gap-2 cursor-pointer transition relative z-10"
+            className="action-primary text-sm font-semibold py-2.5 px-6 rounded-xl inline-flex items-center gap-2 cursor-pointer transition relative z-10"
           >
             <User className="h-4 w-4" />
             去配置病情特征
@@ -400,7 +341,7 @@ export default function MyPersonalView({
           </div>
           <button
             onClick={onConfigureProfile}
-            className="text-xs text-zinc-400 hover:text-teal-300 border border-white/10 hover:border-teal-500/30 bg-white/5 py-1.5 px-3 rounded-lg flex items-center gap-1.5 cursor-pointer transition shrink-0"
+            className="action-secondary text-xs border py-1.5 px-3 rounded-lg flex items-center gap-1.5 cursor-pointer transition shrink-0"
           >
             <User className="h-3.5 w-3.5" />
             调整画像
@@ -411,7 +352,7 @@ export default function MyPersonalView({
             type="checkbox"
             checked={shareProfileForResearch}
             onChange={(event) => updateProfileSearchConsent(event.target.checked)}
-            className="mt-0.5 accent-teal-500"
+            className="mt-0.5 accent-(--action)"
           />
           <span>
             {language === 'EN'
@@ -419,31 +360,6 @@ export default function MyPersonalView({
               : '可选授权：将所选突变标签和城市发送给应用服务器及配置的科研/检索服务（必要时包括模型服务）以进行个性化检索。IHC、治疗方案、疗效和补充描述不会包含在请求中。可随时取消。'}
           </span>
         </label>
-        <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
-          <button
-            onClick={toggleTranslate}
-            disabled={translating}
-            className={`text-[11px] py-1.5 px-3 rounded-lg flex items-center gap-1.5 cursor-pointer transition border disabled:opacity-50 ${
-              translateOn
-                ? 'bg-teal-500/15 border-teal-500/40 text-teal-300'
-                : 'bg-white/5 border-white/10 text-zinc-400 hover:text-teal-300 hover:border-teal-500/30'
-            }`}
-          >
-            {translating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Languages className="h-3.5 w-3.5" />}
-            {translateOn ? 'AI 中文翻译：开' : 'AI 中文翻译：关'}
-          </button>
-          {translateOn && !translating && (
-            <button
-              onClick={runTranslation}
-              className="text-[10px] text-zinc-500 hover:text-teal-300 cursor-pointer underline-offset-2 hover:underline"
-            >
-              重新翻译
-            </button>
-          )}
-          <span className="text-[10px] text-zinc-600">
-            {translateNote || '英文论文/试验/情报标题与摘要按需译为简体中文（保留基因/药物/NCT 原文）。'}
-          </span>
-        </div>
       </div>
 
       {/* Section tabs */}
@@ -452,11 +368,7 @@ export default function MyPersonalView({
           <button
             key={s.key}
             onClick={() => setSection(s.key)}
-            className={`py-2 px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-              section === s.key
-                ? 'bg-teal-600/15 text-teal-200 border border-teal-500/30'
-                : 'text-white/50 hover:text-white hover:bg-white/5 border border-transparent'
-            }`}
+            aria-pressed={section === s.key} className="action-choice py-2 px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5"
           >
             {s.icon}
             {s.label}
@@ -475,7 +387,6 @@ export default function MyPersonalView({
             loading={newsLoading}
             mode={newsMode}
             onRefresh={loadNews}
-            zhOf={zhOf}
           />
         )}
 
@@ -484,16 +395,15 @@ export default function MyPersonalView({
             windows={newsWindows}
             loading={newsLoading}
             onRefresh={loadNews}
-            zhOf={zhOf}
           />
         )}
 
         {section === 'papers' && (
-          <PapersSection papers={papers} loading={papersLoading} mode={papersMode} onRefresh={loadPapers} zhOf={zhOf} />
+          <PapersSection papers={papers} loading={papersLoading} mode={papersMode} onRefresh={loadPapers} />
         )}
 
         {section === 'trials' && (
-          <TrialsSection trials={trials} loading={trialsLoading} mode={trialsMode} onRefresh={loadTrials} zhOf={zhOf} />
+          <TrialsSection trials={trials} loading={trialsLoading} mode={trialsMode} onRefresh={loadTrials} />
         )}
 
         {section === 'evidence' && (
@@ -573,7 +483,7 @@ function SectionShell({
           <button
             onClick={onRefresh}
             disabled={loading}
-            className="text-[11px] text-zinc-400 hover:text-teal-300 border border-white/10 hover:border-teal-500/30 bg-white/5 py-1 px-2.5 rounded-lg flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
+            className="action-secondary text-[11px] border py-1 px-2.5 rounded-lg flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
           >
             {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
             刷新
@@ -599,38 +509,34 @@ function EmptyHint({ loading, text }: { loading?: boolean; text: string }) {
   );
 }
 
-type ZhEntry = { title?: string; summary?: string } | undefined;
-type ZhLookup = (id: string) => ZhEntry;
-
-const NewsCard: React.FC<{ item: OSINTItem; zh?: ZhEntry }> = ({ item, zh }) => {
-  const title = zh?.title || item.title;
-  const showOriginal = !!zh?.title && zh.title !== item.title;
+const NewsCard: React.FC<{ item: OSINTItem }> = ({ item }) => {
   return (
-    <a
-      href={item.url}
-      target="_blank"
-      rel="noreferrer"
-      className="block rounded-xl border border-white/10 bg-zinc-900/40 hover:border-teal-500/30 p-4 transition group"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <h4 className="text-sm text-white font-medium leading-snug group-hover:text-teal-200">
-          {zh?.title && <span className="text-[9px] bg-teal-500/15 text-teal-300 border border-teal-500/30 px-1 py-0.25 rounded mr-1.5 align-middle">译</span>}
-          {title}
-        </h4>
-        <ExternalLink className="h-3.5 w-3.5 text-zinc-500 shrink-0 mt-0.5" />
-      </div>
-      {showOriginal && <p className="text-[10px] text-zinc-600 mt-1 leading-snug line-clamp-1">{item.title}</p>}
-      {item.summary && <p className="text-xs text-zinc-400 mt-2 leading-relaxed line-clamp-2">{item.summary}</p>}
-      <div className="flex flex-wrap items-center gap-2 mt-2.5 text-[10px]">
-        <span className="text-zinc-500 font-mono">{item.source}</span>
-        {item.evidenceLevel && (
-          <span className="bg-white/5 border border-white/10 text-zinc-400 px-1.5 py-0.25 rounded">证据 {item.evidenceLevel}</span>
-        )}
-        {item.freshnessWindow && (
-          <span className="bg-teal-500/10 border border-teal-500/20 text-teal-300 px-1.5 py-0.25 rounded">{item.freshnessWindow}</span>
-        )}
-      </div>
-    </a>
+    <div>
+      <a
+        href={item.url}
+        target="_blank"
+        rel="noreferrer"
+        className="action-secondary block rounded-xl border p-4 transition group"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h4 className="text-sm text-white font-medium leading-snug group-hover:text-(--choice)">
+            {item.title}
+          </h4>
+          <ExternalLink className="h-3.5 w-3.5 text-zinc-500 shrink-0 mt-0.5" />
+        </div>
+        {item.summary && <p className="text-xs text-zinc-400 mt-2 leading-relaxed line-clamp-2">{item.summary}</p>}
+        <div className="flex flex-wrap items-center gap-2 mt-2.5 text-[10px]">
+          <span className="text-zinc-500 font-mono">{item.source}</span>
+          {item.evidenceLevel && (
+            <span className="bg-white/5 border border-white/10 text-zinc-400 px-1.5 py-0.25 rounded">证据 {item.evidenceLevel}</span>
+          )}
+          {item.freshnessWindow && (
+            <span className="bg-teal-500/10 border border-teal-500/20 text-teal-300 px-1.5 py-0.25 rounded">{item.freshnessWindow}</span>
+          )}
+        </div>
+      </a>
+      {publicNews(item) && <PublicTranslation id={item.id} title={item.title} summary={item.summary} />}
+    </div>
   );
 }
 
@@ -642,7 +548,6 @@ function NewsSection({
   loading,
   mode,
   onRefresh,
-  zhOf
 }: {
   news: OSINTItem[];
   windows: { label: string; items: OSINTItem[] }[];
@@ -651,7 +556,6 @@ function NewsSection({
   loading: boolean;
   mode: string;
   onRefresh: () => void;
-  zhOf: ZhLookup;
 }) {
   return (
     <SectionShell title="个性化情报流" count={news.length} mode={mode} loading={loading} onRefresh={onRefresh}>
@@ -662,11 +566,7 @@ function NewsSection({
             <button
               key={w}
               onClick={() => setWindow(w)}
-              className={`text-[11px] px-2.5 py-1 rounded-lg border cursor-pointer transition ${
-                window === w
-                  ? 'bg-teal-500/15 border-teal-500/40 text-teal-300'
-                  : 'bg-white/5 border-white/10 text-zinc-400 hover:text-zinc-200'
-              }`}
+              aria-pressed={window === w} className="action-choice text-[11px] px-2.5 py-1 rounded-lg border cursor-pointer transition"
             >
               {w}
               {wc ? ` · ${wc.items.length}` : ''}
@@ -679,7 +579,7 @@ function NewsSection({
       ) : (
         <div className="grid grid-cols-1 gap-2.5">
           {news.map((item) => (
-            <NewsCard key={item.id} item={item} zh={zhOf(item.id)} />
+            <NewsCard key={item.id} item={item} />
           ))}
         </div>
       )}
@@ -691,12 +591,10 @@ function ArticlesSection({
   windows,
   loading,
   onRefresh,
-  zhOf
 }: {
   windows: { label: string; items: OSINTItem[] }[];
   loading: boolean;
   onRefresh: () => void;
-  zhOf: ZhLookup;
 }) {
   // 90-day window approximates to the 30d window plus the recent 7d/24h items.
   const recent = windows.find((w) => w.label === '30d')?.items || [];
@@ -707,7 +605,7 @@ function ArticlesSection({
       ) : (
         <div className="grid grid-cols-1 gap-2.5">
           {recent.map((item) => (
-            <NewsCard key={item.id} item={item} zh={zhOf(item.id)} />
+            <NewsCard key={item.id} item={item} />
           ))}
         </div>
       )}
@@ -720,13 +618,11 @@ function PapersSection({
   loading,
   mode,
   onRefresh,
-  zhOf
 }: {
   papers: LiteratureItem[];
   loading: boolean;
   mode: string;
   onRefresh: () => void;
-  zhOf: ZhLookup;
 }) {
   return (
     <SectionShell title="相关论文 (PubMed / Europe PMC)" count={papers.length} mode={mode} loading={loading} onRefresh={onRefresh}>
@@ -735,40 +631,35 @@ function PapersSection({
       ) : (
         <div className="grid grid-cols-1 gap-2.5">
           {papers.map((p) => {
-            const zh = zhOf(`PMID:${p.pmid}`);
             return (
-              <a
-                key={p.pmid}
-                href={p.url}
-                target="_blank"
-                rel="noreferrer"
-                className="block rounded-xl border border-white/10 bg-zinc-900/40 hover:border-teal-500/30 p-4 transition group"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <h4 className="text-sm text-white font-medium leading-snug group-hover:text-teal-200">
-                    {zh?.title && <span className="text-[9px] bg-teal-500/15 text-teal-300 border border-teal-500/30 px-1 py-0.25 rounded mr-1.5 align-middle">译</span>}
-                    {zh?.title || p.title}
-                  </h4>
-                  <ExternalLink className="h-3.5 w-3.5 text-zinc-500 shrink-0 mt-0.5" />
-                </div>
-                {zh?.title && <p className="text-[10px] text-zinc-600 mt-1 leading-snug line-clamp-1">{p.title}</p>}
-                {zh?.summary ? (
-                  <p className="text-xs text-zinc-300 mt-2 leading-relaxed line-clamp-3">{zh.summary}</p>
-                ) : (
-                  p.abstract && <p className="text-xs text-zinc-400 mt-2 leading-relaxed line-clamp-3">{p.abstract}</p>
-                )}
-                <div className="flex flex-wrap items-center gap-2 mt-2.5 text-[10px]">
-                  <span className="bg-white/5 border border-white/10 text-zinc-400 px-1.5 py-0.25 rounded font-mono">PMID:{p.pmid}</span>
-                  {p.journal && <span className="text-zinc-500">{p.journal}</span>}
-                  {p.year && <span className="text-zinc-500">{p.year}</span>}
-                  {p.isOpenAccess && (
-                    <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-1.5 py-0.25 rounded">Open Access</span>
-                  )}
-                  {typeof p.citedByCount === 'number' && p.citedByCount > 0 && (
-                    <span className="text-zinc-500">被引 {p.citedByCount}</span>
-                  )}
-                </div>
-              </a>
+              <div key={p.pmid}>
+                <a
+                  href={p.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="action-secondary block rounded-xl border p-4 transition group"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <h4 className="text-sm text-white font-medium leading-snug group-hover:text-(--choice)">
+                      {p.title}
+                    </h4>
+                    <ExternalLink className="h-3.5 w-3.5 text-zinc-500 shrink-0 mt-0.5" />
+                  </div>
+                  {p.abstract && <p className="text-xs text-zinc-400 mt-2 leading-relaxed line-clamp-3">{p.abstract}</p>}
+                  <div className="flex flex-wrap items-center gap-2 mt-2.5 text-[10px]">
+                    <span className="bg-white/5 border border-white/10 text-zinc-400 px-1.5 py-0.25 rounded font-mono">PMID:{p.pmid}</span>
+                    {p.journal && <span className="text-zinc-500">{p.journal}</span>}
+                    {p.year && <span className="text-zinc-500">{p.year}</span>}
+                    {p.isOpenAccess && (
+                      <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-1.5 py-0.25 rounded">Open Access</span>
+                    )}
+                    {typeof p.citedByCount === 'number' && p.citedByCount > 0 && (
+                      <span className="text-zinc-500">被引 {p.citedByCount}</span>
+                    )}
+                  </div>
+                </a>
+                <PublicTranslation id={`PMID:${p.pmid}`} title={p.title} summary={p.abstract} />
+              </div>
             );
           })}
         </div>
@@ -782,13 +673,11 @@ function TrialsSection({
   loading,
   mode,
   onRefresh,
-  zhOf
 }: {
   trials: ClinicalTrialItem[];
   loading: boolean;
   mode: string;
   onRefresh: () => void;
-  zhOf: ZhLookup;
 }) {
   return (
     <SectionShell title="在研临床试验 (ClinicalTrials.gov)" count={trials.length} mode={mode} loading={loading} onRefresh={onRefresh}>
@@ -797,37 +686,36 @@ function TrialsSection({
       ) : (
         <div className="grid grid-cols-1 gap-2.5">
           {trials.map((t) => {
-            const zh = zhOf(t.nct);
             return (
-              <a
-                key={t.nct}
-                href={t.url}
-                target="_blank"
-                rel="noreferrer"
-                className="block rounded-xl border border-white/10 bg-zinc-900/40 hover:border-teal-500/30 p-4 transition group"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <h4 className="text-sm text-white font-medium leading-snug group-hover:text-teal-200">
-                    {zh?.title && <span className="text-[9px] bg-teal-500/15 text-teal-300 border border-teal-500/30 px-1 py-0.25 rounded mr-1.5 align-middle">译</span>}
-                    {zh?.title || t.title}
-                  </h4>
-                  <ExternalLink className="h-3.5 w-3.5 text-zinc-500 shrink-0 mt-0.5" />
-                </div>
-                {zh?.title && <p className="text-[10px] text-zinc-600 mt-1 leading-snug line-clamp-1">{t.title}</p>}
-                <div className="flex flex-wrap items-center gap-2 mt-2.5 text-[10px]">
-                  <span className="bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 px-1.5 py-0.25 rounded font-mono">{t.nct}</span>
-                  {t.phase.length > 0 && (
-                    <span className="bg-white/5 border border-white/10 text-zinc-300 px-1.5 py-0.25 rounded">{t.phase.join('/')}</span>
+              <div key={t.nct}>
+                <a
+                  href={t.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="action-secondary block rounded-xl border p-4 transition group"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <h4 className="text-sm text-white font-medium leading-snug group-hover:text-(--choice)">
+                      {t.title}
+                    </h4>
+                    <ExternalLink className="h-3.5 w-3.5 text-zinc-500 shrink-0 mt-0.5" />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 mt-2.5 text-[10px]">
+                    <span className="bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 px-1.5 py-0.25 rounded font-mono">{t.nct}</span>
+                    {t.phase.length > 0 && (
+                      <span className="bg-white/5 border border-white/10 text-zinc-300 px-1.5 py-0.25 rounded">{t.phase.join('/')}</span>
+                    )}
+                    {t.status && (
+                      <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-1.5 py-0.25 rounded">{t.status}</span>
+                    )}
+                    {t.sponsor && <span className="text-zinc-500">{t.sponsor}</span>}
+                  </div>
+                  {t.locations && t.locations.length > 0 && (
+                    <p className="text-[10px] text-zinc-500 mt-1.5 line-clamp-1">{t.locations[0]}</p>
                   )}
-                  {t.status && (
-                    <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-1.5 py-0.25 rounded">{t.status}</span>
-                  )}
-                  {t.sponsor && <span className="text-zinc-500">{t.sponsor}</span>}
-                </div>
-                {t.locations && t.locations.length > 0 && (
-                  <p className="text-[10px] text-zinc-500 mt-1.5 line-clamp-1">{t.locations[0]}</p>
-                )}
-              </a>
+                </a>
+                <PublicTranslation id={t.nct} title={t.title} />
+              </div>
             );
           })}
         </div>
@@ -871,12 +759,12 @@ function EvidenceSection({
               if (e.key === 'Enter') onSearch();
             }}
             placeholder="输入检索问题，如 KRAS G12D pancreatic cancer treatment"
-            className="flex-1 bg-zinc-950 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-teal-500/50"
+            className="flex-1 bg-zinc-950 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-(--choice)"
           />
           <button
             onClick={onSearch}
             disabled={loading || !query.trim() || selectedSources.length === 0}
-            className="bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold rounded-xl px-4 flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
+            className="action-primary text-xs font-semibold rounded-xl px-4 flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
           >
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Library className="h-3.5 w-3.5" />}
             检索
@@ -887,11 +775,7 @@ function EvidenceSection({
             <button
               key={s.id}
               onClick={() => toggleSource(s.id)}
-              className={`text-[10px] px-2 py-1 rounded-lg border cursor-pointer transition ${
-                selectedSources.includes(s.id)
-                  ? 'bg-teal-500/15 border-teal-500/40 text-teal-300'
-                  : 'bg-white/5 border-white/10 text-zinc-400 hover:text-zinc-200'
-              }`}
+              aria-pressed={selectedSources.includes(s.id)} className="action-choice text-[10px] px-2 py-1 rounded-lg border cursor-pointer transition"
             >
               {s.label}
             </button>
@@ -923,10 +807,10 @@ function EvidenceSection({
                       href={it.url || '#'}
                       target="_blank"
                       rel="noreferrer"
-                      className="block rounded-xl border border-white/10 bg-zinc-900/40 hover:border-teal-500/30 p-3.5 transition group"
+                      className="action-secondary block rounded-xl border p-3.5 transition group"
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <h5 className="text-sm text-white font-medium leading-snug group-hover:text-teal-200">{it.title}</h5>
+                        <h5 className="text-sm text-white font-medium leading-snug group-hover:text-(--choice)">{it.title}</h5>
                         {it.url && <ExternalLink className="h-3.5 w-3.5 text-zinc-500 shrink-0 mt-0.5" />}
                       </div>
                       {it.abstract && <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed line-clamp-2">{it.abstract}</p>}
@@ -1005,7 +889,7 @@ function AssistantSection({
           <button
             onClick={onGenerateReview}
             disabled={reviewLoading}
-            className="text-[11px] text-teal-300 border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 py-1.5 px-3 rounded-lg flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
+            className="action-secondary text-[11px] border py-1.5 px-3 rounded-lg flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
           >
             {reviewLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
             生成综述
@@ -1028,7 +912,7 @@ function AssistantSection({
                           href={claim.links?.[idx] || '#'}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-teal-400 hover:underline font-mono text-[10px]"
+                          className="action-link hover:underline font-mono text-[10px]"
                         >
                           [{cid}]
                         </a>
@@ -1092,12 +976,12 @@ function AssistantSection({
               if (e.key === 'Enter') onSend();
             }}
             placeholder="向 AI 助手提问..."
-            className="flex-1 bg-zinc-950 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-teal-500/50"
+            className="flex-1 bg-zinc-950 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-(--choice)"
           />
           <button
             onClick={onSend}
             disabled={loading || !input.trim()}
-            className="bg-teal-600 hover:bg-teal-500 text-white rounded-xl px-3.5 flex items-center cursor-pointer transition disabled:opacity-50"
+            className="action-primary rounded-xl px-3.5 flex items-center cursor-pointer transition disabled:opacity-50"
           >
             <Send className="h-4 w-4" />
           </button>

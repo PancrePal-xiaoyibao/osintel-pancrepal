@@ -1,3 +1,4 @@
+import { translationModel, translationPrompt, type Target } from './publicTranslation';
 const env = (import.meta as any).env;
 export const cloudReady = Boolean(env.VITE_CLOUDBASE_ENV_ID && env.VITE_CLOUDBASE_ACCESS_KEY);
 export const firebaseReady = Boolean(env.VITE_FIREBASE_API_KEY);
@@ -68,4 +69,20 @@ export async function cloudUser() {
   const user = data?.session?.user;
   if (!user || user.is_anonymous || !user.id) return null;
   return { uid: 'cloudbase:' + user.id, email: user.email, displayName: user.email || 'CloudBase' };
+}
+
+// Explicit deployment opt-in only after verifying billing and model access in this environment.
+export const useCloudTranslation = domestic && cloudReady && env.VITE_CLOUDBASE_TRANSLATION === translationModel;
+export async function cloudTranslate(text: string, target: Target) {
+  if (!useCloudTranslation) throw Error('inactive');
+  if (!domestic || !await cloudUser()) throw Error('account');
+  const app = await (cloud ??= initCloud());
+  const model = app.ai().createModel('cloudbase');
+  const response = await model.generateText({
+    model: translationModel,
+    messages: [{ role: 'user', content: translationPrompt(text, target) }],
+    abortSignal: AbortSignal.timeout(30000),
+  });
+  if (response.error || !response.text) throw Error('unavailable');
+  return response.text;
 }

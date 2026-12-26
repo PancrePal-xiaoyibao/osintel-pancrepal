@@ -152,7 +152,7 @@ function TimelineCard({
       <div className="flex items-start justify-between gap-3 mb-2">
         <button
           onClick={() => onItemClick?.(item)}
-          className="text-left flex-1 min-w-0"
+          className="action-quiet text-left flex-1 min-w-0"
         >
           <h4 className="text-sm font-medium text-zinc-200 hover:text-white transition line-clamp-2 group-hover:line-clamp-none leading-snug">
             {item.title}
@@ -227,7 +227,7 @@ function TimelineCard({
           {item.snippet && item.snippet.length > 80 && (
             <button
               onClick={() => setExpanded(!expanded)}
-              className="text-[10px] text-zinc-600 hover:text-zinc-400 transition flex items-center gap-0.5"
+              className="action-quiet text-[10px] transition flex items-center gap-0.5"
             >
               {expanded ? t.collapse : t.expand}
               {expanded ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
@@ -238,7 +238,7 @@ function TimelineCard({
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
-            className="text-[10px] text-blue-500/70 hover:text-blue-400 transition flex items-center gap-0.5"
+            className="action-link text-[10px] transition flex items-center gap-0.5"
           >
             <ExternalLink className="w-2.5 h-2.5" />
           </a>

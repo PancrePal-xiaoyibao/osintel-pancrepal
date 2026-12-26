@@ -80,7 +80,7 @@ export default function FilterPanel({
       {/* Header */}
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="w-full flex items-center justify-between p-4 text-xs font-mono tracking-[0.15em] uppercase text-zinc-400 hover:text-white transition"
+        className="action-quiet w-full flex items-center justify-between p-4 text-xs font-mono tracking-[0.15em] uppercase transition"
       >
         <span className="flex items-center gap-2">
           <Filter className="w-3.5 h-3.5 text-zinc-500" />
@@ -106,7 +106,7 @@ export default function FilterPanel({
                   value={filters.from || ''}
                   onChange={(e) => update({ from: e.target.value || undefined })}
                   className="w-full mt-1 px-2 py-1.5 text-xs bg-black/60 border border-white/10 rounded-lg text-zinc-300
-                             focus:outline-none focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/40
+                             focus:outline-none focus:border-(--choice) focus:ring-1 focus:ring-(--choice)/40
                              [color-scheme:dark]"
                 />
               </div>
@@ -117,7 +117,7 @@ export default function FilterPanel({
                   value={filters.to || ''}
                   onChange={(e) => update({ to: e.target.value || undefined })}
                   className="w-full mt-1 px-2 py-1.5 text-xs bg-black/60 border border-white/10 rounded-lg text-zinc-300
-                             focus:outline-none focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/40
+                             focus:outline-none focus:border-(--choice) focus:ring-1 focus:ring-(--choice)/40
                              [color-scheme:dark]"
                 />
               </div>
@@ -139,7 +139,7 @@ export default function FilterPanel({
                 const val = Number(e.target.value);
                 update({ minCredibility: val > 0 ? val : undefined });
               }}
-              className="w-full accent-blue-500 h-1.5"
+              className="w-full accent-(--action) h-1.5"
             />
             <div className="flex justify-between text-[10px] text-zinc-600 mt-0.5">
               <span>{t.credibilityAny}</span>
@@ -157,11 +157,7 @@ export default function FilterPanel({
                 <button
                   key={s}
                   onClick={() => update({ sort: s })}
-                  className={`flex-1 px-2.5 py-1.5 text-xs rounded-lg border transition ${
-                    (filters.sort || 'time') === s
-                      ? 'bg-blue-500/15 border-blue-500/40 text-blue-400'
-                      : 'border-white/10 text-zinc-500 hover:text-zinc-300 hover:border-white/20'
-                  }`}
+                  aria-pressed={(filters.sort || 'time') === s} className="action-choice flex-1 px-2.5 py-1.5 text-xs rounded-lg border transition"
                 >
                   {s === 'time' ? t.sortTime : t.sortCredibility}
                 </button>
@@ -179,11 +175,7 @@ export default function FilterPanel({
                 <button
                   key={o}
                   onClick={() => update({ order: o })}
-                  className={`flex-1 px-2.5 py-1.5 text-xs rounded-lg border transition ${
-                    (filters.order || 'desc') === o
-                      ? 'bg-purple-500/15 border-purple-500/40 text-purple-400'
-                      : 'border-white/10 text-zinc-500 hover:text-zinc-300 hover:border-white/20'
-                  }`}
+                  aria-pressed={(filters.order || 'desc') === o} className="action-choice flex-1 px-2.5 py-1.5 text-xs rounded-lg border transition"
                 >
                   <span className="flex items-center justify-center gap-1">
                     <ArrowUpDown className="w-3 h-3" />
@@ -213,7 +205,7 @@ export default function FilterPanel({
                       type="checkbox"
                       checked={selectedSources.includes(src)}
                       onChange={() => toggleSource(src)}
-                      className="w-3 h-3 rounded accent-blue-500"
+                      className="w-3 h-3 rounded accent-(--action)"
                     />
                     <span className="truncate">{src}</span>
                   </label>
@@ -225,8 +217,7 @@ export default function FilterPanel({
           {/* Reset */}
           <button
             onClick={handleReset}
-            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs text-zinc-500
-                       border border-white/10 rounded-lg hover:text-zinc-300 hover:border-white/20 transition"
+            className="action-secondary w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs border rounded-lg transition"
           >
             <RotateCcw className="w-3 h-3" />
             {t.reset}

@@ -51,7 +51,7 @@ const CLINICAL_GUIDELINES: Guideline[] = [
       '细化了外源性胰酶替代疗法（PERT）随餐服药规范，推荐初始剂量提升至每顿主餐 50,000–75,000 单位，针对恶病质高发进行前置干预。'
     ],
     recommendedRegimens: [
-      { stage: '晚期/转移性 (一线)', regimen: 'mFOLFIRINOX 或 吉西他滨 + 艾 think（Nab-Paclitaxel）', note: '体能状态佳（ECOG 0-1）患者首选；体能欠佳者选用单药吉西他滨治疗。' },
+      { stage: '晚期/转移性 (一线)', regimen: 'mFOLFIRINOX 或 吉西他滨 + 白蛋白紫杉醇（Nab-Paclitaxel）', note: '体能状态佳（ECOG 0-1）患者首选；体能欠佳者选用单药吉西他滨治疗。' },
       { stage: '维持治疗', regimen: '奥拉帕利 (BRCA1/2 突变)', note: '针对铂类化疗后疾病无进展（含铂方案治疗 ≥ 16周）的维持治疗。' }
     ],
     tags: ['mFOLFIRINOX', 'BRCA1/2', 'NGS检测', 'PERT随餐', '新辅助化疗']
@@ -196,7 +196,7 @@ export default function GuidelinesView() {
                 placeholder="搜索指南内容或术语..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-black border border-white/10 rounded-lg py-2 pl-9 pr-3 text-sm font-medium text-white placeholder-zinc-500 focus:outline-none focus:border-blue-500/60"
+                className="w-full bg-black border border-white/10 rounded-lg py-2 pl-9 pr-3 text-sm font-medium text-white placeholder-zinc-500 focus:outline-none focus:border-(--choice)"
               />
             </div>
           </div>
@@ -207,7 +207,7 @@ export default function GuidelinesView() {
             <select
               value={selectedRegion}
               onChange={(e) => setSelectedRegion(e.target.value)}
-              className="w-full bg-black border border-white/10 rounded-lg py-2 px-3 text-sm text-zinc-300 focus:outline-none focus:border-blue-500/60"
+              className="w-full bg-black border border-white/10 rounded-lg py-2 px-3 text-sm text-zinc-300 focus:outline-none focus:border-(--choice)"
             >
               <option value="all">显示全部地域</option>
               {regions.filter(r => r !== 'all').map((reg, idx) => (
@@ -229,13 +229,9 @@ export default function GuidelinesView() {
                   const isActive = activeGuideline?.id === g.id;
                   return (
                     <button
-                      key={g.id}
+                      key={g.id} aria-current={isActive ? 'true' : undefined}
                       onClick={() => setActiveGuideline(g)}
-                      className={`text-left w-full py-2.5 px-3 rounded text-xs transition duration-150 flex justify-between items-center cursor-pointer ${
-                        isActive 
-                          ? 'bg-blue-500/15 text-blue-300 border border-blue-500/35 font-semibold' 
-                          : 'bg-black/40 border border-white/5 text-zinc-400 hover:text-white hover:bg-zinc-900/40'
-                      }`}
+                      className="action-choice text-left w-full py-2.5 px-3 rounded text-xs transition duration-150 flex justify-between items-center cursor-pointer"
                     >
                       <span className="truncate pr-1">📖 {g.name} 指南</span>
                       <span className="text-[10px] opacity-75 shrink-0 font-mono bg-white/5 py-0.5 px-1 rounded">
@@ -293,7 +289,7 @@ export default function GuidelinesView() {
                     href={activeGuideline.primaryURL}
                     target="_blank"
                     referrerPolicy="no-referrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition duration-150 cursor-pointer active-glow"
+                    className="action-primary inline-flex items-center gap-1.5 text-xs font-semibold py-1.5 px-3 rounded-lg transition duration-150 cursor-pointer"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     官方指南链接

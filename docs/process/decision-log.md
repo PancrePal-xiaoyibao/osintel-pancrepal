@@ -39,3 +39,26 @@
 - 2026-12-26: Use osintel-9261e for Firebase Auth and Firestore. Only the language preference syncs. No patient, query, chat or model credentials enter that document.
 - 2026-12-26: Keep Spark and zero additional spend. Plan anonymous access to versioned public trial snapshots on EdgeOne to avoid a Firebase network dependency for browsing.
 - 2026-12-26: Use CloudBase for mainland accounts and Firebase for overseas accounts. Separate identities and load only the selected SDK. Shanghai time zone is a first-visit hint with a manual override.
+
+- 2026-12-26 · 首页展示服务端 refreshedAt，外观偏好 osintel.theme 默认跟随系统。临床页在本机按来源、国家地区、靶点主题和状态交叉筛选，按展示日期倒序。EgoLite 本地演示模式验证四项组合 7 条，重置 9,918 条。完整数据仍按千条分页拉取后筛选。此次仅本地修改。
+
+- 2026-12-26 · 监控默认收起，API 健康与演示指标分开。工具组整体定位，桌面吸附两侧，窄屏使用独立底栏，位置只保存在浏览器。靶点筛选以来源标签拆分计数，保留登记原文。
+
+
+### 2026-12-26 · 交互配色
+
+采用蓝紫主色和双主题选中色。状态与临床标签保留独立语义色。 参见[配色规范](../design/interaction-colors.md)。
+
+- 2026-12-26 · 首页动态地球默认展开，保留手动收起。
+
+### 2026-12-26 · 公开内容翻译与药物证据
+
+界面采用 react-i18next，药物证据人工双语，公开文本按需翻译。Web 无法抵扣小程序赠送额度，混元默认关闭，浏览器本机翻译按需下载。 参见[设计与核验记录](../design/languages-and-therapy-evidence.md)。
+
+### 2026-12-26 · 热点新药与临床登记联动及 12 小时增量同步
+
+抽取共享 CloudBase 快照缓存模块（`src/lib/clinicalTrialsStore.ts`）与纯函数匹配模块（`src/lib/therapyTrialMatcher.ts`），在药物详情中按登记号和药物代码匹配 9,918 条临床记录与实时情报流，组合方案以主研药物为锚点避免单药污染。增量同步脚本 `scripts/sync-trials-incremental.mjs` 直接调用 ClinicalTrials.gov v2 API 并专项保鲜 `therapyEvidence.ts` 中的 NCT 编号，保留基线 CDE/ChiCTR 并显式标记为国内缓存待刷新，通过 `.github/workflows/trials-incremental-sync.yml` 每 12 小时运行。
+
+### 2026-12-26 · 中心临床试验数据库与 TCB 多渠道直写
+
+确立以 CloudBase 上海 PostgreSQL（`adequate-crane-d9g1u83s670d801d0`）作为跨应用共享的中心临床试验数据库，详见 `docs/design/central-trials-database.md`。公共临床层通过 `v1_public_trials` 与 `v1_public_trial_sources` 版本化只读视图对外暴露，应用私有数据严格隔离。内化 `ctgov_v2`、`cde_cn`、`chictr_cn`、`who_ictrp` 四个适配器至 `scripts/trials-adapters/`，并通过 CloudBase 云函数 `cloudfunctions/trials-sync/`（`cloudbaserc.json` 每 12 小时定时触发）直写中心库，替代自托管 Runner。
