@@ -1,0 +1,39 @@
+name: Publish public translations for static sites
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 2,14 * * *'
+permissions:
+  contents: write
+concurrency: osintel-translation-publication
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Export public columns only
+        env:
+          CLOUDBASE_SERVICE_KEY: ${{ secrets.CLOUDBASE_SERVICE_KEY }}
+          CLOUDBASE_ENV_ID: ${{ vars.CLOUDBASE_ENV_ID }}
+          CLOUDBASE_REGION: ${{ vars.CLOUDBASE_REGION }}
+        run: |
+          node scripts/export-public-translations.mjs news
+          node scripts/export-public-translations.mjs titles
+      - run: node --import tsx --test tests/news-sync.test.mjs
+      - name: Publish changed snapshots
+        run: |
+          git add public/snapshots/{news,titles}.json
+          if ! git diff --cached --quiet; then
+            git config user.name osintel-sync-bot
+            git config user.email bot@osintel.local
+            git commit -m 'Refresh public news and trial translations'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

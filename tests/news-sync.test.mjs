@@ -34,3 +34,19 @@ test('realtime function rejects non-registry IDs and arbitrary user text before 
     assert.deepEqual(await main(request),{error:'invalid'});
   }
 });
+
+test('static fallback publish includes only relevant public titles and fields',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const read=async name=>JSON.parse(await readFile(new URL('../public/snapshots/'+name+'.json',import.meta.url),'utf8'));
+  const titles=await read('titles');
+  assert.ok(titles.length>0);
+  for(const row of titles){
+    assert.deepEqual(Object.keys(row).sort(),['record_key','title','title_zh']);
+    assert.match(row.record_key,/:NCT:NCT\d{8}$/);
+    assert.match(row.title_zh,/[一-鿿]/);
+  }
+  for (const row of await read('news')){
+    assert.deepEqual(Object.keys(row.payload),['translationZh']);
+    assert.ok(feeds.some(f=>f.key===row.source_key && new URL(f.url).origin===new URL(row.canonical_url).origin));
+  }
+});

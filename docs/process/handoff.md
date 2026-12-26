@@ -81,3 +81,5 @@ Plan 007 P1-05/06 部分实现。旧页面仍需逐步迁移。未启用 CloudBa
 - 2026-12-27 更新演示译文运行 npm run translate:demo，复核后提交 demoZh.json。动态服务需单独配置服务端 GLM_API_KEY。详见 docs/design/languages-and-therapy-evidence.md。
 
 - P0/P1 翻译运维见 docs/design/languages-and-therapy-evidence.md。关注 429、每日队列进度和新闻源状态。应用登录后的客户端调用仍须单独验证。
+
+- EdgeOne 静态站构建从 Git 最近公开试验快照输出 trials.json，新闻与标题由 publish-translations.yml 在北京时间 10:15、22:15 发布至 public/snapshots。无 CloudBase Web 配置时使用这些静态数据。

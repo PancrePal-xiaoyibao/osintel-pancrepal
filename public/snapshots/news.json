@@ -1,0 +1,24 @@
+[
+  {
+    "news_id": "1dc6e0ac3ec8a1c45a5e27bfdad993965cb323e31caa76738c33202db6c2940a",
+    "source_key": "news_pancan",
+    "title": "Research Spotlight: Pancreatic Cancer in 2026: Entering a New Era",
+    "published_at": "2026-12-16T22:00:53+08:00",
+    "canonical_url": "https://pancan.org/news/research-spotlight/pancreatic-cancer-in-2026-entering-a-new-era/",
+    "updated_at": "2026-12-27T04:27:24.452+08:00",
+    "payload": {
+      "translationZh": "研究亮点：2026年的胰腺癌：进入新时代"
+    }
+  },
+  {
+    "news_id": "6d668b46aa36adc21788773e1b85ab4c20d5fcb93c73fb51b61aeab088a119e7",
+    "source_key": "news_pcuk",
+    "title": "Our push to get daraxonrasib to UK patients",
+    "published_at": "2026-12-03T23:44:18+08:00",
+    "canonical_url": "https://www.pancreaticcancer.org.uk/news-and-blogs/our-push-to-get-daraxonrasib-to-uk-patients/",
+    "updated_at": "2026-12-27T04:25:50.403163+08:00",
+    "payload": {
+      "translationZh": "我们正在推动让英国患者用上 daraxonrasib"
+    }
+  }
+]

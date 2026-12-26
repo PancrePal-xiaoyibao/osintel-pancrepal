@@ -6,7 +6,7 @@ const sources = {
   news_pcuk: {host:'www.pancreaticcancer.org.uk', name:'Pancreatic Cancer UK', country:'UK'},
 };
 
-export async function loadNewsSnapshot() {
+async function fromDatabase() {
   const db = await cloudPublicDatabase();
   const {data,error} = await db.from('osintel_news_items')
     .select('news_id,source_key,canonical_url,title,published_at,payload,updated_at')
@@ -14,9 +14,19 @@ export async function loadNewsSnapshot() {
     .gte('published_at',new Date(Date.now()-30*86400000).toISOString())
     .order('published_at',{ascending:false}).limit(100);
   if (error) throw error;
+  return data;
+}
+
+export async function loadNewsSnapshot() {
+  const data = await fromDatabase().catch(async () => {
+    const response = await fetch('/snapshots/news.json', {cache:'no-cache'});
+    if (!response.ok) throw Error('News snapshot unavailable');
+    return response.json();
+  });
   const items: OSINTItem[] = [];
   let updated = 0;
   for (const row of data || []) {
+    if (!(Date.parse(row.published_at) >= Date.now()-30*86400000)) continue;
     const source = sources[row.source_key];
     if (!source || !row.title || !URL.canParse(row.canonical_url) ||
         new URL(row.canonical_url).origin !== 'https://'+source.host || typeof row.payload?.translationZh !== 'string') continue;

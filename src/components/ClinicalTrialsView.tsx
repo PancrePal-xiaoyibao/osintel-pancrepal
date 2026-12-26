@@ -1,4 +1,4 @@
-import { cloudPublicDatabase } from '../lib/accountRegion';
+import { loadTrialTitles } from '../lib/clinicalTrialsStore';
 import PublicTranslation from './PublicTranslation';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ExternalLink, LoaderCircle, Search } from 'lucide-react';
@@ -155,9 +155,8 @@ export default function ClinicalTrialsView({
     let active = true;
     const timer = setTimeout(async () => {
       try {
-        const db = await cloudPublicDatabase();
-        const {data,error} = await db.from('v1_trial_titles_zh').select('record_key,title,title_zh').in('record_key',visibleKeys.split(','));
-        if (!error && active) setTranslated(Object.fromEntries(data.map(row=>[row.record_key,row])));
+        const data = await loadTrialTitles(visibleKeys.split(','));
+        if (active) setTranslated(Object.fromEntries(data.map(row=>[row.record_key,row])));
       } catch { /* The original title and local translation remain available. */ }
     },200);
     return () => { active=false; clearTimeout(timer); };

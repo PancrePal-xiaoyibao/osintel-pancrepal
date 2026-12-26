@@ -204,7 +204,6 @@ export default function App() {
 
   const [newsSnapshot, setNewsSnapshot] = useState<Awaited<ReturnType<typeof loadNewsSnapshot>>>({items:[],updatedAt:null});
   const refreshSnapshot = async () => {
-    if (!cloudReady) return;
     try {
       const snapshot = await loadNewsSnapshot();
       setNewsSnapshot(snapshot);
