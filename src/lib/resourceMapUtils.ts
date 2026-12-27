@@ -2,7 +2,30 @@ import type { ResourceCenter } from '../types';
 
 export type ResourceCategory = 'treatment' | 'complication' | 'psychology' | 'nutrition';
 export type ResourceCategoryFilter = 'all' | ResourceCategory;
-export type ResourceCountryFilter = '全部' | '中国' | '美国' | '日本' | '德国';
+export type ResourceCountryFilter =
+  | '全部'
+  | '中国'
+  | '美国'
+  | '日本'
+  | '德国'
+  | '韩国'
+  | '荷兰'
+  | '意大利'
+  | '法国'
+  | '英国';
+
+export const COUNTRY_FILTER_OPTIONS: ResourceCountryFilter[] = [
+  '全部',
+  '中国',
+  '美国',
+  '日本',
+  '德国',
+  '韩国',
+  '荷兰',
+  '意大利',
+  '法国',
+  '英国',
+];
 
 export interface ResourceFilterState {
   activeTab: ResourceCategoryFilter;
@@ -33,6 +56,8 @@ export const CHINA_CITY_COORDS: Record<string, { lat: number; lng: number }> = {
   福建: { lat: 26.07, lng: 119.3 },
   河北: { lat: 38.04, lng: 114.51 },
   郑州: { lat: 34.75, lng: 113.62 },
+  大连: { lat: 38.92, lng: 121.65 },
+  太原: { lat: 37.76, lng: 112.56 },
 };
 
 export const COUNTRY_FOCUS_COORDS: Record<ResourceCountryFilter, { lat: number; lng: number; scale: number }> = {
@@ -41,6 +66,11 @@ export const COUNTRY_FOCUS_COORDS: Record<ResourceCountryFilter, { lat: number; 
   美国: { lat: 35.5, lng: -98.0, scale: 175 },
   日本: { lat: 35.5, lng: 137.0, scale: 205 },
   德国: { lat: 49.4, lng: 8.7, scale: 210 },
+  韩国: { lat: 37.5, lng: 127.0, scale: 215 },
+  荷兰: { lat: 52.1, lng: 4.9, scale: 220 },
+  意大利: { lat: 45.4, lng: 10.0, scale: 210 },
+  法国: { lat: 46.8, lng: 2.5, scale: 205 },
+  英国: { lat: 52.4, lng: -1.5, scale: 210 },
 };
 
 const PREFERRED_CHINA_CITY_ORDER = [
@@ -59,6 +89,8 @@ const PREFERRED_CHINA_CITY_ORDER = [
   '福建',
   '河北',
   '郑州',
+  '大连',
+  '太原',
 ];
 
 export function getCenterCategory(center: ResourceCenter): ResourceCategory {
@@ -118,6 +150,11 @@ export function getCenterCountryKey(center: ResourceCenter): ResourceCountryFilt
   if (textCountry.includes('美国') || textCountry.includes('usa')) return '美国';
   if (textCountry.includes('日本') || textCountry.includes('japan')) return '日本';
   if (textCountry.includes('德国') || textCountry.includes('germany')) return '德国';
+  if (textCountry.includes('韩国') || textCountry.includes('korea')) return '韩国';
+  if (textCountry.includes('荷兰') || textCountry.includes('netherlands')) return '荷兰';
+  if (textCountry.includes('意大利') || textCountry.includes('italy')) return '意大利';
+  if (textCountry.includes('法国') || textCountry.includes('france')) return '法国';
+  if (textCountry.includes('英国') || textCountry.includes('united kingdom') || textCountry.includes('uk')) return '英国';
   return '其他';
 }
 
@@ -152,6 +189,8 @@ export function getCenterCity(center: ResourceCenter): string {
   if (text.includes('福建') || text.includes('厦门') || text.includes('福州')) return '福建';
   if (text.includes('河北') || text.includes('石家庄') || text.includes('保定')) return '河北';
   if (text.includes('郑州') || text.includes('河南') || text.includes('郑大')) return '郑州';
+  if (text.includes('大连') || text.includes('dalian')) return '大连';
+  if (text.includes('太原') || text.includes('山西') || text.includes('白求恩') || text.includes('taiyuan')) return '太原';
   return '其他';
 }
 
@@ -178,7 +217,9 @@ export function getAvailableChinaCities(centers: ResourceCenter[]): string[] {
 export function matchesSearchQuery(center: ResourceCenter, searchQuery: string): boolean {
   const trimmed = searchQuery.trim().toLowerCase();
   if (!trimmed) return true;
-  const haystack = `${center.name} ${center.country} ${getCenterCity(center)} ${center.description} ${center.specialties.join(' ')}`.toLowerCase();
+  const doctors = (center.leadDoctors || []).join(' ');
+  const hvTag = center.highVolumeCenter ? '高通量中心 6大高通量' : '';
+  const haystack = `${center.name} ${center.country} ${getCenterCity(center)} ${doctors} ${hvTag} ${center.description} ${center.specialties.join(' ')}`.toLowerCase();
   return haystack.includes(trimmed);
 }
 
@@ -187,7 +228,7 @@ export function filterResourceCenters(
   filters: ResourceFilterState
 ): ResourceCenter[] {
   const { activeTab, selectedCountry, selectedCity, searchQuery } = filters;
-  return centers.filter((center) => {
+  const matched = centers.filter((center) => {
     if (activeTab !== 'all' && getCenterCategory(center) !== activeTab) {
       return false;
     }
@@ -202,6 +243,7 @@ export function filterResourceCenters(
     }
     return true;
   });
+  return matched.sort((a, b) => Number(Boolean(b.highVolumeCenter)) - Number(Boolean(a.highVolumeCenter)));
 }
 
 export function computeFilterCounts(
@@ -225,6 +267,11 @@ export function computeFilterCounts(
     美国: 0,
     日本: 0,
     德国: 0,
+    韩国: 0,
+    荷兰: 0,
+    意大利: 0,
+    法国: 0,
+    英国: 0,
   };
   const cityCounts: Record<string, number> = {
     全部: 0,
@@ -415,6 +462,11 @@ export function matchesCountryBound(selectedCountry: ResourceCountryFilter, boun
     USA: '美国',
     Japan: '日本',
     Germany: '德国',
+    'South Korea': '韩国',
+    Netherlands: '荷兰',
+    Italy: '意大利',
+    France: '法国',
+    'United Kingdom': '英国',
   };
   return map[boundName] === selectedCountry;
 }

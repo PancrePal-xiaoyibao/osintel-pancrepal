@@ -29,6 +29,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   ResourceCategoryFilter,
   ResourceCountryFilter,
+  COUNTRY_FILTER_OPTIONS,
   getCenterCategory,
   getCenterCountryKey,
   getCenterCity,
@@ -182,6 +183,53 @@ const COUNTRY_BOUNDS = [
       { lat: 48.5, lng: 13.0 }, { lat: 47.6, lng: 9.5 }, { lat: 49.0, lng: 8.0 }, { lat: 51.5, lng: 5.9 },
       { lat: 54.8, lng: 8.6 }
     ]
+  },
+  // South Korea simplified border
+  {
+    name: 'South Korea',
+    color: 'rgba(14, 165, 233, 0.48)', // Sky
+    points: [
+      { lat: 38.3, lng: 126.1 }, { lat: 38.6, lng: 128.4 }, { lat: 36.1, lng: 129.5 }, { lat: 35.0, lng: 129.0 },
+      { lat: 34.4, lng: 126.5 }, { lat: 36.7, lng: 126.1 }, { lat: 38.3, lng: 126.1 }
+    ]
+  },
+  // Netherlands simplified border
+  {
+    name: 'Netherlands',
+    color: 'rgba(249, 115, 22, 0.48)', // Orange
+    points: [
+      { lat: 53.4, lng: 4.8 }, { lat: 53.2, lng: 7.2 }, { lat: 51.4, lng: 6.2 }, { lat: 51.3, lng: 3.4 },
+      { lat: 52.4, lng: 4.5 }, { lat: 53.4, lng: 4.8 }
+    ]
+  },
+  // Italy simplified border
+  {
+    name: 'Italy',
+    color: 'rgba(34, 197, 94, 0.45)', // Green
+    points: [
+      { lat: 46.5, lng: 7.5 }, { lat: 46.7, lng: 12.2 }, { lat: 45.6, lng: 13.8 }, { lat: 42.5, lng: 14.3 },
+      { lat: 40.1, lng: 18.4 }, { lat: 38.0, lng: 15.7 }, { lat: 40.9, lng: 14.2 }, { lat: 44.4, lng: 8.9 },
+      { lat: 46.5, lng: 7.5 }
+    ]
+  },
+  // France simplified border
+  {
+    name: 'France',
+    color: 'rgba(59, 130, 246, 0.45)', // Blue
+    points: [
+      { lat: 51.0, lng: 2.5 }, { lat: 49.0, lng: 8.2 }, { lat: 46.2, lng: 6.8 }, { lat: 43.3, lng: 7.4 },
+      { lat: 42.4, lng: 3.1 }, { lat: 43.4, lng: -1.8 }, { lat: 48.4, lng: -4.8 }, { lat: 49.7, lng: -1.6 },
+      { lat: 51.0, lng: 2.5 }
+    ]
+  },
+  // United Kingdom simplified border
+  {
+    name: 'United Kingdom',
+    color: 'rgba(168, 85, 247, 0.45)', // Purple
+    points: [
+      { lat: 58.6, lng: -3.1 }, { lat: 57.5, lng: -1.8 }, { lat: 52.8, lng: 1.7 }, { lat: 50.8, lng: 1.4 },
+      { lat: 50.1, lng: -5.6 }, { lat: 53.3, lng: -4.6 }, { lat: 55.8, lng: -5.5 }, { lat: 58.6, lng: -3.1 }
+    ]
   }
 ];
 
@@ -196,7 +244,12 @@ const MAJOR_CITIES_ON_MAP = [
   { name: '东京 (TYO)', lat: 35.7, lng: 139.7 },
   { name: '海德堡 (HDB)', lat: 49.4, lng: 8.7 },
   { name: '纽约 (NYC)', lat: 40.7, lng: -74.0 },
-  { name: '巴尔的摩 (BWI)', lat: 39.3, lng: -76.6 }
+  { name: '巴尔的摩 (BWI)', lat: 39.3, lng: -76.6 },
+  { name: '首尔 (SEL)', lat: 37.5, lng: 127.0 },
+  { name: '阿姆斯特丹 (AMS)', lat: 52.3, lng: 4.9 },
+  { name: '维罗纳 (VRN)', lat: 45.4, lng: 11.0 },
+  { name: '巴黎 (PAR)', lat: 48.9, lng: 2.3 },
+  { name: '伦敦 (LON)', lat: 51.5, lng: -0.1 }
 ];
 
 export default function ResourceMapView({ centers, patientProfile, perspective }: ResourceMapProps) {
@@ -638,7 +691,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
           {/* National Geographic Filter Selector */}
           <div className="flex flex-wrap items-center gap-1.5 bg-zinc-900/50 p-1.5 border border-white/10 rounded-lg">
             <span className="text-[10px] uppercase font-mono tracking-wider text-zinc-500 font-bold px-1.5">NATION</span>
-            {(['全部', '中国', '美国', '日本', '德国'] as ResourceCountryFilter[]).map(country => (
+            {COUNTRY_FILTER_OPTIONS.map(country => (
               <button
                 key={country}
                 onClick={() => setSelectedCountry(country)}
@@ -740,14 +793,24 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                       onMouseEnter={() => setHoveredCenter(center)}
                       onMouseLeave={() => setHoveredCenter((prev) => (prev?.id === center.id ? null : prev))}
                       aria-pressed={isSelected} data-matched={isMatched}
-                      className={`action-choice p-3.5 rounded-xl border text-left transition relative flex flex-col justify-between cursor-pointer ${isHovered && !isSelected ? 'ring-1 ring-blue-400/50' : ''}`}
+                      className={`action-choice p-3.5 rounded-xl border text-left transition relative flex flex-col justify-between cursor-pointer ${center.highVolumeCenter ? 'border-amber-400/45 bg-amber-500/[0.04]' : ''} ${isHovered && !isSelected ? 'ring-1 ring-blue-400/50' : ''}`}
                     >
                       <div>
                         {/* Upper line */}
                         <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span className="text-[9px] bg-white/10 text-zinc-300 font-mono px-1.5 py-0.5 rounded uppercase">
-                            {center.type === 'clinical_center' ? '🏦 临床外科' : center.type === 'research_hub' ? '🔬 基础科研' : '🎗️ 患者自治'}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {center.highVolumeCenter && (
+                              <span
+                                title="全国六大高通量胰腺中心"
+                                className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-400/45 font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-0.5"
+                              >
+                                👑 高通量中心
+                              </span>
+                            )}
+                            <span className="text-[9px] bg-white/10 text-zinc-300 font-mono px-1.5 py-0.5 rounded uppercase">
+                              {center.type === 'clinical_center' ? '🏦 临床专科' : center.type === 'research_hub' ? '🔬 基础科研' : '🎗️ 患者自治'}
+                            </span>
+                          </div>
                           <span className="text-[10px] font-sans text-zinc-400 font-medium">
                             {labelCity} · {center.country.split(' (')[0]}
                           </span>
@@ -755,7 +818,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
 
                         {/* Title */}
                         <h4 className="font-serif text-sm font-semibold text-white leading-snug w-full wrap-anywhere mb-1">
-                          {center.name}
+                          {center.highVolumeCenter ? `👑 ${center.name}` : center.name}
                         </h4>
 
                         {/* Summary specialties */}
@@ -1126,13 +1189,26 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                           <circle
                             cx={top.x}
                             cy={top.y}
-                            r={emphasized ? 6.5 : isMatched ? 5.5 : 4.4}
-                            fill={emphasized ? '#ffffff' : catColor}
-                            stroke={emphasized ? catColor : '#ffffff'}
-                            strokeWidth={emphasized ? 2.8 : 1.1}
+                            r={emphasized ? 6.5 : center.highVolumeCenter ? 5.8 : isMatched ? 5.5 : 4.4}
+                            fill={emphasized ? '#ffffff' : center.highVolumeCenter ? '#fbbf24' : catColor}
+                            stroke={emphasized ? catColor : center.highVolumeCenter ? '#fef3c7' : '#ffffff'}
+                            strokeWidth={emphasized ? 2.8 : center.highVolumeCenter ? 1.6 : 1.1}
                             opacity={1.0}
                             className="transition-all duration-200"
                           />
+
+                          {/* Prominent crown marker for the 6 high-volume pancreatic centers */}
+                          {center.highVolumeCenter && (
+                            <text
+                              x={top.x}
+                              y={top.y - 11}
+                              textAnchor="middle"
+                              fontSize="12"
+                              className="pointer-events-none select-none"
+                            >
+                              👑
+                            </text>
+                          )}
 
                           {/* Transparent Hotspot overlay for exceptionally comfortable click/tap action */}
                           <circle
@@ -1372,7 +1448,12 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                   {/* 1. 医院名称 (Hospital Name) inside beautiful authoritative header */}
                   <div className="flex justify-between items-start border-b border-white/15 pb-4">
                     <div className="space-y-1 w-full">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                      {activeCenter.highVolumeCenter && (
+                        <span className="text-[10px] uppercase tracking-wider text-amber-300 font-bold bg-amber-500/20 border border-amber-400/45 px-2 py-0.5 rounded">
+                          👑 高通量胰腺中心
+                        </span>
+                      )}
                       <span className="text-[10px] uppercase tracking-wider text-blue-400 font-bold font-mono bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded">
                         MDT 卓越推荐中心
                       </span>
@@ -1380,7 +1461,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                     </div>
                     {/* MASSIVE PROMINENT MAIN HOSPITAL TITLE */}
                     <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white leading-snug mt-1 flex items-center gap-2">
-                      🏥 {activeCenter.name}
+                      {activeCenter.highVolumeCenter ? '👑' : '🏥'} {activeCenter.name}
                     </h1>
                     <div className="flex items-center gap-1.5 text-xs text-zinc-400 font-sans mt-1">
                       <MapPin className="h-3.5 w-3.5 text-zinc-500 shrink-0" />

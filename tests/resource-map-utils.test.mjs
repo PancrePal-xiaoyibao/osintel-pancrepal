@@ -60,8 +60,73 @@ test('all Chinese centers map to known cities with none falling into 其他', ()
 
   const cities = getAvailableChinaCities(INITIAL_RESOURCE_CENTERS);
   assert.equal(cities[0], '全部');
-  for (const expected of ['上海', '北京', '南京', '杭州', '成都', '广州', '苏州', '武汉', '重庆', '济南', '天津', '福建', '河北', '郑州']) {
+  for (const expected of ['上海', '北京', '南京', '杭州', '成都', '广州', '苏州', '武汉', '重庆', '济南', '天津', '福建', '河北', '郑州', '大连', '太原']) {
     assert.ok(cities.includes(expected), `expected city ${expected} in available cities`);
+  }
+});
+
+test('6 China high-volume centers & international flagship centers are marked and sorted first, and new hospitals are searchable', () => {
+  const chinaHighVolume = INITIAL_RESOURCE_CENTERS.filter(
+    (c) => c.highVolumeCenter && getCenterCountryKey(c) === '中国'
+  );
+  assert.deepEqual(
+    chinaHighVolume.map((c) => c.id).sort(),
+    [
+      'res-js-shengrenmin',
+      'res-sh-changhai',
+      'res-sh-fudan-tumor',
+      'res-sh-huashan',
+      'res-sh-ruijin',
+      'res-sh-zhongshan',
+    ]
+  );
+
+  const chinaTreatment = filterResourceCenters(INITIAL_RESOURCE_CENTERS, {
+    activeTab: 'treatment',
+    selectedCountry: '中国',
+    selectedCity: '全部',
+    searchQuery: '',
+  });
+  // All 6 China high-volume centers should be pinned at the top
+  assert.equal(chinaTreatment.slice(0, 6).every((c) => c.highVolumeCenter), true);
+
+  // Expanded US / Germany / Japan centers
+  assert.ok(filterResourceCenters(INITIAL_RESOURCE_CENTERS, { activeTab: 'all', selectedCountry: '美国', selectedCity: '全部', searchQuery: '' }).length >= 7);
+  assert.ok(filterResourceCenters(INITIAL_RESOURCE_CENTERS, { activeTab: 'all', selectedCountry: '德国', selectedCity: '全部', searchQuery: '' }).length >= 4);
+  assert.ok(filterResourceCenters(INITIAL_RESOURCE_CENTERS, { activeTab: 'all', selectedCountry: '日本', selectedCity: '全部', searchQuery: '' }).length >= 5);
+  // Expanded South Korea / Netherlands / Italy / France / UK high-volume network centers
+  for (const country of ['韩国', '荷兰', '意大利', '法国', '英国']) {
+    assert.ok(
+      filterResourceCenters(INITIAL_RESOURCE_CENTERS, { activeTab: 'all', selectedCountry: country, selectedCity: '全部', searchQuery: '' }).length >= 3,
+      `expected at least 3 centers in ${country}`
+    );
+  }
+
+  // Newly requested centers & lead doctors are searchable
+  for (const q of [
+    '李晌',
+    '郭亚荣',
+    '苏一附院',
+    '鼓楼医院',
+    '江苏省人民医院',
+    '梅奥',
+    '霍普金斯',
+    'MSKCC',
+    '夏里特',
+    '癌研有明',
+    '峨山',
+    'Amsterdam UMC',
+    '维罗纳',
+    '博容',
+    '皇家马斯登',
+  ]) {
+    const found = filterResourceCenters(INITIAL_RESOURCE_CENTERS, {
+      activeTab: 'all',
+      selectedCountry: '全部',
+      selectedCity: '全部',
+      searchQuery: q,
+    });
+    assert.ok(found.length >= 1, `expected search "${q}" to match at least 1 center`);
   }
 });
 
@@ -105,6 +170,11 @@ test('matchesCountryBound maps Chinese country filters to English border keys', 
   assert.equal(matchesCountryBound('美国', 'USA'), true);
   assert.equal(matchesCountryBound('日本', 'Japan'), true);
   assert.equal(matchesCountryBound('德国', 'Germany'), true);
+  assert.equal(matchesCountryBound('韩国', 'South Korea'), true);
+  assert.equal(matchesCountryBound('荷兰', 'Netherlands'), true);
+  assert.equal(matchesCountryBound('意大利', 'Italy'), true);
+  assert.equal(matchesCountryBound('法国', 'France'), true);
+  assert.equal(matchesCountryBound('英国', 'United Kingdom'), true);
   assert.equal(matchesCountryBound('全部', 'China'), false);
   assert.equal(matchesCountryBound('中国', 'USA'), false);
 });

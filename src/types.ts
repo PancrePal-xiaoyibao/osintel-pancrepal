@@ -74,6 +74,7 @@ export interface ResourceCenter {
   leadDoctors?: string[];
   type: 'clinical_center' | 'research_hub' | 'patient_guide';
   explicitCategory?: 'treatment' | 'complication' | 'psychology' | 'nutrition';
+  highVolumeCenter?: boolean;
   description: string;
   contact?: string;
   survivorResources?: string[];
