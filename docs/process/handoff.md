@@ -83,3 +83,5 @@ Plan 007 P1-05/06 部分实现。旧页面仍需逐步迁移。未启用 CloudBa
 - P0/P1 翻译运维见 docs/design/languages-and-therapy-evidence.md。关注 429、每日队列进度和新闻源状态。应用登录后的客户端调用仍须单独验证。
 
 - EdgeOne 静态站构建从 Git 最近公开试验快照输出 trials.json，新闻与标题由 publish-translations.yml 在北京时间 10:15、22:15 发布至 public/snapshots。无 CloudBase Web 配置时使用这些静态数据。
+
+- 2026-12-27 · 资源雷达与指南现状：线上生产站 `https://osintel.xiaoyibao.com.cn` 已同步至 `d3343be`，资源雷达覆盖 9 国 87 家中心（中国 56、美国 7、日本 5、德国 4、韩国 3、荷兰 3、意大利 3、法国 3、英国 3），支持中国 6 大高通量中心及海外旗舰中心 `👑` 置顶与 3D 地球仪联动；诊疗共识支持 7 套中英双语指南及每月自动核验。若后续需要补充瑞士（苏黎世/伯尔尼大学医院）或调整高通量标记，可直接维护 `src/seed-data.ts` 与 `src/lib/resourceMapUtils.ts`。
