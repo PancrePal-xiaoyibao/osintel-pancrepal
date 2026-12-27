@@ -1,0 +1,48 @@
+name: Monthly clinical guidelines verification and update
+on:
+  schedule:
+    # Runs on the 1st of every month at 03:15 UTC (11:15 Asia/Shanghai)
+    - cron: '15 3 1 * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Verify links and versions without committing snapshot changes'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: osintel-guidelines-monthly
+  cancel-in-progress: false
+jobs:
+  verify-and-update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --import tsx --test tests/guidelines-sync.test.mjs
+      - name: Verify official guideline links, versions, and bilingual notes
+        env:
+          GLM_API_KEY: ${{ secrets.GLM_API_KEY }}
+          WRITE: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
+        run: |
+          args=()
+          if [[ "$WRITE" == true ]]; then args+=(--write); fi
+          node --import tsx scripts/sync-guidelines.mjs "${args[@]}"
+      - name: Commit and push updated guidelines snapshot
+        if: github.event_name == 'schedule' || inputs.dry_run == false
+        run: |
+          git add public/snapshots/guidelines.json
+          if ! git diff --cached --quiet; then
+            git config user.name osintel-sync-bot
+            git config user.email bot@osintel.local
+            git commit -m 'Monthly refresh of clinical guidelines links and versions'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

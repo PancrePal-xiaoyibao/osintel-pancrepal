@@ -1,199 +1,219 @@
-import React, { useState } from 'react';
-import { 
-  FileText, 
-  ExternalLink, 
-  Bookmark, 
-  MapPin, 
-  Calendar, 
-  Info, 
-  Search, 
-  CheckCircle2, 
-  ListRestart, 
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  FileText,
+  ExternalLink,
+  Bookmark,
+  Calendar,
+  Info,
+  Search,
+  CheckCircle2,
   ShieldAlert,
   SlidersHorizontal,
-  BookOpen
+  BookOpen,
+  RefreshCw,
+  AlertTriangle,
+  Languages,
 } from 'lucide-react';
+import {
+  BASELINE_GUIDELINES_SNAPSHOT,
+  GuidelinesSnapshot,
+  GuidelineRecord,
+  loadGuidelinesSnapshot,
+  normalizeGuidelineLocale,
+} from '../lib/guidelinesData';
 
-interface Guideline {
-  id: string;
-  name: string;
-  fullName: string;
-  region: string;
-  latestVersion: string;
-  releaseDate: string;
-  primaryURL: string;
-  evidenceTier: 'High' | 'Moderate' | 'General';
-  description: string;
-  keyUpdates: string[];
-  recommendedRegimens: {
-    stage: string;
-    regimen: string;
-    note: string;
-  }[];
-  tags: string[];
+interface GuidelinesViewProps {
+  language?: string;
 }
 
-const CLINICAL_GUIDELINES: Guideline[] = [
-  {
-    id: 'nccn',
-    name: 'NCCN',
-    fullName: 'National Comprehensive Cancer Network Guidelines: Pancreatic Adenocarcinoma',
-    region: '美国 (USA)',
-    latestVersion: '2026.V1 版',
-    releaseDate: '2026年3月',
-    primaryURL: 'https://www.nccn.org/guidelines/guidelines-detail?category=1&id=1455',
-    evidenceTier: 'High',
-    description: '全球胰腺癌治疗的风向标，标准最细致、循证级别最高、迭代最敏捷的临床决策导航指南。',
-    keyUpdates: [
-      '对可切除及交界可切除胰腺癌强化了新辅助化疗（mFOLFIRINOX 方案首选）的推荐等级，推荐至少进行4-6个周期的术前化疗。',
-      '在维持治疗阶段，对于生殖细胞或体细胞 BRCA1/2 突变携带者，在含铂方案一线化疗无进展后，维持使用奥拉帕利（Olaparib）的推荐进行了细化。',
-      '强调了泛靶点基因测序（NGS）的早期接入，尤其是 KRAS 野生型（Wild-type）患者，推荐检测 NRG1、NTRK、ALK 等罕见融合突变。',
-      '细化了外源性胰酶替代疗法（PERT）随餐服药规范，推荐初始剂量提升至每顿主餐 50,000–75,000 单位，针对恶病质高发进行前置干预。'
-    ],
-    recommendedRegimens: [
-      { stage: '晚期/转移性 (一线)', regimen: 'mFOLFIRINOX 或 吉西他滨 + 白蛋白紫杉醇（Nab-Paclitaxel）', note: '体能状态佳（ECOG 0-1）患者首选；体能欠佳者选用单药吉西他滨治疗。' },
-      { stage: '维持治疗', regimen: '奥拉帕利 (BRCA1/2 突变)', note: '针对铂类化疗后疾病无进展（含铂方案治疗 ≥ 16周）的维持治疗。' }
-    ],
-    tags: ['mFOLFIRINOX', 'BRCA1/2', 'NGS检测', 'PERT随餐', '新辅助化疗']
-  },
-  {
-    id: 'esmo',
-    name: 'ESMO',
-    fullName: 'ESMO Clinical Practice Guidelines: Pancreatic Cancer',
-    region: '欧洲 (Europe)',
-    latestVersion: '2025.V2 修订版',
-    releaseDate: '2025年11月',
-    primaryURL: 'https://www.esmo.org/guidelines/oncology-list/gastrointestinal-cancers/pancreatic-cancer',
-    evidenceTier: 'High',
-    description: '欧洲肿瘤内科学会指南，提倡基于患者生活质量与药物经济学考量，制定规范的术后综合治疗与姑息治疗策略。',
-    keyUpdates: [
-      '重申术后辅助化疗的时机：除有严重合并症外，推荐解剖学成功切除（R0/R1）后于 8-12 周内启动为期 6 个月的 mFOLFIRINOX 辅助化疗。',
-      '针对交界可切除（Borderline Resectable）胰腺癌，强烈推荐 MDT（多学科诊疗）评估后进行全身性高强度新辅助方案，不推荐首选直接手术。',
-      '提升了对末梢神经毒性（吉西他滨或奥沙利铂所致）及癌性疼痛前置心理疏导与药物联合干预（MBSR、度洛西汀）的推荐比例。'
-    ],
-    recommendedRegimens: [
-      { stage: '术后辅助化疗', regimen: 'mFOLFIRINOX (6个月) 或 吉西他滨 + 卡培他滨', note: 'mFOLFIRINOX 为目前欧洲生存率改善数据最佳的辅助根治化疗推荐。' },
-      { stage: '局晚期 (不可切除)', regimen: '诱导化疗后行同步放化疗 (SBRT)', note: '化疗 4-6 月后疾病控制稳定，可联合局部精确立体定向放射治疗。' }
-    ],
-    tags: ['辅助化疗', 'R0/R1切除', 'MDT评估', '生活质量', '立体放疗']
-  },
-  {
-    id: 'jsco',
-    name: 'JSCO / JPS',
-    fullName: 'Japan Society of Clinical Oncology / Japan Pancreas Society Guidelines',
-    region: '日本 (Japan)',
-    latestVersion: '2025/2026 合订版',
-    releaseDate: '2025年8月',
-    primaryURL: 'http://www.jsco.or.jp/index.html',
-    evidenceTier: 'Moderate',
-    description: '日本胰腺学会（JPS）和日本临床肿瘤学会（JSCO）联合发布。精细化外科术式（如规范化 D2 淋巴结清扫和血管重建）、日本患者体质化疗剂量调整的权威指南。',
-    keyUpdates: [
-      '日本临床试验数据（JASDEC等研究）证实，S-1（替吉奥）单药在亚洲（日本）人群术后辅助化疗中展现出高生存耐受优势，维持主力 A 级推荐。',
-      '对于交界可切除胰腺癌伴有门静脉侵犯（BR-PV）的患者，JASDEC05 研究成果确认吉西他滨联合替吉奥（GS方案）新辅助放化疗能显著提升 R0 切除率。',
-      '对达芬奇机器人微创胰体尾切除及 Whipple 手术的开展范围与安全界限做出了极其严格的多维资质准入与风险评级规范。'
-    ],
-    recommendedRegimens: [
-      { stage: '辅助化疗 (东亚首选)', regimen: 'S-1 (替吉奥) 口服单药辅助化疗', note: '适合东亚及日本患者体质，副反应相比 FOLFIRINOX 较小，依从性优良。' },
-      { stage: '新辅助化疗 (BR-PV型)', regimen: '吉西他滨 + S-1 (GS 联合方案)', note: '显著降低术后局部复发率并提高中位生存期。' }
-    ],
-    tags: ['替吉奥 S-1', 'D2淋巴清扫', 'JASDEC研究', 'JPS标准', '机器人手术']
-  },
-  {
-    id: 'csco',
-    name: 'CSCO',
-    fullName: '中国临床肿瘤学会 (CSCO) 胰腺癌诊疗指南',
-    region: '中国 (China)',
-    latestVersion: '2026 版',
-    releaseDate: '2026年4月',
-    primaryURL: 'http://www.csco.org.cn',
-    evidenceTier: 'High',
-    description: '结合中国国情与临床药物可及性、医保覆盖情况制定的最本土、最科学、实操性最强的中国胰腺癌权威指南。',
-    keyUpdates: [
-      '正式将国产新药及进入国家医保的免疫、靶向方案（如针对 MSI-H/dMMR 的 PD-1 抑制剂恩沃利单抗、帕博利单抗等）纳入晚期二线标准目录。',
-      '结合中国人群耐受，进一步优化了 mFOLFIRINOX 的初始剂量剂量滴定（建议初始使用 80% 剂量），强调骨髓抑制（G-CSF支持）的主动干预。',
-      '新增多学科诊治（MDT）建设中国国家评级规范，要求所有交界可切除及晚期复杂病例治疗前必须通过 MDT 论证。'
-    ],
-    recommendedRegimens: [
-      { stage: '一线治疗 (适度耐受)', regimen: '减量型 mFOLFIRINOX 或 AG 方案', note: '中国人群推荐前几周期根据中性粒细胞降低度逐步滴定至足量，保证全疗程依从。' },
-      { stage: '高度微卫星不稳定/dMMR', regimen: 'PD-1 免疫抑制剂 (恩沃利等)', note: '用于一线标准化学治疗失败后的基因特征患者。' }
-    ],
-    tags: ['国家医保', '剂量滴定', '骨髓抑制', 'PD-1免疫', '中国国情']
-  },
-  {
-    id: 'caca',
-    name: 'CACA',
-    fullName: '中国抗癌协会 (CACA) 胰腺癌整合诊治指南',
-    region: '中国 (China - CACA)',
-    latestVersion: '2025 全新版',
-    releaseDate: '2025年9月',
-    primaryURL: 'https://cacaguidelines.cacakp.com/pdflist/detail?id=424',
-    evidenceTier: 'Moderate',
-    description: '秉承“防-筛-诊-治-康”的全面整合医学（MDT to HIM）理念，融入中西医结合、康复支持与全程全方位的长期生存关怀。',
-    keyUpdates: [
-      '提出了极具中国特色和整合医学架构的“胰腺癌全动周期筛查图谱”，对有家族史和慢性胰腺炎病史人群推荐早期联合内镜超声（EUS）筛查。',
-      '在中西医整合康复部分，针对胰头癌压迫性疼痛及放化疗消化副反应，系统性推荐针灸、中草药（如理气健脾类方）的经典循证协作路径。',
-      '强调无创营养状况分级（基于 SGA 评分），将饭后脂肪泻患者的 PERT（胰酶随餐）用量及复合维生素补充提升到了全程诊治的核心考核点。'
-    ],
-    recommendedRegimens: [
-      { stage: '全程支持与康复', regimen: '无创高蛋白营养干预 + 中医体质调理', note: '降低化疗中断比例，减轻由于恶病质肌肉丢失造成的心肺负荷下移。' },
-      { stage: '消化不良/腹泻 (EPI型)', regimen: '随餐摄入足额活性胰酶颗粒', note: '依据食物及含脂量严格分配首口随餐剂量，改善食欲。' }
-    ],
-    tags: ['整合医学', '针灸康复', '全动筛查', '营养干预', '全方位全程']
-  }
-];
+type DisplayMode = 'zh' | 'en' | 'bilingual';
 
-export default function GuidelinesView() {
+function formatCheckDate(iso: string | undefined, locale: 'zh' | 'en'): string {
+  if (!iso) return locale === 'zh' ? '待核验' : 'Pending';
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleDateString(locale === 'zh' ? 'zh-CN' : 'en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export default function GuidelinesView({ language = 'zh' }: GuidelinesViewProps) {
+  const globalLocale = normalizeGuidelineLocale(language);
+  const [displayMode, setDisplayMode] = useState<DisplayMode>(globalLocale);
+  const [snapshot, setSnapshot] = useState<GuidelinesSnapshot>(BASELINE_GUIDELINES_SNAPSHOT);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRegion, setSelectedRegion] = useState('all');
-  const [activeGuideline, setActiveGuideline] = useState<Guideline | null>(CLINICAL_GUIDELINES[0]);
+  const [activeGuidelineId, setActiveGuidelineId] = useState<string>(
+    BASELINE_GUIDELINES_SNAPSHOT.guidelines[0].id
+  );
 
-  // Filters
-  const regions = ['all', '美国 (USA)', '欧洲 (Europe)', '日本 (Japan)', '中国 (China)', '中国 (China - CACA)'];
+  useEffect(() => {
+    setDisplayMode(globalLocale);
+  }, [globalLocale]);
 
-  const filteredGuidelines = CLINICAL_GUIDELINES.filter(g => {
-    const matchesSearch = 
-      g.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      g.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      g.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      g.tags.some(t => t.toLowerCase().includes(searchTerm.toLowerCase()));
-    
-    const matchesRegion = selectedRegion === 'all' || g.region === selectedRegion;
+  useEffect(() => {
+    let cancelled = false;
+    loadGuidelinesSnapshot().then((loaded) => {
+      if (!cancelled) {
+        setSnapshot(loaded);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-    return matchesSearch && matchesRegion;
-  });
+  const uiLocale: 'zh' | 'en' = displayMode === 'en' ? 'en' : 'zh';
+  const showZh = displayMode === 'zh' || displayMode === 'bilingual';
+  const showEn = displayMode === 'en' || displayMode === 'bilingual';
+
+  const regionOptions = useMemo(() => {
+    const map = new Map<string, { zh: string; en: string }>();
+    for (const g of snapshot.guidelines) {
+      if (!map.has(g.regionKey)) {
+        map.set(g.regionKey, {
+          zh:
+            g.regionKey === 'usa'
+              ? '美国 (NCCN / ASCO)'
+              : g.regionKey === 'europe'
+                ? '欧洲 (ESMO)'
+                : g.regionKey === 'uk'
+                  ? '英国 (NICE)'
+                  : g.regionKey === 'japan'
+                    ? '日本 (JPS)'
+                    : '中国 (CSCO / CACA)',
+          en:
+            g.regionKey === 'usa'
+              ? 'United States (NCCN / ASCO)'
+              : g.regionKey === 'europe'
+                ? 'Europe (ESMO)'
+                : g.regionKey === 'uk'
+                  ? 'United Kingdom (NICE)'
+                  : g.regionKey === 'japan'
+                    ? 'Japan (JPS)'
+                    : 'China (CSCO / CACA)',
+        });
+      }
+    }
+    return Array.from(map.entries());
+  }, [snapshot.guidelines]);
+
+  const filteredGuidelines = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return snapshot.guidelines.filter((g) => {
+      const matchesRegion = selectedRegion === 'all' || g.regionKey === selectedRegion;
+      if (!matchesRegion) return false;
+      if (!q) return true;
+      const haystack = [
+        g.name,
+        g.fullName.zh,
+        g.fullName.en,
+        g.latestVersion.zh,
+        g.latestVersion.en,
+        g.description.zh,
+        g.description.en,
+        ...g.tags.zh,
+        ...g.tags.en,
+        ...g.keyUpdates.zh,
+        ...g.keyUpdates.en,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [snapshot.guidelines, searchTerm, selectedRegion]);
+
+  const activeGuideline: GuidelineRecord | null = useMemo(() => {
+    const found = filteredGuidelines.find((g) => g.id === activeGuidelineId);
+    return found || filteredGuidelines[0] || null;
+  }, [filteredGuidelines, activeGuidelineId]);
+
+  useEffect(() => {
+    if (activeGuideline && activeGuideline.id !== activeGuidelineId) {
+      setActiveGuidelineId(activeGuideline.id);
+    }
+  }, [activeGuideline, activeGuidelineId]);
 
   return (
     <div className="space-y-6 animate-fade-in">
-      
-      {/* Disclaimer Box */}
-      <div className="p-4 bg-zinc-950/50 border border-white/10 rounded-xl flex items-start gap-3 glass">
-        <ShieldAlert className="h-5 w-5 text-rose-400 shrink-0 mt-0.5 animate-pulse" />
-        <div className="text-xs sm:text-sm">
-          <p className="font-serif font-semibold text-white mb-0.5 text-base">全球医学会权威胰腺导管癌临床实践指南集成更新手册</p>
-          <p className="text-zinc-400 leading-normal font-sans">
-            本页主动抓取并整理了全球最具权威影响力的五大肿瘤/胰腺癌协会最新指南（NCCN、ESMO、JSCO、CSCO、CACA）版本，总结了近期临床核心更新（涉及高危新辅助、规范D2根治术、东亚剂量滴定以及PERT胰酶应用规范），并配备可跳转一键溯源的官方认证链接。 
-            <strong className="text-rose-400">（本部分数据仅用作学术研究和医学科普对齐，严禁任何自作医嘱调整！）</strong>
-          </p>
+      {/* Disclaimer & Monthly Sync Status Box */}
+      <div className="p-4 bg-zinc-950/50 border border-white/10 rounded-xl flex flex-col md:flex-row md:items-start justify-between gap-4 glass">
+        <div className="flex items-start gap-3">
+          <ShieldAlert className="h-5 w-5 text-rose-400 shrink-0 mt-0.5 animate-pulse" />
+          <div className="text-xs sm:text-sm space-y-1">
+            <p className="font-serif font-semibold text-white text-base">
+              {uiLocale === 'zh'
+                ? '全球权威胰腺癌临床实践指南与月度自动核验手册'
+                : 'Global Pancreatic Cancer Clinical Guidelines & Monthly Verification Hub'}
+            </p>
+            <p className="text-zinc-400 leading-normal font-sans">
+              {uiLocale === 'zh'
+                ? `覆盖全球 ${snapshot.guidelines.length} 大核心指南（NCCN、ESMO、CSCO、CACA、JPS、ASCO、NICE NG85），每月 1 日通过 GitHub Actions 自动核验官方链接有效性、PubMed 新版本索引与双语摘要。`
+                : `Covers ${snapshot.guidelines.length} major guidelines (NCCN, ESMO, CSCO, CACA, JPS, ASCO, NICE NG85) with automated monthly verification of official links, PubMed edition indexing, and bilingual summaries.`}
+              <strong className="text-rose-400 ml-1">
+                {uiLocale === 'zh'
+                  ? '（仅用于学术参考与医患沟通准备，严禁自行调整处方与治疗方案。）'
+                  : '(For educational and clinical-discussion reference only; never modify treatment without physician oversight.)'}
+              </strong>
+            </p>
+          </div>
+        </div>
+
+        {/* Display language toggle & cadence metadata */}
+        <div className="flex flex-col items-start md:items-end gap-2 shrink-0">
+          <div className="inline-flex items-center gap-1 bg-black/60 p-1 rounded-lg border border-white/10 text-[11px]">
+            <Languages className="h-3.5 w-3.5 text-blue-400 mx-1" />
+            {(
+              [
+                { id: 'zh', label: '中文' },
+                { id: 'en', label: 'EN' },
+                { id: 'bilingual', label: uiLocale === 'zh' ? '中英对照' : 'Bilingual' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDisplayMode(opt.id)}
+                aria-pressed={displayMode === opt.id}
+                className="action-choice px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer transition"
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 text-[10px] font-mono text-zinc-400">
+            <RefreshCw className="h-3 w-3 text-emerald-400" />
+            <span>
+              {uiLocale === 'zh'
+                ? `每月自动核验 · 最近核验 ${formatCheckDate(snapshot.updatedAt, 'zh')}`
+                : `Monthly auto-check · Verified ${formatCheckDate(snapshot.updatedAt, 'en')}`}
+            </span>
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        
         {/* Left Side: Navigation Links & Filter bar */}
         <div className="lg:col-span-1 bg-zinc-950/60 border border-white/10 rounded-xl p-5 space-y-6 self-start glass">
           <h3 className="text-sm font-semibold text-white uppercase tracking-wider flex items-center gap-2">
             <SlidersHorizontal className="h-4 w-4 text-blue-400" />
-            指南维度精确定向
+            {uiLocale === 'zh' ? '指南维度精确定向' : 'Guideline Filters'}
           </h3>
 
           {/* Search */}
           <div className="space-y-2">
-            <label className="text-xs text-zinc-405 font-medium block">搜索关键词 (如 FOLFIRINOX, 替吉奥...)</label>
+            <label className="text-xs text-zinc-400 font-medium block">
+              {uiLocale === 'zh'
+                ? '搜索关键词（如 Daraxonrasib、NALIRIFOX、S-1）'
+                : 'Search keywords (e.g. Daraxonrasib, NALIRIFOX, S-1)'}
+            </label>
             <div className="relative">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
-              <input 
-                type="text" 
-                placeholder="搜索指南内容或术语..."
+              <input
+                type="text"
+                placeholder={uiLocale === 'zh' ? '搜索指南内容或术语...' : 'Search guidelines or regimens...'}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full bg-black border border-white/10 rounded-lg py-2 pl-9 pr-3 text-sm font-medium text-white placeholder-zinc-500 focus:outline-none focus:border-(--choice)"
@@ -203,15 +223,19 @@ export default function GuidelinesView() {
 
           {/* Region filter */}
           <div className="space-y-2">
-            <label className="text-xs text-zinc-400 font-medium block font-sans">按指南地域筛选</label>
+            <label className="text-xs text-zinc-400 font-medium block font-sans">
+              {uiLocale === 'zh' ? '按指南地域筛选' : 'Filter by Region'}
+            </label>
             <select
               value={selectedRegion}
               onChange={(e) => setSelectedRegion(e.target.value)}
               className="w-full bg-black border border-white/10 rounded-lg py-2 px-3 text-sm text-zinc-300 focus:outline-none focus:border-(--choice)"
             >
-              <option value="all">显示全部地域</option>
-              {regions.filter(r => r !== 'all').map((reg, idx) => (
-                <option key={idx} value={reg}>{reg}</option>
+              <option value="all">{uiLocale === 'zh' ? '显示全部地域' : 'All Regions'}</option>
+              {regionOptions.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label[uiLocale]}
+                </option>
               ))}
             </select>
           </div>
@@ -220,22 +244,29 @@ export default function GuidelinesView() {
 
           {/* Quick list of matches */}
           <div className="space-y-2.5">
-            <span className="text-xs font-semibold text-zinc-405 block uppercase tracking-wider">匹配学术指南大纲</span>
+            <span className="text-xs font-semibold text-zinc-400 block uppercase tracking-wider">
+              {uiLocale === 'zh'
+                ? `匹配学术指南大纲 (${filteredGuidelines.length})`
+                : `Matched Guidelines (${filteredGuidelines.length})`}
+            </span>
             {filteredGuidelines.length === 0 ? (
-              <p className="text-xs text-zinc-500 italic">无匹配指南结果，请放宽条件</p>
+              <p className="text-xs text-zinc-500 italic">
+                {uiLocale === 'zh' ? '无匹配指南结果，请放宽条件' : 'No matching guidelines found.'}
+              </p>
             ) : (
               <div className="flex flex-col gap-1.5">
                 {filteredGuidelines.map((g) => {
                   const isActive = activeGuideline?.id === g.id;
                   return (
                     <button
-                      key={g.id} aria-current={isActive ? 'true' : undefined}
-                      onClick={() => setActiveGuideline(g)}
-                      className="action-choice text-left w-full py-2.5 px-3 rounded text-xs transition duration-150 flex justify-between items-center cursor-pointer"
+                      key={g.id}
+                      aria-current={isActive ? 'true' : undefined}
+                      onClick={() => setActiveGuidelineId(g.id)}
+                      className="action-choice text-left w-full py-2.5 px-3 rounded text-xs transition duration-150 flex justify-between items-center gap-2 cursor-pointer"
                     >
-                      <span className="truncate pr-1">📖 {g.name} 指南</span>
-                      <span className="text-[10px] opacity-75 shrink-0 font-mono bg-white/5 py-0.5 px-1 rounded">
-                        {g.latestVersion}
+                      <span className="truncate pr-1 font-medium">📖 {g.name}</span>
+                      <span className="text-[10px] opacity-75 shrink-0 font-mono bg-white/5 py-0.5 px-1.5 rounded">
+                        {g.latestVersion[uiLocale]}
                       </span>
                     </button>
                   );
@@ -245,102 +276,214 @@ export default function GuidelinesView() {
           </div>
 
           {/* Warning Advice Section */}
-          <div className="bg-black/80 border border-white/5 rounded-lg p-3 text-[10px] text-zinc-550 leading-relaxed font-sans mt-4">
+          <div className="bg-black/80 border border-white/5 rounded-lg p-3 text-[10px] text-zinc-400 leading-relaxed font-sans mt-4">
             <Info className="h-4 w-4 text-blue-400 mb-1" />
-            注：本平台仅在每天 AI 开源探网运行中同步抓取国际指南变化比对值。中国CSCO和CACA往往比NCCN更强调东亚特异性的中位化疗剂量，不可混用。
+            {uiLocale === 'zh'
+              ? '注：系统每月 1 日自动核验各指南官方链接与 PubMed 最新索引版本。中国 CSCO/CACA 与日本 JPS 往往包含东亚人群耐受性与国内药物可及性细化，与 NCCN/ESMO 不可简单混用。'
+              : 'Note: Official URLs and PubMed guideline editions are automatically verified on the 1st of each month. CSCO, CACA, and JPS include East Asian dosing and regional drug access considerations that differ from NCCN/ESMO.'}
           </div>
-
         </div>
 
         {/* Right Side: Detailed Guideline analysis sheet block */}
         <div className="lg:col-span-3 space-y-4">
           {activeGuideline ? (
             <div className="bg-zinc-950/60 border border-white/10 rounded-xl p-6 space-y-6 glass animate-fade-in">
-              
               {/* Card Title Header */}
               <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-4 border-b border-white/5 pb-4">
-                <div>
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap mb-1.5">
                     <span className="text-xs uppercase tracking-wider font-mono bg-blue-500/15 text-blue-300 border border-blue-500/25 py-0.5 px-2 rounded">
-                      🛡️ {activeGuideline.region} 指南
+                      🛡️ {activeGuideline.region[uiLocale]}
                     </span>
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                      activeGuideline.evidenceTier === 'High' 
-                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25' 
-                        : 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/25'
-                    }`}>
-                      循证等级: {activeGuideline.evidenceTier === 'High' ? 'A类 极高' : 'B类 中高等'}
+                    <span className="text-[10px] font-mono bg-purple-500/15 text-purple-300 border border-purple-500/25 py-0.5 px-2 rounded">
+                      {activeGuideline.latestVersion[uiLocale]}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                        activeGuideline.evidenceTier === 'High'
+                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25'
+                          : 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/25'
+                      }`}
+                    >
+                      {uiLocale === 'zh'
+                        ? `循证等级: ${activeGuideline.evidenceTier === 'High' ? 'A类 极高' : 'B类 中高等'}`
+                        : `Evidence: ${activeGuideline.evidenceTier}`}
+                    </span>
+                    <span
+                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded inline-flex items-center gap-1 ${
+                        activeGuideline.verification.status === 'unreachable'
+                          ? 'bg-rose-500/10 text-rose-300 border border-rose-500/25'
+                          : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/25'
+                      }`}
+                    >
+                      {activeGuideline.verification.status === 'unreachable' ? (
+                        <AlertTriangle className="h-3 w-3" />
+                      ) : (
+                        <CheckCircle2 className="h-3 w-3" />
+                      )}
+                      {activeGuideline.verification.status === 'unreachable'
+                        ? uiLocale === 'zh'
+                          ? '链接待复核'
+                          : 'Link check warning'
+                        : uiLocale === 'zh'
+                          ? `链接已核验${activeGuideline.verification.httpStatus ? ` (${activeGuideline.verification.httpStatus})` : ''}`
+                          : `Verified${activeGuideline.verification.httpStatus ? ` (${activeGuideline.verification.httpStatus})` : ''}`}
                     </span>
                     <span className="text-xs text-zinc-500 font-mono flex items-center gap-1 ml-auto">
                       <Calendar className="h-3 w-3" />
-                      发布时间：{activeGuideline.releaseDate}
+                      {uiLocale === 'zh'
+                        ? `发布时间：${activeGuideline.releaseDate.zh}`
+                        : `Released: ${activeGuideline.releaseDate.en}`}
                     </span>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-serif font-light text-white tracking-tight leading-snug">
-                    {activeGuideline.fullName}
-                  </h2>
-                  <p className="text-xs text-zinc-400 mt-2 font-sans italic">
-                    {activeGuideline.description}
-                  </p>
+                  {showZh && (
+                    <h2 className="text-xl sm:text-2xl font-serif font-light text-white tracking-tight leading-snug">
+                      {activeGuideline.fullName.zh}
+                    </h2>
+                  )}
+                  {showEn && (
+                    <p
+                      className={
+                        showZh
+                          ? 'text-sm text-zinc-300 mt-1'
+                          : 'text-xl sm:text-2xl font-serif font-light text-white tracking-tight leading-snug'
+                      }
+                    >
+                      {activeGuideline.fullName.en}
+                    </p>
+                  )}
+                  {showZh && (
+                    <p className="text-xs text-zinc-400 mt-2 font-sans leading-relaxed">
+                      {activeGuideline.description.zh}
+                    </p>
+                  )}
+                  {showEn && (
+                    <p className="text-xs text-zinc-400 mt-1.5 font-sans italic leading-relaxed">
+                      {activeGuideline.description.en}
+                    </p>
+                  )}
+                  {activeGuideline.citation && (
+                    <p className="text-[11px] font-mono text-zinc-500 mt-2">{activeGuideline.citation}</p>
+                  )}
                 </div>
 
-                <div className="shrink-0 pt-1">
-                  <a 
+                <div className="shrink-0 pt-1 flex flex-col gap-2">
+                  <a
                     href={activeGuideline.primaryURL}
                     target="_blank"
                     referrerPolicy="no-referrer"
-                    className="action-primary inline-flex items-center gap-1.5 text-xs font-semibold py-1.5 px-3 rounded-lg transition duration-150 cursor-pointer"
+                    className="action-primary inline-flex items-center justify-center gap-1.5 text-xs font-semibold py-1.5 px-3 rounded-lg transition duration-150 cursor-pointer"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
-                    官方指南链接
+                    {uiLocale === 'zh' ? '官方指南链接' : 'Official Guideline'}
                   </a>
+                  {activeGuideline.secondaryURLs &&
+                    activeGuideline.secondaryURLs.map((link) => (
+                      <a
+                        key={link.url}
+                        href={link.url}
+                        target="_blank"
+                        referrerPolicy="no-referrer"
+                        className="action-secondary inline-flex items-center justify-center gap-1.5 text-[11px] py-1 px-2.5 rounded-lg border transition duration-150 cursor-pointer"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        {link.label[uiLocale]}
+                      </a>
+                    ))}
                 </div>
               </div>
 
               {/* Grid content */}
               <div className="space-y-4">
-                
-                {/* Section 1: Ingested key Updates (The Requested Guide update details) */}
+                {/* Section 1: Key Updates */}
                 <div className="space-y-3">
                   <h4 className="text-sm font-semibold text-white flex items-center gap-2 font-serif text-blue-400">
                     <Bookmark className="h-4.5 w-4.5 text-blue-400" />
-                    核心新版更新要点临床研判 (Key Guideline Advancements)
+                    {uiLocale === 'zh'
+                      ? `核心最新版更新要点解构 (${activeGuideline.latestVersion.zh})`
+                      : `Key Clinical Updates (${activeGuideline.latestVersion.en})`}
                   </h4>
-                  <div className="grid grid-cols-1 gap-2.5">
-                    {activeGuideline.keyUpdates.map((update, i) => (
-                      <div key={i} className="p-3 bg-black border border-white/5 rounded-lg flex items-start gap-2.5">
-                        <span className="h-5 w-5 rounded-full bg-blue-500/10 text-blue-400 text-xs flex justify-center items-center shrink-0 font-bold mt-0.5">
-                          {i + 1}
-                        </span>
-                        <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed font-sans">
-                          {update}
-                        </p>
-                      </div>
-                    ))}
+                  <div className="space-y-2.5">
+                    {Array.from({
+                      length: Math.max(
+                        activeGuideline.keyUpdates.zh.length,
+                        activeGuideline.keyUpdates.en.length
+                      ),
+                    }).map((_, idx) => {
+                      const zhText = activeGuideline.keyUpdates.zh[idx];
+                      const enText = activeGuideline.keyUpdates.en[idx];
+                      return (
+                        <div
+                          key={idx}
+                          className="p-3 bg-white/[0.03] border border-white/5 rounded-lg flex items-start gap-2.5"
+                        >
+                          <span className="h-5 w-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
+                            {idx + 1}
+                          </span>
+                          <div className="space-y-1.5 text-xs sm:text-sm leading-relaxed font-sans">
+                            {showZh && zhText && <p className="text-zinc-200">{zhText}</p>}
+                            {showEn && enText && (
+                              <p className={showZh ? 'text-zinc-400 text-xs italic' : 'text-zinc-200'}>
+                                {enText}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* Section 2: Regimen table */}
+                {/* Section 2: Recommended Regimens Table */}
                 <div className="space-y-3 pt-2">
-                  <h4 className="text-sm font-semibold text-white flex items-center gap-2 font-serif text-indigo-400">
-                    <ListRestart className="h-4.5 w-4.5 text-indigo-450" />
-                    推荐治疗分期用药目录 (Clinical Chemotherapy Path)
+                  <h4 className="text-sm font-semibold text-white flex items-center gap-2 font-serif text-emerald-400">
+                    <BookOpen className="h-4.5 w-4.5 text-emerald-400" />
+                    {uiLocale === 'zh'
+                      ? '推荐治疗分期用药目录 (Clinical Staging Regimens)'
+                      : 'Recommended Stage-Based Regimens'}
                   </h4>
-                  <div className="bg-black/40 border border-white/5 rounded-xl overflow-hidden">
-                    <table className="w-full text-left text-xs font-sans">
+                  <div className="border border-white/10 rounded-lg overflow-hidden bg-black/40">
+                    <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="border-b border-white/10 bg-black/60 text-zinc-400">
-                          <th className="py-2.5 px-4 font-normal">适应症/临床期</th>
-                          <th className="py-2.5 px-4 font-normal">核心推荐方案名称</th>
-                          <th className="py-2.5 px-4 font-normal w-[50%]">指南实证解读备注</th>
+                        <tr className="border-b border-white/10 bg-white/5 text-zinc-400">
+                          <th className="py-2.5 px-3 font-medium">
+                            {uiLocale === 'zh' ? '适应分期' : 'Clinical Stage'}
+                          </th>
+                          <th className="py-2.5 px-3 font-medium">
+                            {uiLocale === 'zh' ? '标准方案推荐' : 'Recommended Regimen'}
+                          </th>
+                          <th className="py-2.5 px-3 font-medium">
+                            {uiLocale === 'zh' ? '临床注意事项与适用人群' : 'Clinical Notes'}
+                          </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/5 text-zinc-300">
-                        {activeGuideline.recommendedRegimens.map((item, idx) => (
-                          <tr key={idx} className="hover:bg-black/60 transition">
-                            <td className="py-3 px-4 font-bold text-white whitespace-nowrap">{item.stage}</td>
-                            <td className="py-3 px-4 text-blue-400 font-mono font-medium">{item.regimen}</td>
-                            <td className="py-3 px-4 text-zinc-400 leading-relaxed">{item.note}</td>
+                      <tbody className="divide-y divide-white/5">
+                        {activeGuideline.recommendedRegimens.map((reg, idx) => (
+                          <tr key={idx} className="hover:bg-white/[0.02]">
+                            <td className="py-3 px-3 font-medium text-blue-300 align-top whitespace-nowrap">
+                              {showZh && <div>{reg.stage.zh}</div>}
+                              {showEn && (
+                                <div className={showZh ? 'text-[10px] text-zinc-400 font-normal' : ''}>
+                                  {reg.stage.en}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 text-white font-semibold align-top font-mono">
+                              {showZh && <div>{reg.regimen.zh}</div>}
+                              {showEn && (
+                                <div className={showZh ? 'text-[11px] text-zinc-300 font-normal mt-0.5' : ''}>
+                                  {reg.regimen.en}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 text-zinc-400 align-top leading-relaxed">
+                              {showZh && <div>{reg.note.zh}</div>}
+                              {showEn && (
+                                <div className={showZh ? 'text-[11px] italic mt-0.5 text-zinc-500' : ''}>
+                                  {reg.note.en}
+                                </div>
+                              )}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -348,34 +491,34 @@ export default function GuidelinesView() {
                   </div>
                 </div>
 
-                {/* Section 3: Subject Tags mapped underneath and matched */}
-                <div className="space-y-2 pt-2 border-t border-white/5">
-                  <span className="text-xs text-zinc-400 block font-sans font-semibold">标定指南及科研知识图谱实体 (Taxonomy entities)</span>
-                  <div className="flex flex-wrap gap-2">
-                    {activeGuideline.tags.map((tag, idx) => (
-                      <span key={idx} className="text-[10px] bg-black text-zinc-400 border border-white/10 py-1 px-2.5 rounded font-medium">
-                        🔬 {tag}
-                      </span>
-                    ))}
-                  </div>
+                {/* Section 3: Associated Keyword Tags */}
+                <div className="pt-2 flex flex-wrap gap-2 items-center text-[11px]">
+                  <span className="text-zinc-500 font-mono text-[10px]">
+                    {uiLocale === 'zh' ? '关键标签:' : 'Taxonomy:'}
+                  </span>
+                  {activeGuideline.tags[uiLocale].map((tag, idx) => (
+                    <span
+                      key={idx}
+                      className="bg-zinc-900 border border-white/10 text-zinc-300 px-2.5 py-0.5 rounded-full font-sans"
+                    >
+                      #{tag}
+                    </span>
+                  ))}
                 </div>
-
               </div>
-
             </div>
           ) : (
-            <div className="p-12 text-center bg-zinc-950/20 border border-white/10 rounded-2xl glass py-20">
-              <BookOpen className="h-10 w-10 text-zinc-600 mx-auto mb-3 animate-pulse" />
-              <h4 className="text-sm font-semibold text-zinc-300">请选择左侧各大指南大纲</h4>
-              <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
-                点击上方分类或列表中的标签，切换至对端查看细化新辅助推荐和靶点解析策略。
+            <div className="bg-zinc-950/60 border border-white/10 rounded-xl p-12 text-center glass">
+              <FileText className="h-10 w-10 text-zinc-600 mx-auto mb-3" />
+              <p className="text-sm text-zinc-400">
+                {uiLocale === 'zh'
+                  ? '请在左侧大纲选择一个临床指南查看详情'
+                  : 'Select a clinical guideline from the left panel to inspect details.'}
               </p>
             </div>
           )}
         </div>
-
       </div>
-
     </div>
   );
 }

@@ -26,91 +26,27 @@ import {
   Bookmark
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import {
+  ResourceCategoryFilter,
+  ResourceCountryFilter,
+  getCenterCategory,
+  getCenterCountryKey,
+  getCenterCity,
+  getAvailableChinaCities,
+  matchesSearchQuery,
+  filterResourceCenters,
+  computeFilterCounts,
+  projectOrthographic,
+  normalizeLongitude,
+  shortestAngleDelta,
+  computeGlobeFocusTarget,
+  matchesCountryBound,
+} from '../lib/resourceMapUtils';
 
 interface ResourceMapProps {
   centers: ResourceCenter[];
   patientProfile: PatientProfile | null;
   perspective: 'generic' | 'personalized';
-}
-
-// Helper to determine center category
-function getCenterCategory(center: ResourceCenter): 'treatment' | 'complication' | 'psychology' | 'nutrition' {
-  if (center.explicitCategory) {
-    return center.explicitCategory;
-  }
-  const text = (center.name + ' ' + center.description + ' ' + center.specialties.join(' ')).toLowerCase();
-  
-  if (text.includes('心理') || text.includes('精神') || text.includes('安宁') || text.includes('舒缓') || text.includes('抑郁') || text.includes('睡眠') || text.includes('失眠') || text.includes('安定')) {
-    return 'psychology';
-  }
-  if (text.includes('营养') || text.includes('口服短肽') || text.includes('代乳') || text.includes('膳食') || text.includes('厌食') || text.includes('消瘦') || text.includes('pei') || text.includes('胰酶') || text.includes('pert')) {
-    return 'nutrition';
-  }
-  if (text.includes('阻塞') || text.includes('梗阻') || text.includes('出血') || text.includes('栓塞') || text.includes('胰瘘') || text.includes('漏') || text.includes('急救') || text.includes('重症') || text.includes('icu') || text.includes('ptcd') || text.includes('ercp') || text.includes('介入') || text.includes('减黄')) {
-    return 'complication';
-  }
-  return 'treatment';
-}
-
-// Helper to determine city under China
-function getCenterCity(center: ResourceCenter): string {
-  const text = (center.name + ' ' + center.country + ' ' + center.description).toLowerCase();
-  if (text.includes('上海') || text.includes('shanghai')) return '上海';
-  if (text.includes('北京') || text.includes('beijing')) return '北京';
-  if (text.includes('南京') || text.includes('nanjing') || text.includes('鼓楼') || text.includes('苗毅')) return '南京';
-  if (text.includes('杭州') || text.includes('hangzhou') || text.includes('浙二') || text.includes('邵逸夫') || text.includes('浙江省人民')) return '杭州';
-  if (text.includes('成都') || text.includes('chengdu') || text.includes('华西')) return '成都';
-  if (text.includes('广州') || text.includes('guangzhou') || text.includes('中肿') || text.includes('黄埔')) return '广州';
-  if (text.includes('苏州') || text.includes('suzhou')) return '苏州';
-  if (text.includes('重庆') || text.includes('chongqing') || text.includes('西南') || text.includes('新桥')) return '重庆';
-  if (text.includes('武汉') || text.includes('wuhan') || text.includes('同济') || text.includes('协和')) return '武汉';
-  if (text.includes('济南') || text.includes('jinan') || text.includes('山东') || text.includes('齐鲁')) return '济南';
-  if (text.includes('天津') || text.includes('tianjin')) return '天津';
-  if (text.includes('福建') || text.includes('厦门') || text.includes('福州')) return '福建';
-  if (text.includes('河北') || text.includes('石家庄') || text.includes('保定')) return '河北';
-  return '其他';
-}
-
-// Orthographic 3D projection formula
-function projectOrthographic(
-  lat: number,
-  lng: number,
-  width: number,
-  height: number,
-  rotateX: number,
-  rotateY: number,
-  scale: number
-) {
-  const phi = (lat * Math.PI) / 180;
-  const lambda = (lng * Math.PI) / 180;
-  const rX = (rotateX * Math.PI) / 180;
-  const rY = (rotateY * Math.PI) / 180;
-
-  // Spherical to 3D Cartesian coordinates (Z represents depth facing camera)
-  const x = Math.cos(phi) * Math.sin(lambda);
-  const y = Math.sin(phi);
-  const z = Math.cos(phi) * Math.cos(lambda);
-
-  // Rotate Y-axis (Yaw)
-  const cosX = Math.cos(rX);
-  const sinX = Math.sin(rX);
-  const x1 = x * cosX + z * sinX;
-  const z1 = -x * sinX + z * cosX;
-  const y1 = y;
-
-  // Rotate X-axis (Pitch)
-  const cosY = Math.cos(rY);
-  const sinY = Math.sin(rY);
-  const x2 = x1;
-  const y2 = y1 * cosY - z1 * sinY;
-  const z2 = y1 * sinY + z1 * cosY;
-
-  return {
-    x: width / 2 + x2 * scale,
-    y: height / 2 - y2 * scale,
-    isFront: z2 > 0,
-    depth: z2
-  };
 }
 
 // Helper to estimate if a coordinate is on a main Earth landmass
@@ -265,9 +201,9 @@ const MAJOR_CITIES_ON_MAP = [
 
 export default function ResourceMapView({ centers, patientProfile, perspective }: ResourceMapProps) {
   // Classification state variables
-  const [activeTab, setActiveTab] = useState<'treatment' | 'complication' | 'psychology' | 'nutrition'>('treatment');
-  const [selectedCountry, setSelectedCountry] = useState<string>('中国');
-  const [selectedCity, setSelectedCity] = useState<string>('上海'); // Default Shanghai
+  const [activeTab, setActiveTab] = useState<ResourceCategoryFilter>('all');
+  const [selectedCountry, setSelectedCountry] = useState<ResourceCountryFilter>('中国');
+  const [selectedCity, setSelectedCity] = useState<string>('全部');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Floating Drawer Side Panels states (Level 2 & 3)
@@ -277,15 +213,25 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
   const [copiedCenterId, setCopiedCenterId] = useState<string | null>(null);
   const [hoveredCenter, setHoveredCenter] = useState<ResourceCenter | null>(null);
 
-  // 3D Globe interactions (Coordinates focused on Shanghai, China)
-  const [rotateX, setRotateX] = useState<number>(-121.5);
-  const [rotateY, setRotateY] = useState<number>(-31.2);
-  const [scale, setScale] = useState<number>(165);
+  // 3D Globe interactions (Coordinates focused on China)
+  const [rotateX, setRotateX] = useState<number>(-113.5);
+  const [rotateY, setRotateY] = useState<number>(32.5);
+  const [scale, setScale] = useState<number>(185);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const dragStart = useRef({ x: 0, y: 0, rX: 0, rY: 0 });
   const draggedDistance = useRef<number>(0);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const lastInteractTime = useRef<number>(Date.now());
+  const cardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const cameraRef = useRef({ rotateX: -113.5, rotateY: 32.5, scale: 185 });
+  const cameraTargetRef = useRef<{ rotateX: number; rotateY: number; scale: number; active: boolean }>({
+    rotateX: -113.5,
+    rotateY: 32.5,
+    scale: 185,
+    active: false,
+  });
+  const isDraggingRef = useRef<boolean>(false);
+  const pauseAutoRotateRef = useRef<boolean>(false);
 
   // PERT Supplement calculator inputs (Level 3 exclusive interactive)
   const [pertMealType, setPertMealType] = useState<'snack' | 'standard' | 'heavy'>('standard');
@@ -336,43 +282,96 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
   }, []);
 
   // Update default states based on selection
-  useEffect(() => {
-    if (selectedCountry !== '中国') {
-      setSelectedCity('全部');
-    } else if (selectedCity === '全部') {
-      setSelectedCity('上海'); // Default back to Shanghai
-    }
-  }, [selectedCountry]);
+  const availableChinaCities = useMemo(() => getAvailableChinaCities(centers), [centers]);
 
-  // Adjust Globe viewing angles to center on selected location
+  // Directory filter mapping
+  const filteredCenters = useMemo(
+    () =>
+      filterResourceCenters(centers, {
+        activeTab,
+        selectedCountry,
+        selectedCity,
+        searchQuery,
+      }),
+    [centers, activeTab, selectedCountry, selectedCity, searchQuery]
+  );
+
+  const filteredIdSet = useMemo(() => new Set(filteredCenters.map((c) => c.id)), [filteredCenters]);
+
+  const { categoryCounts, countryCounts, cityCounts } = useMemo(
+    () =>
+      computeFilterCounts(centers, {
+        activeTab,
+        selectedCountry,
+        selectedCity,
+        searchQuery,
+      }),
+    [centers, activeTab, selectedCountry, selectedCity, searchQuery]
+  );
+
+  // Reset city when leaving China
   useEffect(() => {
-    if (selectedCountry === '中国') {
-      let lat = 31.2;
-      let lng = 121.5; // Shanghai default
-      if (selectedCity === '北京') { lat = 39.9; lng = 116.4; }
-      else if (selectedCity === '南京') { lat = 32.0; lng = 118.8; }
-      else if (selectedCity === '杭州') { lat = 30.2; lng = 120.2; }
-      else if (selectedCity === '成都') { lat = 30.6; lng = 104.1; }
-      else if (selectedCity === '广州') { lat = 23.1; lng = 113.3; }
-      else if (selectedCity === '苏州') { lat = 31.3; lng = 120.6; }
-      
-      setRotateX(-lng);
-      setRotateY(-lat);
-    } else if (selectedCountry === '美国') {
-      setRotateX(95);
-      setRotateY(-38);
-    } else if (selectedCountry === '日本') {
-      setRotateX(-138);
-      setRotateY(-36);
-    } else if (selectedCountry === '德国') {
-      setRotateX(-8.5);
-      setRotateY(-49);
+    if (selectedCountry !== '中国' && selectedCity !== '全部') {
+      setSelectedCity('全部');
     }
   }, [selectedCountry, selectedCity]);
+
+  // Reconcile activeCenter when filters exclude it
+  useEffect(() => {
+    if (activeCenter && !filteredIdSet.has(activeCenter.id)) {
+      setActiveCenter(null);
+      setIsDrawerOpen(false);
+    }
+  }, [activeCenter, filteredIdSet]);
+
+  const focusTarget = useMemo(
+    () =>
+      computeGlobeFocusTarget({
+        activeCenter,
+        filteredCenters,
+        selectedCountry,
+        selectedCity,
+      }),
+    [activeCenter, filteredCenters, selectedCountry, selectedCity]
+  );
+
+  // Smoothly fly globe camera to the current focus target whenever filters or active center change
+  useEffect(() => {
+    lastInteractTime.current = Date.now();
+    cameraTargetRef.current = {
+      rotateX: focusTarget.rotateX,
+      rotateY: focusTarget.rotateY,
+      scale: focusTarget.scale,
+      active: true,
+    };
+  }, [focusTarget]);
+
+  useEffect(() => {
+    cameraRef.current = { rotateX, rotateY, scale };
+  }, [rotateX, rotateY, scale]);
+
+  useEffect(() => {
+    isDraggingRef.current = isDragging;
+  }, [isDragging]);
+
+  useEffect(() => {
+    pauseAutoRotateRef.current = Boolean(activeCenter || hoveredCenter || isDrawerOpen);
+  }, [activeCenter, hoveredCenter, isDrawerOpen]);
+
+  // Scroll selected center card into view in the left list
+  useEffect(() => {
+    if (!activeCenter) return;
+    const cardEl = cardRefs.current[activeCenter.id];
+    if (cardEl) {
+      cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [activeCenter, filteredCenters]);
 
   // Drag listeners
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsDragging(true);
+    isDraggingRef.current = true;
+    cameraTargetRef.current.active = false;
     lastInteractTime.current = Date.now();
     draggedDistance.current = 0;
     dragStart.current = {
@@ -391,56 +390,88 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
     draggedDistance.current += Math.abs(dx) + Math.abs(dy);
     
     const sensitivity = 0.4;
-    setRotateX(dragStart.current.rX + dx * sensitivity);
-    setRotateY(Math.max(-85, Math.min(85, dragStart.current.rY + dy * sensitivity)));
+    const nextX = normalizeLongitude(dragStart.current.rX + dx * sensitivity);
+    const nextY = Math.max(-85, Math.min(85, dragStart.current.rY + dy * sensitivity));
+    cameraRef.current.rotateX = nextX;
+    cameraRef.current.rotateY = nextY;
+    setRotateX(nextX);
+    setRotateY(nextY);
   };
 
   const handleMouseUp = () => {
     setIsDragging(false);
+    isDraggingRef.current = false;
   };
 
   // Wheel zoom support
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
+    cameraTargetRef.current.active = false;
     lastInteractTime.current = Date.now();
     const factor = e.deltaY < 0 ? 1.08 : 0.92;
-    setScale(prev => Math.max(80, Math.min(850, prev * factor)));
+    setScale(prev => {
+      const next = Math.max(80, Math.min(850, prev * factor));
+      cameraRef.current.scale = next;
+      return next;
+    });
   };
 
-  // Reset function
+  // Reset camera to current filter focus (and clear pinned center if any)
   const handleReset = () => {
     lastInteractTime.current = Date.now();
-    setRotateX(-121.5);
-    setRotateY(-31.2);
-    setScale(165);
+    setActiveCenter(null);
+    setIsDrawerOpen(false);
+    const target = computeGlobeFocusTarget({
+      activeCenter: null,
+      filteredCenters,
+      selectedCountry,
+      selectedCity,
+    });
+    cameraTargetRef.current = {
+      rotateX: target.rotateX,
+      rotateY: target.rotateY,
+      scale: target.scale,
+      active: true,
+    };
   };
 
-  // Auto-rotation effect
+  // Smooth camera fly-to + gentle idle auto-rotation loop
   useEffect(() => {
     let animationFrameId: number;
-    const speed = 0.05; // Degrees of rotation per frame - elegant and slow (3 degrees per second at 60fps)
+    const idleSpeed = 0.05;
     
     const animate = () => {
-      // Resume slow rotation only after 6 seconds of no user active interaction
-      if (!isDragging && (Date.now() - lastInteractTime.current > 6000)) {
-        setRotateX(prev => {
-          let next = prev - speed;
-          if (next < -180) next += 360;
-          if (next > 180) next -= 360;
-          return next;
-        });
+      if (!isDraggingRef.current) {
+        const target = cameraTargetRef.current;
+        if (target.active) {
+          const dX = shortestAngleDelta(cameraRef.current.rotateX, target.rotateX);
+          const dY = target.rotateY - cameraRef.current.rotateY;
+          const dS = target.scale - cameraRef.current.scale;
+          if (Math.abs(dX) < 0.15 && Math.abs(dY) < 0.15 && Math.abs(dS) < 0.5) {
+            cameraRef.current = { rotateX: target.rotateX, rotateY: target.rotateY, scale: target.scale };
+            target.active = false;
+          } else {
+            cameraRef.current = {
+              rotateX: normalizeLongitude(cameraRef.current.rotateX + dX * 0.14),
+              rotateY: cameraRef.current.rotateY + dY * 0.14,
+              scale: cameraRef.current.scale + dS * 0.14,
+            };
+          }
+          setRotateX(cameraRef.current.rotateX);
+          setRotateY(cameraRef.current.rotateY);
+          setScale(cameraRef.current.scale);
+        } else if (!pauseAutoRotateRef.current && Date.now() - lastInteractTime.current > 8000) {
+          const nextX = normalizeLongitude(cameraRef.current.rotateX - idleSpeed);
+          cameraRef.current.rotateX = nextX;
+          setRotateX(nextX);
+        }
       }
       animationFrameId = requestAnimationFrame(animate);
     };
     
     animationFrameId = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animationFrameId);
-  }, [isDragging]);
-
-  // Keep interaction time fresh when tabs, search, or filters are chosen
-  useEffect(() => {
-    lastInteractTime.current = Date.now();
-  }, [activeTab, selectedCountry, selectedCity, searchQuery]);
+  }, []);
 
   // Matchmaker badge verification
   const isCenterMatched = (center: ResourceCenter) => {
@@ -468,44 +499,42 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
   };
 
   // Directory filter mapping
-  const filteredCenters = useMemo(() => {
-    return centers.filter(center => {
-      // 1. Category Filter
-      const cat = getCenterCategory(center);
-      if (cat !== activeTab) return false;
+  // Click handler to select a center from either the left list or a globe pin
+  const handleSelectCenter = (center: ResourceCenter, source: 'list' | 'globe' = 'list') => {
+    lastInteractTime.current = Date.now();
 
-      // 2. Country filter
-      const textCountry = center.country.toLowerCase();
-      let matchCountry = false;
-      if (selectedCountry === '中国') matchCountry = textCountry.includes('中国') || textCountry.includes('china');
-      else if (selectedCountry === '美国') matchCountry = textCountry.includes('美国') || textCountry.includes('usa');
-      else if (selectedCountry === '日本') matchCountry = textCountry.includes('日本') || textCountry.includes('japan');
-      else if (selectedCountry === '德国') matchCountry = textCountry.includes('德国') || textCountry.includes('germany');
+    // When clicking a pin on the globe that is outside current filters, sync filters so list & globe stay aligned
+    if (source === 'globe') {
+      const centerCat = getCenterCategory(center);
+      const centerCountry = getCenterCountryKey(center);
+      const centerCity = getCenterCity(center);
 
-      if (!matchCountry) return false;
-
-      // 3. City filter under China
-      if (selectedCountry === '中国' && selectedCity !== '全部') {
-        const city = getCenterCity(center);
-        if (city !== selectedCity) return false;
+      if (activeTab !== 'all' && centerCat !== activeTab) {
+        setActiveTab(centerCat);
       }
-
-      // 4. Query search
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
-        const scoreMatch = (center.name + ' ' + center.description + ' ' + center.specialties.join(' ')).toLowerCase();
-        if (!scoreMatch.includes(query)) return false;
+      if (selectedCountry !== '全部' && centerCountry !== selectedCountry) {
+        setSelectedCountry(centerCountry === '其他' ? '全部' : centerCountry);
       }
+      if (centerCountry === '中国' && selectedCity !== '全部' && centerCity !== selectedCity) {
+        setSelectedCity(centerCity);
+      }
+      if (searchQuery.trim() && !matchesSearchQuery(center, searchQuery)) {
+        setSearchQuery('');
+      }
+    }
 
-      return true;
-    });
-  }, [centers, activeTab, selectedCountry, selectedCity, searchQuery]);
-
-  // Click handler to open summary model
-  const handleSelectCenter = (center: ResourceCenter) => {
     setActiveCenter(center);
     setIsDrawerOpen(true);
     setShowLevel3(false); // Reset Level 3 view
+  };
+
+  const handleResetAllFilters = () => {
+    setActiveTab('all');
+    setSelectedCountry('全部');
+    setSelectedCity('全部');
+    setSearchQuery('');
+    setActiveCenter(null);
+    setIsDrawerOpen(false);
   };
 
   // Programmatic enzyme dosage logic (PERT Calculator)
@@ -565,45 +594,57 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
           {/* Main Category Tabs */}
           <div className="flex flex-wrap gap-1 bg-black/60 p-1 rounded-xl border border-white/10">
             <button
-              onClick={() => { setActiveTab('treatment'); handleReset(); }}
+              onClick={() => setActiveTab('all')}
+              aria-pressed={activeTab === 'all'} className="action-choice flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition"
+            >
+              <Globe className="h-3.5 w-3.5" />
+              全部机构
+              <span className="text-[10px] opacity-75 font-mono">({categoryCounts.all})</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('treatment')}
               aria-pressed={activeTab === 'treatment'} className="action-choice flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition"
             >
               <Stethoscope className="h-3.5 w-3.5" />
               胰腺治疗中心
+              <span className="text-[10px] opacity-75 font-mono">({categoryCounts.treatment})</span>
             </button>
             <button
-              onClick={() => { setActiveTab('complication'); handleReset(); }}
+              onClick={() => setActiveTab('complication')}
               aria-pressed={activeTab === 'complication'} className="action-choice flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition"
             >
               <Flame className="h-3.5 w-3.5" />
               并发症综合中心
+              <span className="text-[10px] opacity-75 font-mono">({categoryCounts.complication})</span>
             </button>
             <button
-              onClick={() => { setActiveTab('psychology'); handleReset(); }}
+              onClick={() => setActiveTab('psychology')}
               aria-pressed={activeTab === 'psychology'} className="action-choice flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition"
             >
               <Brain className="h-3.5 w-3.5" />
               心理支持中心
+              <span className="text-[10px] opacity-75 font-mono">({categoryCounts.psychology})</span>
             </button>
             <button
-              onClick={() => { setActiveTab('nutrition'); handleReset(); }}
+              onClick={() => setActiveTab('nutrition')}
               aria-pressed={activeTab === 'nutrition'} className="action-choice flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition"
             >
               <Apple className="h-3.5 w-3.5" />
               营养支持中心
+              <span className="text-[10px] opacity-75 font-mono">({categoryCounts.nutrition})</span>
             </button>
           </div>
 
           {/* National Geographic Filter Selector */}
-          <div className="flex items-center gap-2 bg-zinc-900/50 p-1.5 border border-white/10 rounded-lg">
+          <div className="flex flex-wrap items-center gap-1.5 bg-zinc-900/50 p-1.5 border border-white/10 rounded-lg">
             <span className="text-[10px] uppercase font-mono tracking-wider text-zinc-500 font-bold px-1.5">NATION</span>
-            {['中国', '美国', '日本', '德国'].map(country => (
+            {(['全部', '中国', '美国', '日本', '德国'] as ResourceCountryFilter[]).map(country => (
               <button
                 key={country}
-                 onClick={() => setSelectedCountry(country)}
+                onClick={() => setSelectedCountry(country)}
                 aria-pressed={selectedCountry === country} className="action-choice px-2.5 py-1 text-xs rounded transition cursor-pointer font-medium"
               >
-                {country}
+                {country} <span className="text-[10px] opacity-70 font-mono">{countryCounts[country] ?? 0}</span>
               </button>
             ))}
           </div>
@@ -617,13 +658,14 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
               <Compass className="h-3.5 w-3.5 text-blue-400" />
               快速入口（城市）:
             </span>
-            {['上海', '北京', '南京', '杭州', '成都', '广州', '苏州', '全部'].map(city => (
+            {availableChinaCities.map(city => (
               <button
                 key={city}
                 onClick={() => setSelectedCity(city)}
                 aria-pressed={selectedCity === city} className="action-choice px-3 py-1 rounded-full transition cursor-pointer text-[11px]"
               >
                 {city}
+                <span className="ml-1 text-[10px] opacity-70 font-mono">{cityCounts[city] ?? 0}</span>
               </button>
             ))}
           </div>
@@ -661,28 +703,44 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
             {/* List results heading */}
             <div className="flex justify-between items-center text-[10px] font-mono pr-1 text-zinc-500">
               <span>检索结果数：{filteredCenters.length} 家节点</span>
-              {selectedCountry === '中国' && <span>区域：{selectedCity === '全部' ? '中国境内' : selectedCity}</span>}
+              <span>
+                区域：{selectedCountry === '全部' ? '全球' : selectedCountry === '中国' ? (selectedCity === '全部' ? '中国境内' : `中国 · ${selectedCity}`) : selectedCountry}
+              </span>
             </div>
 
             {/* Directory Cards Index wrapper */}
             <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1 flex flex-col">
               {filteredCenters.length === 0 ? (
-                <div className="p-8 text-center text-zinc-500 text-xs border border-dashed border-white/5 rounded-lg">
-                  <AlertCircle className="h-8 w-8 text-zinc-600 mx-auto mb-2" />
-                  未发现匹配条件的医疗资源机构。<br/>
-                  请尝试切换其他国家、城市分类或重置标签。
+                <div className="p-8 text-center text-zinc-500 text-xs border border-dashed border-white/5 rounded-lg space-y-3">
+                  <AlertCircle className="h-8 w-8 text-zinc-600 mx-auto" />
+                  <div>
+                    未发现匹配条件的医疗资源机构。<br/>
+                    请尝试切换其他国家、城市分类或重置标签。
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleResetAllFilters}
+                    className="action-secondary px-3 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer"
+                  >
+                    重置全部筛选
+                  </button>
                 </div>
               ) : (
                 filteredCenters.map(center => {
                   const isMatched = isCenterMatched(center);
-                  const isSelected = activeCenter?.id === center.id && isDrawerOpen;
+                  const isSelected = activeCenter?.id === center.id;
+                  const isHovered = hoveredCenter?.id === center.id;
                   const labelCity = getCenterCity(center);
                   
                   return (
                     <button
                       key={center.id}
-                      onClick={() => handleSelectCenter(center)}
-                      aria-pressed={isSelected} data-matched={isMatched} className="action-choice p-3.5 rounded-xl border text-left transition relative flex flex-col justify-between cursor-pointer"
+                      ref={(el) => { cardRefs.current[center.id] = el; }}
+                      onClick={() => handleSelectCenter(center, 'list')}
+                      onMouseEnter={() => setHoveredCenter(center)}
+                      onMouseLeave={() => setHoveredCenter((prev) => (prev?.id === center.id ? null : prev))}
+                      aria-pressed={isSelected} data-matched={isMatched}
+                      className={`action-choice p-3.5 rounded-xl border text-left transition relative flex flex-col justify-between cursor-pointer ${isHovered && !isSelected ? 'ring-1 ring-blue-400/50' : ''}`}
                     >
                       <div>
                         {/* Upper line */}
@@ -830,7 +888,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
 
               {/* National Borderlines Projection - dynamic active and passive states colors */}
               {COUNTRY_BOUNDS.map((country, cIdx) => {
-                const isSelectedCol = selectedCountry === country.name;
+                const isSelectedCol = matchesCountryBound(selectedCountry, country.name);
                 const projectedPoints = country.points.map(pt => 
                   projectOrthographic(pt.lat, pt.lng, 500, 500, rotateX, rotateY, scale)
                 );
@@ -909,7 +967,7 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
               <circle cx="250" cy="250" r={scale} fill="none" stroke="rgba(168, 85, 247, 0.35)" strokeWidth="1.0" className="pointer-events-none" />
 
               {/* Tactical Global MDT Consultation Link Lines (linking active center to other centers with animated tracer bullets) */}
-              {activeCenter && centers.map(otherCenter => {
+              {activeCenter && filteredCenters.slice(0, 14).map(otherCenter => {
                 if (otherCenter.id === activeCenter.id) return null;
                 
                 const startProj = projectOrthographic(activeCenter.latitude, activeCenter.longitude, 500, 500, rotateX, rotateY, scale);
@@ -951,9 +1009,10 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                 return (
                   <>
                     {centers.map(center => {
-                      const isSelected = activeCenter?.id === center.id && isDrawerOpen;
+                      const isSelected = activeCenter?.id === center.id;
+                      const isHovered = hoveredCenter?.id === center.id;
                       const isMatched = isCenterMatched(center);
-                      const isCurrentTab = getCenterCategory(center) === activeTab;
+                      const isInFiltered = filteredIdSet.has(center.id);
                       const category = getCenterCategory(center);
 
                       // 3D Anchor base point (on earth's surface)
@@ -986,12 +1045,40 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                         );
                       }
 
+                      // Non-filtered centers render as subtle background dots (still clickable to jump & sync filters)
+                      if (!isInFiltered && !isSelected && !isHovered) {
+                        return (
+                          <g
+                            key={`anchor-muted-${center.id}`}
+                            onClick={() => {
+                              if (draggedDistance.current < 15) {
+                                handleSelectCenter(center, 'globe');
+                              }
+                            }}
+                            onMouseEnter={() => setHoveredCenter(center)}
+                            onMouseLeave={() => setHoveredCenter(null)}
+                            className="cursor-pointer"
+                          >
+                            <circle
+                              cx={base.x}
+                              cy={base.y}
+                              r="2.4"
+                              fill={catColor}
+                              opacity="0.22"
+                            />
+                            <circle cx={base.x} cy={base.y} r="10" fill="transparent" />
+                          </g>
+                        );
+                      }
+
+                      const emphasized = isSelected || isHovered;
+
                       return (
                         <g 
                           key={`anchor-${center.id}`}
                           onClick={() => {
                             if (draggedDistance.current < 15) {
-                              handleSelectCenter(center);
+                              handleSelectCenter(center, 'globe');
                             }
                           }}
                           onMouseEnter={() => setHoveredCenter(center)}
@@ -1002,24 +1089,15 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                           <ellipse
                             cx={base.x}
                             cy={base.y}
-                            rx={isSelected ? 12 : isMatched ? 8 : 5}
-                            ry={isSelected ? 6 : isMatched ? 4 : 2.5}
+                            rx={emphasized ? 12 : isMatched ? 8 : 5}
+                            ry={emphasized ? 6 : isMatched ? 4 : 2.5}
                             fill="none"
                             stroke={catColor}
-                            strokeWidth={isSelected ? 1.5 : 0.8}
-                            opacity={isCurrentTab ? 0.72 : 0.22}
+                            strokeWidth={emphasized ? 1.6 : 0.9}
+                            opacity={emphasized ? 0.95 : 0.72}
                             className={isSelected ? "animate-ping" : ""}
                           />
                           
-                          {/* Footprint pivot point on Earth's surface */}
-                          <circle
-                            cx={base.x}
-                            cy={base.y}
-                            r={0}
-                            fill={catColor}
-                            opacity={isCurrentTab ? 0.8 : 0.25}
-                          />
-
                           {/* 3D Vertical stem column connecting surface footprint to floating beacon */}
                           <line
                             x1={base.x}
@@ -1027,32 +1105,32 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
                             x2={top.x}
                             y2={top.y}
                             stroke={catColor}
-                            strokeWidth={isSelected ? 1.8 : isMatched ? 1.2 : 0.8}
-                            strokeDasharray={isSelected ? undefined : "3 2"}
-                            opacity={isCurrentTab ? (isSelected ? 0.95 : 0.6) : 0.15}
+                            strokeWidth={emphasized ? 2.0 : isMatched ? 1.2 : 0.9}
+                            strokeDasharray={emphasized ? undefined : "3 2"}
+                            opacity={emphasized ? 0.98 : 0.7}
                           />
 
                           {/* Outer floating pulsing ring */}
                           <circle
                             cx={top.x}
                             cy={top.y}
-                            r={isSelected ? 16 : isMatched ? 12 : 9}
+                            r={emphasized ? 16 : isMatched ? 12 : 9}
                             fill="none"
                             stroke={catColor}
-                            strokeWidth={isSelected ? 1.8 : 1.0}
-                            opacity={isCurrentTab ? (isSelected ? 0.9 : 0.55) : 0.15}
-                            className={isCurrentTab ? "animate-pulse" : ""}
+                            strokeWidth={emphasized ? 2.0 : 1.1}
+                            opacity={emphasized ? 0.95 : 0.6}
+                            className="animate-pulse"
                           />
 
-                          {/* Inner glowing core dot - removed buggy scale hover classes which generated duplicates */}
+                          {/* Inner glowing core dot */}
                           <circle
                             cx={top.x}
                             cy={top.y}
-                            r={isSelected ? 6.5 : isMatched ? 5.5 : 4.2}
-                            fill={isSelected ? '#ffffff' : catColor}
-                            stroke={isSelected ? catColor : '#ffffff'}
-                            strokeWidth={isSelected ? 2.8 : 1.0}
-                            opacity={isCurrentTab ? 1.0 : 0.4}
+                            r={emphasized ? 6.5 : isMatched ? 5.5 : 4.4}
+                            fill={emphasized ? '#ffffff' : catColor}
+                            stroke={emphasized ? catColor : '#ffffff'}
+                            strokeWidth={emphasized ? 2.8 : 1.1}
+                            opacity={1.0}
                             className="transition-all duration-200"
                           />
 
@@ -1204,17 +1282,26 @@ export default function ResourceMapView({ centers, patientProfile, perspective }
               <div className="radar-info">
                 <span>坐标系 · 正射投影</span>
                 <span>方位 · {rotateX.toFixed(1)}° / {rotateY.toFixed(1)}°</span>
-                <span>聚焦 · {selectedCountry} · {selectedCity}</span>
+                <span>聚焦 · {focusTarget.label}</span>
+                <span>命中 · {filteredCenters.length}/{centers.length}</span>
               </div>
               <button
-                onClick={() => setScale(prev => Math.min(850, prev * 1.15))}
+                onClick={() => {
+                  cameraTargetRef.current.active = false;
+                  lastInteractTime.current = Date.now();
+                  setScale(prev => { const next = Math.min(850, prev * 1.15); cameraRef.current.scale = next; return next; });
+                }}
                 title="放大"
                 className="action-secondary p-1 px-2.5 border rounded-lg text-xs font-mono font-bold cursor-pointer"
               >
                 +
               </button>
               <button
-                onClick={() => setScale(prev => Math.max(80, prev / 1.15))}
+                onClick={() => {
+                  cameraTargetRef.current.active = false;
+                  lastInteractTime.current = Date.now();
+                  setScale(prev => { const next = Math.max(80, prev / 1.15); cameraRef.current.scale = next; return next; });
+                }}
                 title="缩小"
                 className="action-secondary p-1 px-2.5 border rounded-lg text-xs font-mono font-bold cursor-pointer"
               >
