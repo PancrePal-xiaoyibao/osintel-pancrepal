@@ -25,7 +25,7 @@ test('CloudBase shows email signup and login only in configured domestic builds'
   assert.doesNotMatch(html, /使用 Google|暂未开放登录/);
   assert.match(await form('cn', true, 'EN'), />Sign up</);
   for (const other of [await form('cn', false), await form('global', true)]) {
-    assert.match(other, /暂未开放登录/);
+    assert.match(other, /暂未开放/);
     assert.doesNotMatch(other, /type="password"/);
   }
 });

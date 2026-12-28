@@ -14,7 +14,10 @@ export default defineConfig(() => {
         claims.project_id !== process.env.VITE_CLOUDBASE_ENV_ID) {
       throw new Error('Expected a CloudBase anonymous key for this environment');
     }
-    process.env.VITE_CLOUDBASE_ACCESS_KEY = key;
+    // Only publish after this origin is allowed and email sign-up is enabled.
+    if (process.env.CLOUDBASE_WEB_READY === 'true') {
+      process.env.VITE_CLOUDBASE_ACCESS_KEY = key;
+    }
   }
   return {
     plugins: [react(), tailwindcss()],

@@ -90,3 +90,5 @@ Plan 007 P1-05/06 部分实现。旧页面仍需逐步迁移。未启用 CloudBa
 EdgeOne 生产构建需检查 VITE_CLOUDBASE_ENV_ID、VITE_CLOUDBASE_REGION 和 VITE_CLOUDBASE_ACCESS_KEY（仅 Publishable Key）。核对 CloudBase 安全域名 osintel.xiaoyibao.com.cn 后重新构建，验收注册收码、登录、刷新与退出。禁止将服务端密钥加入 VITE_ 变量。
 
 EdgeOne 生产环境单值上限 1000 字符。已核对上海环境 ID，公开匿名令牌分为 CLOUDBASE_PUBLISHABLE_KEY_1 和 CLOUDBASE_PUBLISHABLE_KEY_2 两段，仅生产环境生效。轮换时同步更新两段并重新构建。
+
+- 2026-12-28 EdgeOne 分段令牌仅在 CLOUDBASE_WEB_READY=true 时注入。先确认 EmailLogin 回读为 true 且生产域名预检通过，再设置并重新部署。直配 VITE_CLOUDBASE_ACCESS_KEY 仍独立生效。

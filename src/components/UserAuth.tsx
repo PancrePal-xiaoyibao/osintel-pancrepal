@@ -285,7 +285,9 @@ export default function UserAuth({
           ))}
         </div>
         {!ready && <p role="status" className="text-xs text-amber-300 mb-4">
-          {language === 'ZH' ? '该地区暂未开放登录，可切换地区或进入演示。' : 'Sign-in is unavailable here. Switch regions or open the demo.'}
+          {domestic
+            ? (language === 'ZH' ? '国内邮箱注册和登录暂未开放，可先进入演示。' : 'Domestic email registration and sign-in are unavailable. You can use the demo.')
+            : (language === 'ZH' ? '该地区暂未开放登录，可切换地区或进入演示。' : 'Sign-in is unavailable here. Switch regions or open the demo.')}
         </p>}
         {domestic && ready && !verify && (
           <div className="grid grid-cols-2 gap-1 mb-4" role="group" aria-label={language === 'ZH' ? '邮箱账号' : 'Email account'}>
