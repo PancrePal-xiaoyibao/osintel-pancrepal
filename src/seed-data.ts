@@ -567,6 +567,32 @@ export const INITIAL_RESOURCE_CENTERS: ResourceCenter[] = [
     survivorResources: ["经典虞氏二吻(Yu-Fold)术后指南", "多学科MDT会诊申请表"]
   },
   {
+    id: "res-sh-fudan-tumor-psych",
+    name: "复旦大学附属肿瘤医院 心理医学科（肿瘤心理门诊）",
+    country: "中国 (上海, China)",
+    latitude: 31.191,
+    longitude: 121.456,
+    specialties: ["肿瘤心理危机干预与情绪评估", "围手术期及化疗期焦虑抑郁规范管理", "癌痛伴发睡眠障碍与认知行为治疗", "肿瘤患者与家属全程心理支持"],
+    leadDoctors: ["冯威 主任 (复旦大学附属肿瘤医院心理医学科)"],
+    type: "patient_guide",
+    explicitCategory: "psychology",
+    description: "复旦大学附属肿瘤医院专设心理医学科，由冯威主任领衔，面向胰腺癌等肿瘤患者及照护家属提供确诊应激疏导、围手术期与化疗阶段焦虑抑郁评估、睡眠障碍干预及全程心理照护。",
+    contact: "sh_ca_hospital_psych"
+  },
+  {
+    id: "res-sh-fudan-tumor-nutrition",
+    name: "复旦大学附属肿瘤医院 临床营养科（肿瘤营养门诊）",
+    country: "中国 (上海, China)",
+    latitude: 31.189,
+    longitude: 121.454,
+    specialties: ["胰腺癌围手术期个体化营养支持", "胰腺外分泌功能不全(PEI)与胰酶替代(PERT)评估", "化疗期厌食消瘦与恶病质营养干预", "肠内/短肽营养配方与居家膳食随访"],
+    leadDoctors: ["徐柳青 主任 (复旦大学附属肿瘤医院临床营养科)"],
+    type: "patient_guide",
+    explicitCategory: "nutrition",
+    description: "复旦大学附属肿瘤医院临床营养科，由徐柳青主任领衔，配合胰腺外科与多学科 MDT 团队，提供胰腺肿瘤术前营养预康复、术后消化吸收与胰酶替代指导，以及化疗期体重下降与恶病质的系统化营养管理。",
+    contact: "sh_ca_hospital_nutrition"
+  },
+  {
     id: "res-sh-ruijin",
     name: "上海交通大学医学院附属瑞金医院 消化肿瘤内外科与临床营养团队",
     country: "中国 (上海, China)",

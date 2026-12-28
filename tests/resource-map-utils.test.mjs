@@ -119,6 +119,8 @@ test('6 China high-volume centers & international flagship centers are marked an
     '维罗纳',
     '博容',
     '皇家马斯登',
+    '冯威',
+    '徐柳青',
   ]) {
     const found = filterResourceCenters(INITIAL_RESOURCE_CENTERS, {
       activeTab: 'all',
@@ -128,6 +130,25 @@ test('6 China high-volume centers & international flagship centers are marked an
     });
     assert.ok(found.length >= 1, `expected search "${q}" to match at least 1 center`);
   }
+
+  // Fudan Tumor psychology (冯威) & nutrition (徐柳青) categorize cleanly under Shanghai
+  const fudanPsych = filterResourceCenters(INITIAL_RESOURCE_CENTERS, {
+    activeTab: 'psychology',
+    selectedCountry: '中国',
+    selectedCity: '上海',
+    searchQuery: '冯威',
+  });
+  assert.equal(fudanPsych.length, 1);
+  assert.equal(fudanPsych[0].id, 'res-sh-fudan-tumor-psych');
+
+  const fudanNutrition = filterResourceCenters(INITIAL_RESOURCE_CENTERS, {
+    activeTab: 'nutrition',
+    selectedCountry: '中国',
+    selectedCity: '上海',
+    searchQuery: '徐柳青',
+  });
+  assert.equal(fudanNutrition.length, 1);
+  assert.equal(fudanNutrition[0].id, 'res-sh-fudan-tumor-nutrition');
 });
 
 test('filterResourceCenters and computeFilterCounts stay consistent across filter combinations', () => {
