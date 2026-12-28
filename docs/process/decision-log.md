@@ -81,3 +81,13 @@ GitHub Actions 负责新闻与试验标题增量。CloudBase PostgreSQL 保存�
 国内由 CloudBase 处理邮箱密码和注册验证码，海外账号独立。浏览器只使用可公开的匿名访问令牌初始化 SDK。验证码阶段清空表单密码，已有会话以 SDK 返回的非匿名用户为准。
 
 - 2026-12-28 体验版无法添加生产安全域名时保持演示与静态快照可用，避免展示无法提交的凭据表单，不自动升级套餐。
+
+- 2026-12-28 国内邮箱模块更新。国内邮箱验证码登录使用 signInWithOtp 并设置 shouldCreateUser=false，注册单独使用 signUp。仅接受 getSession 返回的非匿名用户。一键模拟登录继续独立进入演示。保留 EdgeOne 域名就绪开关。
+
+- 2026-12-28 CloudBase HTTP 测试。维持零预算，暂不升级 CloudBase，不改 DNS 或生产认证入口。隔离测试只验证服务端 HTTP 接口连通性。
+
+- 2026-12-28 EdgeOne 国内站验证。国内站工作空间确认为 default-pages-zone 免费版。保持 main 自动发布、预览自动发布关闭，诊断函数只在隔离目录中运行，未开通额外服务。
+
+- 2026-12-28 同源认证。EdgeOne 邮箱模式仅负责身份认证，同源 POST /api/auth 使用 CloudBase HTTP API。仅在 Secure、HttpOnly、SameSite=Strict 会话 Cookie 存放访问令牌，不保存刷新令牌。过期后重新登录。此模式使用公共快照，禁用依赖直连用户会话的聊天同步及试验实时翻译。
+
+- 2026-12-29 按用户指令通过 main 自动发布同源邮箱认证，仅在 EdgeOne 生产环境启用，保留一键演示。未调整预览分支设置或套餐。

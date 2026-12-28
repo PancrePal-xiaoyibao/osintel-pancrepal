@@ -1,5 +1,6 @@
+import { submitCloudEmail, type EmailMode, type VerifyEmailCode } from '../lib/cloudEmailAuth';
 import React, { useState, useEffect } from 'react';
-import { changeRegion, cloudAuth, cloudReady, cloudUser, domestic, firebaseReady } from '../lib/accountRegion';
+import { changeRegion, cloudAuth, cloudReady, edgeAuth, domestic, firebaseReady } from '../lib/accountRegion';
 import { 
   LogIn, 
   LogOut, 
@@ -37,12 +38,13 @@ export default function UserAuth({
   const [user, setUser] = useState<any>(currentUser);
   const [isDemoUser, setIsDemoUser] = useState(isDemoProp);
   const [isOpen, setIsOpen] = useState(false);
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<EmailMode>('login');
   
   // Forms state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [localPassword, setLocalPassword] = useState('');
   const [username, setUsername] = useState('');
   
   // Feedback
@@ -59,8 +61,8 @@ export default function UserAuth({
     setIsDemoUser(isDemoProp);
   }, [isDemoProp]);
 
-  const ready = domestic ? cloudReady : firebaseReady;
-  const [verify, setVerify] = useState<null | ((params: {token: string}) => Promise<any>)>(null);
+  const ready = domestic ? (cloudReady || edgeAuth) : firebaseReady;
+  const [verify, setVerify] = useState<null | VerifyEmailCode>(null);
   const [otp, setOtp] = useState('');
   const alive = React.useRef(true);
   useEffect(() => {
@@ -96,7 +98,7 @@ export default function UserAuth({
 
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || (!verify && !password)) {
+    if (!email.trim() || (!verify && mode !== 'code' && !password)) {
       setError(language === 'ZH' ? '请填写完整的邮箱及密码！' : 'Please fill all required fields!');
       return;
     }
@@ -107,23 +109,19 @@ export default function UserAuth({
 
     try {
       if (domestic) {
-        const client = await cloudAuth();
-        const credentials = { email: email.trim(), password };
-        const result = verify ? await verify({ token: otp.trim() })
-          : mode === 'login' ? await client.signInWithPassword(credentials)
-          : await client.signUp(credentials);
-        if (result.error) throw result.error;
-        if (!verify && mode === 'register' && result.data?.verifyOtp) {
-          setVerify(() => result.data.verifyOtp);
+        const result = await submitCloudEmail(verify
+          ? { mode: 'verify', verify, token: otp, registration: mode === 'register' }
+          : mode === 'code' ? { mode, email } : { mode, email, password });
+        if (!alive.current) return;
+        if (result.step === 'verify') {
+          setVerify(() => result.verify);
           setPassword('');
           setOtp('');
           setError(null);
           setSuccess(language === 'ZH' ? '请查收邮箱验证码。' : 'Check your email for a code.');
           return;
         }
-        const account = await cloudUser();
-        if (!account) {
-          if (mode === 'login') throw new Error('Session unavailable');
+        if (result.step === 'login') {
           setVerify(null);
           setMode('login');
           setOtp('');
@@ -133,7 +131,11 @@ export default function UserAuth({
             : (language === 'ZH' ? '请完成邮箱验证后登录。' : 'Verify your email and sign in.'));
           return;
         }
-        if (alive.current) onUserChanged(account, false);
+        setPassword('');
+        setVerify(null);
+        setOtp('');
+        setIsOpen(false);
+        onUserChanged(result.account, false);
         return;
       }
       const { auth, signInWithEmailAndPassword, createUserWithEmailAndPassword } = await import('../firebase');
@@ -151,11 +153,14 @@ export default function UserAuth({
     } catch (err: any) {
 
       let errMsg = language === 'ZH' ? '登录或注册失败，请检查邮箱、密码及网络。' : 'Check your email, password and connection.';
-      if (err.code === 'auth/wrong-password') errMsg = '密码错误，请重新输入。';
-      if (err.code === 'auth/user-not-found') errMsg = '该账户不存在，请注册。';
-      if (err.code === 'auth/email-already-in-use') errMsg = language === 'ZH' ? '该邮箱已被注册，请直接登录。' : 'This email is registered. Sign in instead.';
-      if (err.code === 'auth/weak-password') errMsg = language === 'ZH' ? '请使用更强的密码。' : 'Choose a stronger password.';
+      if (err?.code === 'auth/wrong-password') errMsg = '密码错误，请重新输入。';
+      if (err?.code === 'auth/user-not-found') errMsg = '该账户不存在，请注册。';
+      if (err?.code === 'auth/email-already-in-use') errMsg = language === 'ZH' ? '该邮箱已被注册，请直接登录。' : 'This email is registered. Sign in instead.';
+      if (err?.code === 'auth/weak-password') errMsg = language === 'ZH' ? '请使用更强的密码。' : 'Choose a stronger password.';
+      if (domestic && mode === 'code') errMsg = language === 'ZH' ? '验证码发送失败，请确认邮箱已注册或稍后重试。' : 'Could not send a code. Check your registered email or try later.';
       if (domestic && verify) errMsg = language === 'ZH' ? '验证失败，请检查验证码或返回重新申请。' : 'Check the code or go back to request another.';
+      if (domestic && err?.message === 'limit') errMsg = language === 'ZH' ? '请求过于频繁，请稍等一分钟再试。' : 'Too many requests. Try again in a minute.';
+      if (domestic && (err?.message === 'unavailable' || err?.name === 'TimeoutError')) errMsg = language === 'ZH' ? '账号服务暂不可用，可先进入演示。' : 'Account service unavailable. Try the demo.';
       setError(errMsg);
     } finally {
       setIsLoading(false);
@@ -165,7 +170,7 @@ export default function UserAuth({
   const handleLocalAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!localAuthEnabled) return;
-    if (!username || !password) {
+    if (!username || !localPassword) {
       setError(language === 'ZH' ? '请填写用户名和密码！' : 'Please enter username and password!');
       return;
     }
@@ -177,7 +182,7 @@ export default function UserAuth({
       const resp = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password, displayName })
+        body: JSON.stringify({ username, password: localPassword, displayName })
       });
       const data = await resp.json();
       if (data.status !== 'ok') {
@@ -212,7 +217,11 @@ export default function UserAuth({
   };
 
   const handleDemoLogin = () => {
-    alive.current = false;
+    setPassword('');
+    setLocalPassword('');
+    setVerify(null);
+    setOtp('');
+    setIsOpen(false);
     onUserChanged({
       uid: 'demo-pancreas-osint-101',
       displayName: language === 'ZH' ? '演示用户' : 'Demo user'
@@ -253,7 +262,16 @@ export default function UserAuth({
         {/* Close button */}
         {showClose && (
           <button 
-            onClick={() => setIsOpen(false)}
+            disabled={isLoading}
+            onClick={() => {
+              setIsOpen(false);
+              setLocalPassword('');
+              setVerify(null);
+              setPassword('');
+              setOtp('');
+              setError(null);
+              setSuccess(null);
+            }}
             className="action-secondary absolute right-4 top-4 p-1 border rounded-lg transition cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -292,10 +310,10 @@ export default function UserAuth({
         {domestic && ready && !verify && (
           <div className="grid grid-cols-2 gap-1 mb-4" role="group" aria-label={language === 'ZH' ? '邮箱账号' : 'Email account'}>
             {(['login', 'register'] as const).map(option => (
-              <button key={option} type="button" disabled={isLoading} aria-pressed={mode === option}
+              <button key={option} type="button" disabled={isLoading} aria-pressed={option === 'login' ? mode !== 'register' : mode === option}
                 className="action-choice rounded-lg py-2 text-sm"
                 onClick={() => {
-                  if (mode === option) return;
+                  if (mode === option || (mode === 'code' && option === 'login')) return;
                   setMode(option);
                   setPassword('');
                   setError(null);
@@ -349,7 +367,7 @@ export default function UserAuth({
         {ready && (verify ? (
           <form onSubmit={handleEmailAuth} className="space-y-3 mb-4">
             <p className="text-xs break-all">{email.trim()}</p>
-            <input required autoFocus aria-label={language === 'ZH' ? '邮箱验证码' : 'Email code'} autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)}
+            <input required autoFocus aria-label={language === 'ZH' ? '邮箱验证码' : 'Email code'} disabled={isLoading} autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)}
               placeholder={language === 'ZH' ? '邮箱验证码' : 'Email code'} className="w-full p-2 rounded bg-zinc-900 text-white" />
             <button disabled={isLoading || !otp.trim()} className="action-primary rounded-xl py-2 w-full text-sm">{language === 'ZH' ? '验证并继续' : 'Verify'}</button>
             <button disabled={isLoading} type="button" onClick={() => { setError(null); setVerify(null); setOtp(''); setSuccess(null); }} className="action-quiet ml-4 text-xs">{language === 'ZH' ? '返回' : 'Back'}</button>
@@ -378,7 +396,28 @@ export default function UserAuth({
             </div>
           </div>
 
-          {/* Password */}
+          {domestic && mode !== 'register' && (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="text-zinc-300">{mode === 'code'
+                ? (language === 'ZH' ? '邮箱验证码登录' : 'Email code')
+                : (language === 'ZH' ? '密码登录' : 'Password login')}</span>
+              <button type="button" disabled={isLoading} className="action-link py-1 underline underline-offset-4"
+                onClick={() => {
+                  setMode(mode === 'code' ? 'login' : 'code');
+                  setPassword('');
+                  setError(null);
+                  setSuccess(null);
+                }}>
+                {mode === 'code' ? (language === 'ZH' ? '使用密码' : 'Use password')
+                  : (language === 'ZH' ? '使用邮箱验证码' : 'Use email code')}
+              </button>
+            </div>
+          )}
+          {mode === 'code' ? (
+            <p className="text-xs text-zinc-400">
+              {language === 'ZH' ? '请使用已注册的邮箱。' : 'Use your registered email address.'}
+            </p>
+          ) : (
           <div className="space-y-1">
             <label className="text-[9.5px] font-bold text-zinc-500 uppercase tracking-wider font-mono">
               {language === 'ZH' ? '密码 Password' : 'Password'}
@@ -400,6 +439,7 @@ export default function UserAuth({
             </div>
           </div>
 
+          )}
           {domestic && mode === 'register' && <p className="text-xs text-zinc-400">
             {language === 'ZH' ? '请使用能接收验证码的邮箱。邮箱用于腾讯云账号认证。' : 'Use an inbox you can access for CloudBase email verification.'}
           </p>}
@@ -414,8 +454,8 @@ export default function UserAuth({
               <>
                 <Mail className="h-3.5 w-3.5" />
                 <span>
-                  {mode === 'login' 
-                    ? (language === 'ZH' ? '立即邮箱登录' : 'Sign In Now')
+                  {mode === 'code' ? (language === 'ZH' ? '发送登录验证码' : 'Send sign-in code')
+                    : mode === 'login' ? (language === 'ZH' ? '立即邮箱登录' : 'Sign In Now')
                     : (language === 'ZH' ? '提交邮箱注册' : 'Submit Registration')}
                 </span>
               </>
@@ -435,7 +475,7 @@ export default function UserAuth({
           </div>}
         </form>))}
 
-        {localAuthEnabled && <form onSubmit={handleLocalAuth} className="mt-5 w-full space-y-2.5 text-left">
+        {localAuthEnabled && !verify && mode !== 'code' && <form onSubmit={handleLocalAuth} className="mt-5 w-full space-y-2.5 text-left">
           <div className="relative flex items-center justify-center py-0.5">
             <div className="absolute inset-0 border-t border-white/5"></div>
             <span className="relative bg-[#0d0d11] px-2 text-[8px] text-zinc-500 uppercase tracking-widest font-mono">
@@ -465,8 +505,8 @@ export default function UserAuth({
             <span className="absolute left-3 top-2 text-zinc-500"><Lock className="h-3.5 w-3.5" /></span>
             <input
               type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              value={localPassword}
+              onChange={(e) => setLocalPassword(e.target.value)}
               placeholder={language === 'ZH' ? '密码' : 'Password'}
               className="w-full bg-zinc-900 border border-white/10 hover:border-white/15 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-zinc-650 focus:outline-none focus:ring-1 focus:ring-(--choice)/40 font-mono"
             />

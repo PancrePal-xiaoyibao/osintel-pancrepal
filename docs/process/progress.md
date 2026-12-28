@@ -104,3 +104,13 @@ Actions 51997126097 重跑后中心库 10058 条，历史仍为 733 条，快照
 生产站 ?account=cn 显示暂未开放。已在本地拆分登录与注册入口，校验中英文表单、缺配置和地区隔离。类型检查、3 项表单及隐私测试、生产构建通过。尚未实测验证码与真实会话。
 
 - 2026-12-28 24473ae 已上线并看到注册表单。生产登录预检 403，CreateAuthDomain 返回当前套餐无法执行此操作。ModifyLoginConfig 返回请求 ID，但 EmailLogin 持续为 false。未验证真实邮箱。
+
+- 2026-12-28 国内邮箱模块更新。邮箱密码、验证码登录与注册已接入。npm run lint、npm run build 及邮箱与聊天隐私测试共 6 项通过。Ego 浏览器本地确认三种表单切换及一键进入演示控制台。验证回调使用模拟 SDK，未实际发信、登录或验证刷新与退出。
+
+- 2026-12-28 CloudBase HTTP 测试。CloudBase 控制台跨域设置显示 11 条默认域名，添加时要求升级，已取消。tcb env usage 本期 2.05/3000，按量扣减 0。tccli 查询登录配置权限不足。Makers 1.0.2 构建后用 Node 触发 fetch，三个空请求均得到 400 INVALID_ARGUMENT。
+
+- 2026-12-28 EdgeOne 国内站验证。用户提供的 Makers 项目直链和 CLI 均已确认匹配。30 天工作空间用量为边缘函数 2809/300 万次、CPU 约 1.57 万/300 万 ms、构建 51.37/300 分钟。官方 makers dev 运行隔离函数，GET 404，测试 POST 200，三个 CloudBase 请求均返回 400 INVALID_ARGUMENT。尚未验证真实用户或云端执行。
+
+- 2026-12-28 同源认证。EdgeOne 邮箱接入本地验收通过。npm run lint、关闭直连密钥的 Edge 模式 npm run build、node --import tsx --test tests/edge-email.test.mjs tests/email-auth.test.mjs tests/cloud-chat-privacy.test.mjs 共 9 项通过。Makers dev 实测 session 200、外站 403、logout 200、非法动作 400。ego-browser 在本地构建确认首次空会话 200、验证码和注册切换、演示登录。有效账号和验证码使用模拟响应，尚无云端验收。
+
+- 2026-12-29 快进合并到 37d2bde 后，通过类型检查、11 项认证与隐私及种子数据测试和 Edge 模式生产构建。生产开关和站点来源已写入，真实邮箱尚未验收。

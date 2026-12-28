@@ -92,3 +92,13 @@ EdgeOne 生产构建需检查 VITE_CLOUDBASE_ENV_ID、VITE_CLOUDBASE_REGION 和 
 EdgeOne 生产环境单值上限 1000 字符。已核对上海环境 ID，公开匿名令牌分为 CLOUDBASE_PUBLISHABLE_KEY_1 和 CLOUDBASE_PUBLISHABLE_KEY_2 两段，仅生产环境生效。轮换时同步更新两段并重新构建。
 
 - 2026-12-28 EdgeOne 分段令牌仅在 CLOUDBASE_WEB_READY=true 时注入。先确认 EmailLogin 回读为 true 且生产域名预检通过，再设置并重新部署。直配 VITE_CLOUDBASE_ACCESS_KEY 仍独立生效。
+
+- 2026-12-28 国内邮箱模块更新。最新回读覆盖此前的关闭状态。DescribeLoginConfig 的 EmailLogin=true，GetProviders 的 email.On=TRUE。11 条安全域名未包含 osintel.xiaoyibao.com.cn，生产来源对 CloudBase 网关 /auth/v1/signin 和 /auth/v1/verification 的 OPTIONS 均为 403。待添加该精确域名，复验跨域许可后再设置 EdgeOne CLOUDBASE_WEB_READY=true 并重新构建。用获授权测试邮箱核实收码、注册、两种登录、刷新与退出。未改动云配置或发布。
+
+- 2026-12-28 CloudBase HTTP 测试。Makers CLI 未登录，国内控制台显示立即开通，国际站显示登录页。需确认现有项目所在工作区和免费额度再做云端预览。不要部署诊断路由。生产接入仍需会话与用户数据权限、限额及真实邮箱验收。
+
+- 2026-12-28 EdgeOne 国内站验证。国内站已登录，覆盖此前未登录记录。项目 osintel-pancrepal，工作空间 zone-3kzmaedf2zky，项目 ID makers-ecj9ribjvdj6。Git 项目生产概览显示 37d2bde，先同步核对远端再准备预览。预览自动部署已关闭，全环境变量含服务端凭据，不要放开所有分支自动构建。测试目录关联跳过 env 同步。未部署，用户邮箱和会话未实测。
+
+- 2026-12-28 同源认证。预览仅对已审查版本启用 VITE_EDGE_EMAIL_AUTH=true（构建及函数运行时）、VITE_CLOUDBASE_ENV_ID 及 EDGE_AUTH_ORIGIN（实际 HTTPS 来源，无结尾斜线，默认采用请求 origin）。保持 CLOUDBASE_WEB_READY=false，不设置 VITE_CLOUDBASE_ACCESS_KEY。无需服务密钥。禁止将本机环境文件和测试脚本部署为路由。预览自动部署关闭，未推送。用授权邮箱验收收码、注册、密码与验证码登录、刷新、退出。内存限流仅单实例，公开发布前核实全站限额与邮件防滥用策略。回滚需关闭开关并重建。
+
+- 2026-12-29 生产环境已配置 VITE_EDGE_EMAIL_AUTH=true 和 EDGE_AUTH_ORIGIN=https://osintel.xiaoyibao.com.cn。发布后核对 /api/auth 的同源 session、异源拒绝、演示入口和构建提交。用户收码及真实会话单独验收。

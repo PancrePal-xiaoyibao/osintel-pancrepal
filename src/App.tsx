@@ -4,7 +4,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { OSINTItem, WatchdogStatus, ResourceCenter, SystemReport15Day, PatientProfile } from './types';
 import OSINTFeedView from './components/OSINTFeedView';
 import UserAuth from './components/UserAuth';
-import { domestic, cloudReady, cloudPublicDatabase, cloudUser, firebaseReady } from './lib/accountRegion';
+import { domestic, cloudReady, edgeAuth, cloudPublicDatabase, cloudUser, firebaseReady } from './lib/accountRegion';
 import { getLlmProvider, LLM_PROVIDER_IDS } from './lib/llm-providers';
 import { MOCK_15DAY_REPORT, demoNewsSnapshotAt, INITIAL_OSINT_FEED, INITIAL_RESOURCE_CENTERS } from './seed-data';
 import { 
@@ -182,7 +182,7 @@ export default function App() {
     let unsubscribe: (() => void) | undefined;
     async function restore() {
       if (domestic) {
-        if (!cloudReady) return;
+        if (!cloudReady && !edgeAuth) return;
         const user = await cloudUser();
         if (active && user) setCurrentUser((current: any) => current ?? user);
       } else if (firebaseReady) {
@@ -1124,7 +1124,7 @@ export default function App() {
           {activeTab === 'trials' && (
             <Suspense fallback={<div className="rounded-2xl border border-white/10 bg-zinc-950/80 p-6 text-sm text-zinc-400">Loading clinical trials...</div>}>
               <ClinicalTrialsView
-                cloudSignedIn={domestic && !isDemoUser && currentUser?.uid?.startsWith('cloudbase:')}
+                cloudSignedIn={cloudReady && domestic && !isDemoUser && currentUser?.uid?.startsWith('cloudbase:')}
                 onSnapshot={setSnapshotDate}
                 language={activeLanguage}
                 initialQuery={trialLaunchFilter?.query}
@@ -1345,7 +1345,7 @@ export default function App() {
           isOpen={isChatOpen}
           onClose={() => setIsChatOpen(false)}
           patientProfile={profile}
-          cloudBaseUserId={typeof currentUser?.uid === 'string' && currentUser.uid.startsWith('cloudbase:')
+          cloudBaseUserId={cloudReady && typeof currentUser?.uid === 'string' && currentUser.uid.startsWith('cloudbase:')
             ? currentUser.uid.slice('cloudbase:'.length)
             : undefined}
           onNavigateToTab={(tab) => {

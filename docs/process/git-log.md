@@ -79,3 +79,13 @@
 - 2026-12-28 国内邮箱登录和注册入口、验证码状态处理与地区隔离渲染测试。本地验证通过，生产配置待核对。
 
 - 2026-12-28 24473ae 部署生产邮箱表单后发现 CloudBase 权限阻塞，增加分段令牌启用条件。
+
+- 2026-12-28 国内邮箱模块更新。本地变更涉及 src/lib/cloudEmailAuth.ts、src/components/UserAuth.tsx 和 tests/email-auth.test.mjs。新增已注册邮箱验证码登录，分离本地测试密码，保留一键演示。
+
+- 2026-12-28 CloudBase HTTP 测试。新增 scripts/edgeone-auth-probe/ 本地连通性测试和复现说明。未推送或部署。
+
+- 2026-12-28 EdgeOne 国内站验证。核对国内站并完成官方 makers dev 测试。整理 CLI 自动追加的 .gitignore 条目，保留 .edgeone/ 与 .tef_dist/ 忽略规则。无推送、发布。
+
+- 2026-12-28 同源认证。新增 edge-functions/api/auth.js、src/lib/edgeEmail.ts、tests/edge-email.test.mjs，修改账号分区、登录表单、应用会话恢复与环境变量样例。本地改动未提交。
+
+- 2026-12-29 以 37d2bde 为基线发布 EdgeOne 同源邮箱认证、回归测试及隔离诊断工具。未加入本地环境文件。

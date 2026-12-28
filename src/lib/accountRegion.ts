@@ -1,6 +1,8 @@
 import { translationModel, translationPrompt, type Target } from './publicTranslation';
+import { edgeEmail, edgeEmailClient } from './edgeEmail';
 const env = (import.meta as any).env;
-export const cloudReady = Boolean(env.VITE_CLOUDBASE_ENV_ID && env.VITE_CLOUDBASE_ACCESS_KEY);
+export const edgeAuth = env.VITE_EDGE_EMAIL_AUTH === 'true' && Boolean(env.VITE_CLOUDBASE_ENV_ID);
+export const cloudReady = !edgeAuth && Boolean(env.VITE_CLOUDBASE_ENV_ID && env.VITE_CLOUDBASE_ACCESS_KEY);
 export const firebaseReady = Boolean(env.VITE_FIREBASE_API_KEY);
 const selected = new URLSearchParams(location.search).get('account');
 const regionKey = 'osintel.account.region';
@@ -43,7 +45,8 @@ async function initPublicCloud() {
 let cloud: ReturnType<typeof initCloud> | undefined;
 let cloudAuthClient: Promise<any> | undefined;
 let publicCloudDatabaseClient: Promise<any> | undefined;
-export function cloudAuth() {
+export function cloudAuth(): Promise<any> {
+  if (domestic && edgeAuth) return cloudAuthClient ??= Promise.resolve(edgeEmailClient());
   return cloudAuthClient ??= (cloud ??= initCloud()).then(app => app.auth({ persistence: 'local' })).catch(err => {
     cloud = undefined;
     cloudAuthClient = undefined;
@@ -64,6 +67,7 @@ export function cloudPublicDatabase() {
     });
 }
 export async function cloudUser() {
+  if (domestic && edgeAuth) return (await edgeEmail({ action: 'session' })).account ?? null;
   const { data, error } = await (await cloudAuth()).getSession();
   if (error) throw error;
   const user = data?.session?.user;

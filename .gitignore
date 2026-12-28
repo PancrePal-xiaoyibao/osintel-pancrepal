@@ -25,3 +25,7 @@ coverage/
 /init_firebase.js
 /.firebase/
 firebase-debug*.log
+
+# Tencent Cloud EdgeOne
+.edgeone/
+.tef_dist/
