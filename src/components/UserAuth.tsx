@@ -96,7 +96,7 @@ export default function UserAuth({
 
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
+    if (!email.trim() || (!verify && !password)) {
       setError(language === 'ZH' ? '请填写完整的邮箱及密码！' : 'Please fill all required fields!');
       return;
     }
@@ -115,6 +115,9 @@ export default function UserAuth({
         if (result.error) throw result.error;
         if (!verify && mode === 'register' && result.data?.verifyOtp) {
           setVerify(() => result.data.verifyOtp);
+          setPassword('');
+          setOtp('');
+          setError(null);
           setSuccess(language === 'ZH' ? '请查收邮箱验证码。' : 'Check your email for a code.');
           return;
         }
@@ -123,7 +126,11 @@ export default function UserAuth({
           if (mode === 'login') throw new Error('Session unavailable');
           setVerify(null);
           setMode('login');
-          setSuccess(language === 'ZH' ? '请完成邮箱验证后登录。' : 'Verify your email and sign in.');
+          setOtp('');
+          setPassword('');
+          setSuccess(verify
+            ? (language === 'ZH' ? '邮箱验证成功，请用密码登录。' : 'Email verified. Sign in with your password.')
+            : (language === 'ZH' ? '请完成邮箱验证后登录。' : 'Verify your email and sign in.'));
           return;
         }
         if (alive.current) onUserChanged(account, false);
@@ -148,6 +155,7 @@ export default function UserAuth({
       if (err.code === 'auth/user-not-found') errMsg = '该账户不存在，请注册。';
       if (err.code === 'auth/email-already-in-use') errMsg = language === 'ZH' ? '该邮箱已被注册，请直接登录。' : 'This email is registered. Sign in instead.';
       if (err.code === 'auth/weak-password') errMsg = language === 'ZH' ? '请使用更强的密码。' : 'Choose a stronger password.';
+      if (domestic && verify) errMsg = language === 'ZH' ? '验证失败，请检查验证码或返回重新申请。' : 'Check the code or go back to request another.';
       setError(errMsg);
     } finally {
       setIsLoading(false);
@@ -224,7 +232,8 @@ export default function UserAuth({
         onUserChanged(null);
       } else {
         if (domestic) {
-          await (await cloudAuth()).signOut();
+          const result = await (await cloudAuth()).signOut();
+          if (result?.error) throw result.error;
           onUserChanged(null);
         } else {
           const { auth, signOut } = await import('../firebase');
@@ -257,7 +266,7 @@ export default function UserAuth({
             <ShieldCheck className="h-5 w-5" />
           </div>
           <h3 className="text-sm font-bold text-white tracking-wider uppercase font-sans">
-            {language === 'ZH' ? '胰腺开源情报中心登录' : 'Pancreas OSINT Auth'}
+            {language === 'ZH' ? '胰腺开源情报中心' : 'Pancreas OSINT'}
           </h3>
           <p className="text-[10px] text-zinc-400 max-w-[280px] mx-auto leading-normal">
             {language === 'ZH' 
@@ -278,15 +287,31 @@ export default function UserAuth({
         {!ready && <p role="status" className="text-xs text-amber-300 mb-4">
           {language === 'ZH' ? '该地区暂未开放登录，可切换地区或进入演示。' : 'Sign-in is unavailable here. Switch regions or open the demo.'}
         </p>}
-        {/* Alert boxes */}
+        {domestic && ready && !verify && (
+          <div className="grid grid-cols-2 gap-1 mb-4" role="group" aria-label={language === 'ZH' ? '邮箱账号' : 'Email account'}>
+            {(['login', 'register'] as const).map(option => (
+              <button key={option} type="button" disabled={isLoading} aria-pressed={mode === option}
+                className="action-choice rounded-lg py-2 text-sm"
+                onClick={() => {
+                  if (mode === option) return;
+                  setMode(option);
+                  setPassword('');
+                  setError(null);
+                  setSuccess(null);
+                }}>
+                {option === 'login' ? (language === 'ZH' ? '邮箱登录' : 'Sign in') : (language === 'ZH' ? '邮箱注册' : 'Sign up')}
+              </button>
+            ))}
+          </div>
+        )}
         {error && (
-          <div className="p-3 mb-4 bg-rose-950/20 border border-rose-900/30 text-rose-300 rounded-xl text-[11px] flex gap-2">
+          <div role="alert" className="p-3 mb-4 bg-rose-950/20 border border-rose-900/30 text-rose-300 rounded-xl text-[11px] flex gap-2">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <span className="leading-normal">{error}</span>
           </div>
         )}
         {success && (
-          <div className="p-3 mb-4 bg-emerald-950/20 border border-emerald-950/30 text-emerald-300 rounded-xl text-[11px] flex gap-2 animate-pulse">
+          <div role="status" className="p-3 mb-4 bg-emerald-950/20 border border-emerald-950/30 text-emerald-300 rounded-xl text-[11px] flex gap-2 animate-pulse">
             <CheckCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <span className="leading-normal">{success}</span>
           </div>
@@ -321,10 +346,11 @@ export default function UserAuth({
         </>}
         {ready && (verify ? (
           <form onSubmit={handleEmailAuth} className="space-y-3 mb-4">
-            <input required autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)}
+            <p className="text-xs break-all">{email.trim()}</p>
+            <input required autoFocus aria-label={language === 'ZH' ? '邮箱验证码' : 'Email code'} autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)}
               placeholder={language === 'ZH' ? '邮箱验证码' : 'Email code'} className="w-full p-2 rounded bg-zinc-900 text-white" />
-            <button disabled={isLoading} className="action-link text-sm">{language === 'ZH' ? '验证并继续' : 'Verify'}</button>
-            <button type="button" onClick={() => { setVerify(null); setOtp(''); setSuccess(null); }} className="action-quiet ml-4 text-xs">{language === 'ZH' ? '返回' : 'Back'}</button>
+            <button disabled={isLoading || !otp.trim()} className="action-primary rounded-xl py-2 w-full text-sm">{language === 'ZH' ? '验证并继续' : 'Verify'}</button>
+            <button disabled={isLoading} type="button" onClick={() => { setError(null); setVerify(null); setOtp(''); setSuccess(null); }} className="action-quiet ml-4 text-xs">{language === 'ZH' ? '返回' : 'Back'}</button>
           </form>
         ) : (
         <form onSubmit={handleEmailAuth} className="space-y-3 mb-5">
@@ -339,6 +365,8 @@ export default function UserAuth({
               </span>
               <input
                 type="email"
+                autoComplete="username" disabled={isLoading}
+                aria-label={language === 'ZH' ? '电子邮箱' : 'Email'}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -359,6 +387,8 @@ export default function UserAuth({
               </span>
               <input
                 type="password"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'} disabled={isLoading}
+                aria-label={language === 'ZH' ? '密码' : 'Password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -368,7 +398,9 @@ export default function UserAuth({
             </div>
           </div>
 
-          {/* Action row button */}
+          {domestic && mode === 'register' && <p className="text-xs text-zinc-400">
+            {language === 'ZH' ? '请使用能接收验证码的邮箱。邮箱用于腾讯云账号认证。' : 'Use an inbox you can access for CloudBase email verification.'}
+          </p>}
           <button
             type="submit"
             disabled={isLoading}
@@ -388,8 +420,7 @@ export default function UserAuth({
             )}
           </button>
 
-          {/* Toggle Mode */}
-          <div className="text-center pt-1.5">
+          {!domestic && <div className="text-center pt-1.5">
             <button
               onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
               type="button"
@@ -399,7 +430,7 @@ export default function UserAuth({
                 ? (language === 'ZH' ? "还没有账户？申请密码快速注册" : "Don't have an account? Sign up")
                 : (language === 'ZH' ? "已经有账户？切换到密码登录模式" : "Already have an account? Sign in")}
             </button>
-          </div>
+          </div>}
         </form>))}
 
         {localAuthEnabled && <form onSubmit={handleLocalAuth} className="mt-5 w-full space-y-2.5 text-left">
@@ -466,13 +497,13 @@ export default function UserAuth({
         <div className="relative mb-3 flex items-center justify-center">
           <div className="absolute inset-0 border-t border-white/5"></div>
           <span className="relative bg-[#0d0d11] px-3 text-[9px] text-zinc-500 uppercase tracking-widest font-mono">
-            {language === 'ZH' ? '方式三：体验专区' : 'Method 3: demo account'}
+            {language === 'ZH' ? '体验专区' : 'Demo account'}
           </span>
         </div>
 
         {/* 3. One-click Demo simulated login - PLACED AT THE BOTTOM */}
         <button
-          onClick={handleDemoLogin}
+          disabled={isLoading} onClick={handleDemoLogin}
           type="button"
           className="action-secondary w-full py-2.5 border rounded-xl text-xs font-bold cursor-pointer flex justify-center items-center gap-2 transition duration-150 relative overflow-hidden group font-sans shrink-0 active:scale-[0.98]"
         >

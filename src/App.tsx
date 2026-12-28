@@ -747,7 +747,7 @@ export default function App() {
         </div>
 
         <div className="mt-8 text-center text-[10px] text-zinc-550 max-w-xs leading-relaxed font-sans relative z-10 shrink-0">
-          {activeLanguage === 'ZH' 
+          {domestic ? (activeLanguage === 'ZH' ? '国内账号由腾讯云认证。演示模式无需注册。' : 'CloudBase manages domestic accounts. No account is needed for the demo.') : activeLanguage === 'ZH'
             ? '可用 Google 或邮箱登录。演示模式不会同步账号偏好。'
             : 'Sign in with Google or email. Demo mode keeps preferences on this device.'}
         </div>
