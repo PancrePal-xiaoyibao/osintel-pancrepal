@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
-  "lastRunAt": "2026-12-28T07:39:15.902Z",
+  "lastRunAt": "2026-12-28T23:09:46.202Z",
   "runStatus": "partial",
   "dryRun": false,
   "baselineSnapshotDate": "2026-12-26",
-  "lastKnownGoodSnapshotDate": "2026-12-26",
+  "lastKnownGoodSnapshotDate": "2026-12-28",
   "trackedTherapyNctCount": 21,
   "sources": {
     "ctgov_v2": {
       "status": "fresh",
       "cursorDate": "2026-12-28",
-      "recordsSeen": 21,
-      "recordsChanged": 0,
+      "recordsSeen": 348,
+      "recordsChanged": 327,
       "errorCode": null,
-      "lastSuccessAt": "2026-12-28T07:39:15.902Z"
+      "lastSuccessAt": "2026-12-28T23:09:46.202Z"
     },
     "cde_cn": {
       "status": "stale",
@@ -49,10 +49,10 @@
     }
   },
   "totals": {
-    "rows": 10058,
-    "added": 0,
-    "updated": 0,
-    "statusChanges": 0
+    "rows": 10194,
+    "added": 136,
+    "updated": 191,
+    "statusChanges": 44
   },
   "errors": [
     {
