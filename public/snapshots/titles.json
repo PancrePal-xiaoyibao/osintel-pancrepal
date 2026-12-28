@@ -510,6 +510,11 @@
     "title_zh": "RMC-5127 治疗携带 KRAS G12V 突变的晚期实体瘤患者"
   },
   {
+    "record_key": "lung:NCT:NCT07492680",
+    "title": "A Study of Navlimetostat (BMS-986504) Monotherapy and in Combination With Other Agents in Participants With Advanced and/or Metastatic Solid Tumors With Homozygous MTAP Deletion (MountainTAP-5)",
+    "title_zh": "Navlimetostat (BMS-986504) 单药及其他药物联合治疗 MTAP 同源缺失的晚期和/或转移性实体瘤受试者的研究 (MountainTAP-5)"
+  },
+  {
     "record_key": "lung:NCT:NCT07629960",
     "title": "A First-in-Human Trial of BLU-924 (SAR449336) in Advanced Solid Tumors Harboring KRAS Mutations",
     "title_zh": "BLU-924 (SAR449336) 在携带 KRAS 突变的晚期实体瘤中的首次人体试验"
@@ -955,6 +960,11 @@
     "title_zh": "IMM-1-104在晚期或转移性实体瘤参与者中的1/2a期研究"
   },
   {
+    "record_key": "pancreatic:NCT:NCT05663515",
+    "title": "A Pan-European Post-Authorisation Safety Study: Risk of Pancreatic Cancer Among Type 2 Diabetes Patients Who Initiated Exenatide as Compared With Those Who Initiated Other Non-Glucagon-Like Peptide 1 Receptor Agonists Based Glucose Lowering Drugs",
+    "title_zh": "一项欧洲上市后安全性研究：2型糖尿病患者启动艾塞那肽与启动其他非胰高血糖素样肽-1受体激动剂为基础降糖药物相比患胰腺癌的风险"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT05692596",
     "title": "The Pancreas Interception Center (PIC) for Early Detection, Prevention, and Novel Therapeutics",
     "title_zh": "胰腺拦截中心（PIC）用于早期检测、预防和新型治疗"
@@ -1088,6 +1098,11 @@
     "record_key": "pancreatic:NCT:NCT06580002",
     "title": "Repurposing Riluzole for Cancer-Related Cognitive Impairment: A Pilot Trial",
     "title_zh": "重新利用利鲁唑治疗癌症相关认知障碍：一项试点试验"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT06625320",
+    "title": "Phase 3 Study of Daraxonrasib (RMC-6236) in Patients With Previously Treated Metastatic Pancreatic Ductal Adenocarcinoma (PDAC)",
+    "title_zh": "Daraxonrasib (RMC-6236) 3 期研究：既往治疗过的转移性胰腺导管腺癌 (PDAC) 患者"
   },
   {
     "record_key": "pancreatic:NCT:NCT06710132",
@@ -1240,6 +1255,11 @@
     "title_zh": "Daraxonrasib和Daraxonrasib + GnP作为转移性胰腺腺癌患者一线治疗的研究"
   },
   {
+    "record_key": "pancreatic:NCT:NCT07492680",
+    "title": "A Study of Navlimetostat (BMS-986504) Monotherapy and in Combination With Other Agents in Participants With Advanced and/or Metastatic Solid Tumors With Homozygous MTAP Deletion (MountainTAP-5)",
+    "title_zh": "Navlimetostat (BMS-986504) 单药及其他药物联合治疗 MTAP 同源缺失的晚期和/或转移性实体瘤受试者的研究 (MountainTAP-5)"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT07522073",
     "title": "A Study to Evaluate Chemotherapy With or Without INCB161734 in Previously Untreated, KRAS G12D-Mutated Metastatic Pancreatic Ductal Adenocarcinoma",
     "title_zh": "一项评估化疗联合或不联合INCB161734治疗既往未接受过治疗的KRAS G12D突变型转移性胰腺导管腺癌的研究"
@@ -1285,9 +1305,19 @@
     "title_zh": "BLU-924 (SAR449336) 在携带 KRAS 突变的晚期实体瘤中的首次人体试验"
   },
   {
+    "record_key": "pancreatic:NCT:NCT07644559",
+    "title": "A Phase 2 Study of VS-7375 in Patients With KRAS G12D-Mutated Pancreatic Cancer",
+    "title_zh": "VS-7375 2 期研究：KRAS G12D 突变胰腺癌患者"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT07689539",
     "title": "Trial of DN022150 Versus Chemotherapy in Previously Treated Advanced Pancreatic Cancer With KRAS G12D Mutation",
     "title_zh": "DN022150对比化疗治疗既往治疗的携带KRAS G12D突变的晚期胰腺癌"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT07694973",
+    "title": "A Multicenter, Single Arm Study to Evaluate the Preliminary Efficacy and Safety Profile of Inavolisib in Previously Treated Pancreatic Ductal Adenocarcinoma Patients",
+    "title_zh": "一项多中心、单臂研究：评估 Inavolisib 在既往治疗过的胰腺导管腺癌患者中的初步疗效和安全性"
   },
   {
     "record_key": "pancreatic:NCT:NCT07695532",
@@ -1375,6 +1405,11 @@
     "title_zh": "胰腺导管腺癌蛋白生物标志物的诊断价值"
   },
   {
+    "record_key": "pancreatic:NCT:NCT07889180",
+    "title": "European Appleby Registry for Pancreatic Cancer",
+    "title_zh": "欧洲 Appleby 胰腺癌注册登记"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT07898683",
     "title": "A Phase I Study of Intra-Arterial Yttrium-90 Radioembolization for Unresectable Pancreatic Cancer",
     "title_zh": "不可切除胰腺癌动脉内钇-90 放射栓塞的 I 期研究"
@@ -1403,6 +1438,11 @@
     "record_key": "pancreatic:NCT:NCT07949578",
     "title": "DNA Methylation-Based Testing for High Risk Populations",
     "title_zh": "基于DNA甲基化的高风险人群检测"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT07963059",
+    "title": "A Phase 3 Study to Evaluate VS-7375 in Participants With Newly Diagnosed Metastatic Pancreatic Ductal Adenocarcinoma",
+    "title_zh": "一项评估 VS-7375 在新诊断转移性胰腺导管腺癌受试者中的 3 期研究"
   },
   {
     "record_key": "pancreatic:NCT:NCT07968610",
