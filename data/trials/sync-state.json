@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "lastRunAt": "2026-12-30T07:33:24.395Z",
+  "lastRunAt": "2026-12-30T20:00:44.446Z",
   "runStatus": "partial",
   "dryRun": false,
   "baselineSnapshotDate": "2026-12-29",
@@ -10,10 +10,10 @@
     "ctgov_v2": {
       "status": "fresh",
       "cursorDate": "2026-12-30",
-      "recordsSeen": 123,
+      "recordsSeen": 21,
       "recordsChanged": 0,
       "errorCode": null,
-      "lastSuccessAt": "2026-12-30T07:33:24.395Z"
+      "lastSuccessAt": "2026-12-30T20:00:44.446Z"
     },
     "cde_cn": {
       "status": "stale",
