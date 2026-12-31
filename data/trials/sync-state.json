@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "lastRunAt": "2026-12-31T07:40:43.671Z",
+  "lastRunAt": "2026-12-31T20:22:43.033Z",
   "runStatus": "partial",
   "dryRun": false,
   "baselineSnapshotDate": "2026-12-29",
@@ -13,7 +13,7 @@
       "recordsSeen": 21,
       "recordsChanged": 0,
       "errorCode": null,
-      "lastSuccessAt": "2026-12-31T07:40:43.671Z"
+      "lastSuccessAt": "2026-12-31T20:22:43.033Z"
     },
     "cde_cn": {
       "status": "stale",
@@ -28,7 +28,7 @@
       "cursorDate": "2026-12-21",
       "recordsSeen": 0,
       "recordsChanged": 0,
-      "errorCode": "FETCH_ERROR",
+      "errorCode": "CHICTR_WAF_405_BLOCKED",
       "lastSuccessAt": null
     },
     "cde_china": {
@@ -44,7 +44,7 @@
       "cursorDate": "2026-12-21",
       "recordsSeen": 0,
       "recordsChanged": 0,
-      "errorCode": "FETCH_ERROR",
+      "errorCode": "CHICTR_WAF_405_BLOCKED",
       "lastSuccessAt": null
     }
   },
@@ -63,7 +63,7 @@
     {
       "diseaseCode": "pancreatic",
       "source": "chictr_cn",
-      "code": "FETCH_ERROR"
+      "code": "CHICTR_WAF_405_BLOCKED"
     },
     {
       "diseaseCode": "lung",
@@ -73,7 +73,7 @@
     {
       "diseaseCode": "lung",
       "source": "chictr_cn",
-      "code": "FETCH_ERROR"
+      "code": "CHICTR_WAF_405_BLOCKED"
     },
     {
       "diseaseCode": "ovarian",
@@ -83,7 +83,7 @@
     {
       "diseaseCode": "ovarian",
       "source": "chictr_cn",
-      "code": "FETCH_ERROR"
+      "code": "CHICTR_WAF_405_BLOCKED"
     },
     {
       "diseaseCode": "breast",
@@ -93,7 +93,7 @@
     {
       "diseaseCode": "breast",
       "source": "chictr_cn",
-      "code": "FETCH_ERROR"
+      "code": "CHICTR_WAF_405_BLOCKED"
     },
     {
       "diseaseCode": "biliary",
@@ -103,7 +103,7 @@
     {
       "diseaseCode": "biliary",
       "source": "chictr_cn",
-      "code": "FETCH_ERROR"
+      "code": "CHICTR_WAF_405_BLOCKED"
     },
     {
       "diseaseCode": "gastric",
@@ -113,7 +113,7 @@
     {
       "diseaseCode": "gastric",
       "source": "chictr_cn",
-      "code": "FETCH_ERROR"
+      "code": "CHICTR_WAF_405_BLOCKED"
     }
   ]
 }
