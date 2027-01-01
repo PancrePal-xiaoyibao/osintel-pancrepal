@@ -45,6 +45,11 @@
     "title_zh": "内镜超声评估胆总管梗阻性黄疸患者中胆胰恶性肿瘤引起的胆总管（ECCO试验）"
   },
   {
+    "record_key": "biliary:NCT:NCT05215353",
+    "title": "A Study Comparing Music Therapy and Cognitive Behavioral Therapy for Anxiety in Cancer Survivors",
+    "title_zh": "一项比较音乐疗法与认知行为疗法治疗癌症幸存者焦虑的研究"
+  },
+  {
     "record_key": "biliary:NCT:NCT05417594",
     "title": "Study of AZD9574 as Monotherapy and in Combination With Anti-cancer Agents in Participants With Advanced Solid Malignancies",
     "title_zh": "AZD9574单药及联合抗肿瘤药物在晚期实体恶性肿瘤患者中的研究"
@@ -103,6 +108,11 @@
     "record_key": "biliary:NCT:NCT07118176",
     "title": "Determining the Biodistribution of an Imaging Tracer (68Ga-FAPi-46) in Patients With Solid Tumors or Hematologic Cancers",
     "title_zh": "确定成像示踪剂 (68Ga-FAPi-46) 在实体瘤或血液肿瘤患者中的生物分布"
+  },
+  {
+    "record_key": "biliary:NCT:NCT07184047",
+    "title": "Longitudinal Geriatric Vulnerability, Chemotherapy Toxicity, and Functional Outcomes in Older Adults With Gastrointestinal Cancer",
+    "title_zh": "胃肠道癌症老年患者纵向老年脆弱性、化疗毒性和功能结局的比较研究"
   },
   {
     "record_key": "biliary:NCT:NCT07213791",
@@ -253,6 +263,11 @@
     "record_key": "breast:NCT:NCT05086692",
     "title": "A Beta-only IL-2 ImmunoTherapY Study",
     "title_zh": "一种仅含β细胞因子的IL-2免疫治疗研究"
+  },
+  {
+    "record_key": "breast:NCT:NCT05215353",
+    "title": "A Study Comparing Music Therapy and Cognitive Behavioral Therapy for Anxiety in Cancer Survivors",
+    "title_zh": "一项比较音乐疗法与认知行为疗法治疗癌症幸存者焦虑的研究"
   },
   {
     "record_key": "breast:NCT:NCT05239143",
@@ -695,6 +710,11 @@
     "title_zh": "确定成像示踪剂 (68Ga-FAPi-46) 在实体瘤或血液肿瘤患者中的生物分布"
   },
   {
+    "record_key": "gastric:NCT:NCT07184047",
+    "title": "Longitudinal Geriatric Vulnerability, Chemotherapy Toxicity, and Functional Outcomes in Older Adults With Gastrointestinal Cancer",
+    "title_zh": "胃肠道癌症老年患者纵向老年脆弱性、化疗毒性和功能结局的比较研究"
+  },
+  {
     "record_key": "gastric:NCT:NCT07213791",
     "title": "A Study of LY4337713 in Participants With FAP-Positive Solid Tumors",
     "title_zh": "LY4337713 在 FAP 阳性实体瘤受试者中的研究"
@@ -898,6 +918,11 @@
     "record_key": "lung:NCT:NCT05094336",
     "title": "A Study of Anvumetostat in Participants With Advanced MTAP-null Solid Tumors (MTAPESTRY 101)",
     "title_zh": "一项在 MTAP-null 实体瘤患者中评估 Anvumetostat 的研究（MTAPESTRY 101）"
+  },
+  {
+    "record_key": "lung:NCT:NCT05215353",
+    "title": "A Study Comparing Music Therapy and Cognitive Behavioral Therapy for Anxiety in Cancer Survivors",
+    "title_zh": "一项比较音乐疗法与认知行为疗法治疗癌症幸存者焦虑的研究"
   },
   {
     "record_key": "lung:NCT:NCT05227326",
@@ -1145,6 +1170,11 @@
     "title_zh": "抗-Ly6E Exatecan ADC M7437 治疗晚期实体瘤"
   },
   {
+    "record_key": "lung:NCT:NCT07435038",
+    "title": "Study of BPI-572270 in Patients With Advanced Solid Tumors Harboring Specific Mutations in RAS",
+    "title_zh": "BPI-572270在携带RAS特定突变的晚期实体瘤患者中的研究"
+  },
+  {
     "record_key": "lung:NCT:NCT07440290",
     "title": "DETERMINE Trial Treatment Arm 07: Dabrafenib in Combination With Trametinib in Adult, Paediatric and Teenage/Young Adult Patients With BRAF V600 Mutation-Positive Cancers.",
     "title_zh": "DETERMINE试验治疗臂07：达拉非尼联合曲美替尼治疗BRAF V600突变阳性癌症的成年、儿童及青少年/年轻成人患者。"
@@ -1353,6 +1383,11 @@
     "record_key": "ovarian:NCT:NCT05086692",
     "title": "A Beta-only IL-2 ImmunoTherapY Study",
     "title_zh": "一种仅含β细胞因子的IL-2免疫治疗研究"
+  },
+  {
+    "record_key": "ovarian:NCT:NCT05215353",
+    "title": "A Study Comparing Music Therapy and Cognitive Behavioral Therapy for Anxiety in Cancer Survivors",
+    "title_zh": "一项比较音乐疗法与认知行为疗法治疗癌症幸存者焦虑的研究"
   },
   {
     "record_key": "ovarian:NCT:NCT05227326",
@@ -1770,6 +1805,11 @@
     "title_zh": "转移性 PDAC 的一线治疗"
   },
   {
+    "record_key": "pancreatic:NCT:NCT03536793",
+    "title": "Tumour Regulatory Molecules in Early Pancreatic Cancer Detection",
+    "title_zh": "早期胰腺癌检测中的肿瘤调节分子"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT03623464",
     "title": "RCT of Mobile Apps & FitBit v. Usual Care",
     "title_zh": "移动应用与FitBit与常规护理的RCT"
@@ -1955,6 +1995,11 @@
     "title_zh": "Onvansertib联合纳米脂质体伊立替康、亚叶酸钙和氟尿嘧啶治疗转移性胰腺导管腺癌二线参与者"
   },
   {
+    "record_key": "pancreatic:NCT:NCT04809766",
+    "title": "Mesothelin-Specific T-Cells (FH-TCR-Tᴍsʟɴ) for the Treatment of Metastatic Pancreatic Ductal Adenocarcinoma",
+    "title_zh": "针对转移性胰腺导管腺癌的间皮素特异性T细胞 (FH-TCR-Tᴍsʟɴ)"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT04837118",
     "title": "Resistance Training Intervention to Improve Physical Function in Patients With Pancreatic Cancer Receiving Combination Chemotherapy or Have Undergone Surgery, PancStrength Study",
     "title_zh": "PancStrength研究：针对接受联合化疗或已接受手术的胰腺癌患者，通过阻力训练改善身体功能"
@@ -2088,6 +2133,11 @@
     "record_key": "pancreatic:NCT:NCT05155475",
     "title": "Endoscopic Ultrasound Evaluation of the Common Bile Duct in Patients With Obstructive Jaundice Due to Bilio-pancreatic Malignancies (ECCO Trial)",
     "title_zh": "内镜超声评估胆总管梗阻性黄疸患者中胆胰恶性肿瘤引起的胆总管（ECCO试验）"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT05215353",
+    "title": "A Study Comparing Music Therapy and Cognitive Behavioral Therapy for Anxiety in Cancer Survivors",
+    "title_zh": "一项比较音乐疗法与认知行为疗法治疗癌症幸存者焦虑的研究"
   },
   {
     "record_key": "pancreatic:NCT:NCT05227326",
@@ -2323,6 +2373,11 @@
     "record_key": "pancreatic:NCT:NCT05975593",
     "title": "MicroEnvironment Tumor Effects of Radiotherapy - Comprehensive Radiobiology Assessment TRial",
     "title_zh": "放疗微环境肿瘤效应 - 综合放射生物学评估试验"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT06026943",
+    "title": "Alpha Radiation Emitters for the Treatment of Pancreatic Cancer for the Treatment of Locally Advanced Pancreatic Cancer",
+    "title_zh": "用于治疗局部晚期胰腺癌的α辐射发射体"
   },
   {
     "record_key": "pancreatic:NCT:NCT06043713",
@@ -2755,6 +2810,11 @@
     "title_zh": "M0324 单药及联合帕博利珠单抗或化疗治疗晚期实体瘤"
   },
   {
+    "record_key": "pancreatic:NCT:NCT07184047",
+    "title": "Longitudinal Geriatric Vulnerability, Chemotherapy Toxicity, and Functional Outcomes in Older Adults With Gastrointestinal Cancer",
+    "title_zh": "胃肠道癌症老年患者纵向老年脆弱性、化疗毒性和功能结局的比较研究"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT07189195",
     "title": "TR-002 for the Treatment of Advanced Unresectable Metastatic Solid Tumors Unresectable or Metastatic, Refractory Pancreatic Adenocarcinoma",
     "title_zh": "TR-002 用于治疗晚期不可切除转移性实体瘤、不可切除或转移性、难治性胰腺腺癌"
@@ -2875,6 +2935,11 @@
     "title_zh": "IBI343联合化疗作为交界可切除胰腺癌的新辅助治疗"
   },
   {
+    "record_key": "pancreatic:NCT:NCT07418164",
+    "title": "Endoscopic Management of Biliopancreatic Disease in the Lombardy Pancreas Units",
+    "title_zh": "伦巴第胰腺中心胆胰疾病内镜管理"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT07429487",
     "title": "Assessment of Adherence to Remotely Monitored Physical Activity Tracked on a Smartwatch, and Its Impact on Reducing Fatigue 3 Months After Adjuvant Chemotherapy for Cancer",
     "title_zh": "远程监测智能手表记录的体力活动依从性评估及其对癌症辅助化疗后3个月减少疲劳的影响"
@@ -2883,6 +2948,11 @@
     "record_key": "pancreatic:NCT:NCT07432633",
     "title": "[18F]FPyQCP PET Imaging of Fibroblast Activation Protein in Selected Oncology Indications",
     "title_zh": "[18F]FPyQCP PET成像在部分肿瘤适应症中的成纤维细胞激活蛋白显像"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT07435038",
+    "title": "Study of BPI-572270 in Patients With Advanced Solid Tumors Harboring Specific Mutations in RAS",
+    "title_zh": "BPI-572270在携带RAS特定突变的晚期实体瘤患者中的研究"
   },
   {
     "record_key": "pancreatic:NCT:NCT07436078",
@@ -3353,6 +3423,11 @@
     "record_key": "pancreatic:NCT:NCT07972614",
     "title": "Development and Validation of an Artificial Intelligence-Powered Early Warning Model for Pancreatic Cancer",
     "title_zh": "胰腺癌人工智能预警模型的开发与验证"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT07973394",
+    "title": "A Study of IBI343 in Combination With Chemotherapy as First-Line Treatment for CLDN18.2-Positive Advanced Pancreatic Cancer",
+    "title_zh": "IBI343联合化疗作为CLDN18.2阳性晚期胰腺癌一线治疗的I期研究"
   },
   {
     "record_key": "pancreatic:NCT:NCT07975305",
