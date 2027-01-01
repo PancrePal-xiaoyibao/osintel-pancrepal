@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "lastRunAt": "2027-01-01T07:49:52.829Z",
+  "lastRunAt": "2027-01-01T20:39:08.342Z",
   "runStatus": "partial",
   "dryRun": false,
   "baselineSnapshotDate": "2026-12-29",
@@ -13,7 +13,7 @@
       "recordsSeen": 21,
       "recordsChanged": 0,
       "errorCode": null,
-      "lastSuccessAt": "2027-01-01T07:49:52.829Z"
+      "lastSuccessAt": "2027-01-01T20:39:08.342Z"
     },
     "cde_cn": {
       "status": "stale",
