@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-27T04:31:31.556Z",
+  "updatedAt": "2027-01-01T11:04:58.150Z",
   "schedule": "monthly",
-  "nextScheduledCheck": "2027-01-01T03:15:00.000Z",
+  "nextScheduledCheck": "2027-02-01T03:15:00.000Z",
   "guidelines": [
     {
       "id": "nccn",
@@ -140,7 +140,7 @@
         ]
       },
       "verification": {
-        "checkedAt": "2026-12-27T04:31:31.556Z",
+        "checkedAt": "2027-01-01T11:04:58.150Z",
         "status": "ok",
         "httpStatus": 200,
         "resolvedUrl": "https://www.nccn.org/guidelines/guidelines-detail?category=1&id=1455",
@@ -266,7 +266,7 @@
         ]
       },
       "verification": {
-        "checkedAt": "2026-12-27T04:31:31.556Z",
+        "checkedAt": "2027-01-01T11:04:58.150Z",
         "status": "ok",
         "httpStatus": 200,
         "resolvedUrl": "https://www.esmo.org/guidelines/esmo-clinical-practice-guideline-pancreatic-cancer",
@@ -375,7 +375,7 @@
         ]
       },
       "verification": {
-        "checkedAt": "2026-12-27T04:31:31.556Z",
+        "checkedAt": "2027-01-01T11:04:58.150Z",
         "status": "ok",
         "httpStatus": 200,
         "resolvedUrl": "https://www.csco.org.cn/",
@@ -470,7 +470,7 @@
         ]
       },
       "verification": {
-        "checkedAt": "2026-12-27T04:31:31.556Z",
+        "checkedAt": "2027-01-01T11:04:58.150Z",
         "status": "ok",
         "httpStatus": 200,
         "resolvedUrl": "http://www.caca.org.cn/",
@@ -587,7 +587,7 @@
         ]
       },
       "verification": {
-        "checkedAt": "2026-12-27T04:31:31.556Z",
+        "checkedAt": "2027-01-01T11:04:58.150Z",
         "status": "ok",
         "httpStatus": 203,
         "resolvedUrl": "https://pubmed.ncbi.nlm.nih.gov/41342569/",
@@ -679,7 +679,7 @@
         ]
       },
       "verification": {
-        "checkedAt": "2026-12-27T04:31:31.556Z",
+        "checkedAt": "2027-01-01T11:04:58.150Z",
         "status": "ok",
         "httpStatus": 403,
         "resolvedUrl": "https://www.asco.org/practice-patients/guidelines/gastrointestinal-cancer",
@@ -770,7 +770,7 @@
         ]
       },
       "verification": {
-        "checkedAt": "2026-12-27T04:31:31.556Z",
+        "checkedAt": "2027-01-01T11:04:58.150Z",
         "status": "ok",
         "httpStatus": 200,
         "resolvedUrl": "https://www.nice.org.uk/guidance/ng85",
