@@ -15,6 +15,11 @@
     "title_zh": "放疗期间治疗晚期胃肠道癌症患者的罗吡多昔定"
   },
   {
+    "record_key": "biliary:NCT:NCT02632305",
+    "title": "A Study to See the Effects That a New Combination of the Three Drugs, Nab-paclitaxel, Gemcitabine, and Cisplatin Has on Biliary Tract Cancer",
+    "title_zh": "一项研究三种新组合药物Nab-paclitaxel、吉西他滨和顺铂对胆道癌影响的研究"
+  },
+  {
     "record_key": "biliary:NCT:NCT03440450",
     "title": "A Phase 1 Dose-escalation Study of FF-10832 for Treatment of Solid Tumors Including Biliary Tract Cancer",
     "title_zh": "FF-10832治疗实体瘤包括胆道癌的1期剂量递增研究"
@@ -90,6 +95,11 @@
     "title_zh": "益生菌ATG-F4对癌症患者的影响"
   },
   {
+    "record_key": "biliary:NCT:NCT06453590",
+    "title": "Treatment of Distal Malignant Biliary Obstruction by Uncovered, Partially Covered, or Fully Covered Metal Stents",
+    "title_zh": "通过未覆盖、部分覆盖或完全覆盖金属支架治疗远端恶性胆道梗阻"
+  },
+  {
     "record_key": "biliary:NCT:NCT06503146",
     "title": "18F-Fibroblast Activation Protein Inhibitor ([18F]FAPI-74) PET Imaging for Cancer Detection",
     "title_zh": "18F-成纤维细胞激活蛋白抑制剂 ([18F]FAPI-74) PET 成像用于癌症检测"
@@ -125,6 +135,11 @@
     "title_zh": "癌症连接远程专家支持项目，为佛罗里达州狭长地带及周边地区的癌症患者提供居家癌症治疗并提高治疗满意度"
   },
   {
+    "record_key": "biliary:NCT:NCT07594067",
+    "title": "TCR1188-ABC Cells in KRAS-mutated Cancers",
+    "title_zh": "TCR1188-ABC细胞在KRAS突变癌症中的应用"
+  },
+  {
     "record_key": "biliary:NCT:NCT07619313",
     "title": "AB801 in Combination With Chemotherapy and Immunotherapy for the Treatment of Patients With Borderline Resectable, Locally Advanced or Metastatic Cholangiocarcinoma or Pancreatic Cancer",
     "title_zh": "AB801联合化疗和免疫治疗治疗边界可切除、局部晚期或转移性胆管癌或胰腺癌患者"
@@ -148,6 +163,11 @@
     "record_key": "biliary:NCT:NCT07845617",
     "title": "Hepatic Artery Infusion Pump Chemotherapy for Liver Metastases From Resected Pancreatic and Duodenal Adenocarcinoma",
     "title_zh": "肝动脉灌注泵化疗治疗切除性胰腺和十二指肠腺癌的肝转移"
+  },
+  {
+    "record_key": "biliary:NCT:NCT07871019",
+    "title": "CT Radiomics and Deep Learning-Based Non-Invasive Model for Tracing Primary Sites of Adenocarcinoma Liver Metastases: Automatic Differentiation of Multiple Primary Digestive Tumors",
+    "title_zh": "基于 CT 放射组学与深度学习的非侵入性模型追踪腺癌肝转移原发灶：自动区分多原发消化系统肿瘤"
   },
   {
     "record_key": "biliary:NCT:NCT07939230",
@@ -230,6 +250,16 @@
     "title_zh": "一项关于T-DXd用于治疗携带HER2激活突变实体瘤的研究"
   },
   {
+    "record_key": "breast:NCT:NCT04673448",
+    "title": "Niraparib and TSR-042 for the Treatment of BRCA-Mutated Unresectable or Metastatic Breast, Pancreas, Ovary, Fallopian Tube, or Primary Peritoneal Cancer",
+    "title_zh": "Niraparib和TSR-042治疗BRCA突变不可切除或转移性乳腺癌、胰腺癌、卵巢癌、输卵管癌或原发性腹膜癌"
+  },
+  {
+    "record_key": "breast:NCT:NCT04895709",
+    "title": "A Study of BMS-986340 as Monotherapy and as Combination Therapy in Participants With Advanced Solid Tumors",
+    "title_zh": "BMS-986340 单药治疗及联合治疗治疗晚期实体瘤受试者的研究"
+  },
+  {
     "record_key": "breast:NCT:NCT04902872",
     "title": "Study of CBX-12 in Subjects With Advanced or Metastatic Refractory Solid Tumors",
     "title_zh": "CBX-12在晚期或难治性实体瘤受试者中的研究"
@@ -310,6 +340,11 @@
     "title_zh": "DETERMINE 试验治疗臂 04：曲妥珠单抗联合帕妥珠单抗治疗 HER2 扩增或激活突变的成人、儿童及青少年/年轻成人癌症患者"
   },
   {
+    "record_key": "breast:NCT:NCT05932862",
+    "title": "A Phase 1 Study of XL309 (ISM3091) Alone and in Combination in Participants With Advanced Solid Tumors",
+    "title_zh": "一项关于XL309 (ISM3091) 单药及联合治疗晚期实体瘤的1期研究"
+  },
+  {
     "record_key": "breast:NCT:NCT06083324",
     "title": "EXErcise Regimen Designed to Improve Functional Mobility, Body Composition, and Strength After Treatment for Cancer",
     "title_zh": "旨在改善癌症治疗后功能活动能力、身体成分和力量的运动方案"
@@ -335,6 +370,11 @@
     "title_zh": "一项评估 Ifinatamab Deruxtecan (I-DXd) 在复发或转移性实体瘤受试者中疗效和安全性的研究 (IDeate-PanTumor02)"
   },
   {
+    "record_key": "breast:NCT:NCT06384417",
+    "title": "Using an End-of-life Conversation Game to Engage Patients With Cancer in Advance Care Planning: Phase 2",
+    "title_zh": "使用临终对话游戏让癌症患者参与预先护理计划：第2阶段"
+  },
+  {
     "record_key": "breast:NCT:NCT06399757",
     "title": "A Study to Investigate APL-5125 in Adults With Advanced Solid Tumors",
     "title_zh": "一项研究 APL-5125 治疗成人晚期实体瘤"
@@ -343,6 +383,11 @@
     "record_key": "breast:NCT:NCT06465069",
     "title": "A Study of LY4052031 in Participants With Advanced or Metastatic Urothelial Cancer or Other Solid Tumors",
     "title_zh": "LY4052031 治疗晚期或转移性尿路上皮癌或其他实体瘤的研究"
+  },
+  {
+    "record_key": "breast:NCT:NCT06545942",
+    "title": "Study of Orally Administered MOMA-313 in Participants With Advanced or Metastatic Solid Tumors",
+    "title_zh": "口服MOMA-313治疗晚期或转移性实体瘤的研究"
   },
   {
     "record_key": "breast:NCT:NCT06562192",
@@ -358,6 +403,11 @@
     "record_key": "breast:NCT:NCT06645808",
     "title": "PET-imaging of Two Vartumabs in Patients With Solid Tumors",
     "title_zh": "两种 Vartumab 在实体瘤患者中的 PET 成像研究"
+  },
+  {
+    "record_key": "breast:NCT:NCT06695845",
+    "title": "A Phase 2 Study of Zanidatamab in Patients With HER2-expressing Tumors",
+    "title_zh": "一项关于Zanidatamab治疗HER2表达肿瘤的2期研究"
   },
   {
     "record_key": "breast:NCT:NCT06885424",
@@ -438,6 +488,11 @@
     "record_key": "breast:NCT:NCT07532018",
     "title": "DXP-106 in Solid Tumor Patients.",
     "title_zh": "DXP-106 在实体瘤患者中的研究。"
+  },
+  {
+    "record_key": "breast:NCT:NCT07631871",
+    "title": "An Exploratory Study of Zanidatamab in HER2-positive Advanced Tumor After at Least One Line of Standard Therapy",
+    "title_zh": "Zanidatamab在HER2阳性晚期肿瘤中至少接受过一线标准治疗后的一项探索性研究"
   },
   {
     "record_key": "breast:NCT:NCT07671937",
@@ -535,6 +590,11 @@
     "title_zh": "移动应用与FitBit与常规护理的RCT"
   },
   {
+    "record_key": "gastric:NCT:NCT04111172",
+    "title": "A Vaccine (Ad5.F35-hGCC-PADRE) for the Treatment of Gastrointestinal Adenocarcinoma",
+    "title_zh": "Ad5.F35-hGCC-PADRE 疫苗治疗胃肠道腺癌"
+  },
+  {
     "record_key": "gastric:NCT:NCT04130516",
     "title": "Study Assessing MTD, Safety, Tolerability, PK and Anti-tumor Effects of LNS8801alone and With Pembrolizumab",
     "title_zh": "评估 LNS8801 单药及与 Pembrolizumab 联合的 MTD、安全性、耐受性、PK 和抗肿瘤效果的研究"
@@ -548,6 +608,11 @@
     "record_key": "gastric:NCT:NCT04639219",
     "title": "A Study of T-DXd for the Treatment of Solid Tumors Harboring HER2 Activating Mutations",
     "title_zh": "一项关于T-DXd用于治疗携带HER2激活突变实体瘤的研究"
+  },
+  {
+    "record_key": "gastric:NCT:NCT04895709",
+    "title": "A Study of BMS-986340 as Monotherapy and as Combination Therapy in Participants With Advanced Solid Tumors",
+    "title_zh": "BMS-986340 单药治疗及联合治疗治疗晚期实体瘤受试者的研究"
   },
   {
     "record_key": "gastric:NCT:NCT04902872",
@@ -645,6 +710,11 @@
     "title_zh": "YL211在晚期实体瘤患者中的安全性、耐受性、药代动力学和疗效"
   },
   {
+    "record_key": "gastric:NCT:NCT06384417",
+    "title": "Using an End-of-life Conversation Game to Engage Patients With Cancer in Advance Care Planning: Phase 2",
+    "title_zh": "使用临终对话游戏让癌症患者参与预先护理计划：第2阶段"
+  },
+  {
     "record_key": "gastric:NCT:NCT06399757",
     "title": "A Study to Investigate APL-5125 in Adults With Advanced Solid Tumors",
     "title_zh": "一项研究 APL-5125 治疗成人晚期实体瘤"
@@ -673,6 +743,11 @@
     "record_key": "gastric:NCT:NCT06645808",
     "title": "PET-imaging of Two Vartumabs in Patients With Solid Tumors",
     "title_zh": "两种 Vartumab 在实体瘤患者中的 PET 成像研究"
+  },
+  {
+    "record_key": "gastric:NCT:NCT06695845",
+    "title": "A Phase 2 Study of Zanidatamab in Patients With HER2-expressing Tumors",
+    "title_zh": "一项关于Zanidatamab治疗HER2表达肿瘤的2期研究"
   },
   {
     "record_key": "gastric:NCT:NCT06710132",
@@ -760,6 +835,11 @@
     "title_zh": "音乐疗法暴露调节手术疼痛通路的转录途径（TRANSPOSE）"
   },
   {
+    "record_key": "gastric:NCT:NCT07660627",
+    "title": "Determining Minimal Residual Disease Using ctDNA Deep Sequencing",
+    "title_zh": "利用ctDNA深度测序确定微小残留病"
+  },
+  {
     "record_key": "gastric:NCT:NCT07670312",
     "title": "Evaluation of XYA02 in Patients With Advanced Solid Tumors",
     "title_zh": "XYA02在晚期实体瘤患者中的评估"
@@ -800,6 +880,11 @@
     "title_zh": "机器人与腹腔镜及开腹手术治疗腹盆腔癌症的比较"
   },
   {
+    "record_key": "gastric:NCT:NCT07871019",
+    "title": "CT Radiomics and Deep Learning-Based Non-Invasive Model for Tracing Primary Sites of Adenocarcinoma Liver Metastases: Automatic Differentiation of Multiple Primary Digestive Tumors",
+    "title_zh": "基于 CT 放射组学与深度学习的非侵入性模型追踪腺癌肝转移原发灶：自动区分多原发消化系统肿瘤"
+  },
+  {
     "record_key": "gastric:NCT:NCT07903415",
     "title": "A Study to Learn About the Study Medicine Called PF-08098488 in People With Advanced Solid Tumors.",
     "title_zh": "一项关于研究药物PF-08098488在晚期实体瘤患者中应用的研究。"
@@ -813,6 +898,11 @@
     "record_key": "gastric:NCT:NCT07951892",
     "title": "A Study of a Breath Test to Detect Different Types of Cancer and Identify Where They Start",
     "title_zh": "一种用于检测不同类型癌症并确定其起始位置的呼气试验研究"
+  },
+  {
+    "record_key": "gastric:NCT:NCT07969260",
+    "title": "A Pan-Cancer PET Imaging Study of Mesothelin (MSLN) Antigen Expression",
+    "title_zh": "MSLNs 抗原表达的泛癌种 PET 成像研究"
   },
   {
     "record_key": "lung:NCT:NCT00001532",
@@ -855,6 +945,11 @@
     "title_zh": "输注经转导的识别 HLA-A*11:01 患者中突变 RAS G12V 变体的鼠 T 细胞受体的外周血淋巴细胞"
   },
   {
+    "record_key": "lung:NCT:NCT03394365",
+    "title": "A Phase 3 Study of Tabelecleucel for Participants With Epstein-Barr Virus-Associated Post-Transplant Lymphoproliferative Disease After Failure With Rituximab or Rituximab and Chemotherapy",
+    "title_zh": "一项关于Tabelecleucel治疗EB病毒相关移植后淋巴增殖性疾病（在利妥昔单抗或利妥昔单抗联合化疗失败后）的3期研究"
+  },
+  {
     "record_key": "lung:NCT:NCT04083599",
     "title": "GEN1042 Safety Trial and Anti-tumor Activity in Participants With Malignant Solid Tumors",
     "title_zh": "GEN1042在恶性实体瘤患者中的安全性试验及抗肿瘤活性"
@@ -878,6 +973,11 @@
     "record_key": "lung:NCT:NCT04590885",
     "title": "Coping Together: Couple-based Interventions for Cancer",
     "title_zh": "共同应对：针对癌症的夫妻干预"
+  },
+  {
+    "record_key": "lung:NCT:NCT04895709",
+    "title": "A Study of BMS-986340 as Monotherapy and as Combination Therapy in Participants With Advanced Solid Tumors",
+    "title_zh": "BMS-986340 单药治疗及联合治疗治疗晚期实体瘤受试者的研究"
   },
   {
     "record_key": "lung:NCT:NCT04902872",
@@ -1040,6 +1140,11 @@
     "title_zh": "YL211在晚期实体瘤患者中的安全性、耐受性、药代动力学和疗效"
   },
   {
+    "record_key": "lung:NCT:NCT06384417",
+    "title": "Using an End-of-life Conversation Game to Engage Patients With Cancer in Advance Care Planning: Phase 2",
+    "title_zh": "使用临终对话游戏让癌症患者参与预先护理计划：第2阶段"
+  },
+  {
     "record_key": "lung:NCT:NCT06385925",
     "title": "A Study of TSN1611 Treating Patients With Advanced Solid Tumors Harboring KRAS G12D Mutation",
     "title_zh": "一项关于TSN1611治疗携带KRAS G12D突变晚期实体瘤患者的研究"
@@ -1073,6 +1178,11 @@
     "record_key": "lung:NCT:NCT06645808",
     "title": "PET-imaging of Two Vartumabs in Patients With Solid Tumors",
     "title_zh": "两种 Vartumab 在实体瘤患者中的 PET 成像研究"
+  },
+  {
+    "record_key": "lung:NCT:NCT06695845",
+    "title": "A Phase 2 Study of Zanidatamab in Patients With HER2-expressing Tumors",
+    "title_zh": "一项关于Zanidatamab治疗HER2表达肿瘤的2期研究"
   },
   {
     "record_key": "lung:NCT:NCT06710132",
@@ -1190,6 +1300,11 @@
     "title_zh": "DXP-106 在实体瘤患者中的研究。"
   },
   {
+    "record_key": "lung:NCT:NCT07594067",
+    "title": "TCR1188-ABC Cells in KRAS-mutated Cancers",
+    "title_zh": "TCR1188-ABC细胞在KRAS突变癌症中的应用"
+  },
+  {
     "record_key": "lung:NCT:NCT07629960",
     "title": "A First-in-Human Trial of BLU-924 (SAR449336) in Advanced Solid Tumors Harboring KRAS Mutations",
     "title_zh": "BLU-924 (SAR449336) 在携带 KRAS 突变的晚期实体瘤中的首次人体试验"
@@ -1198,6 +1313,11 @@
     "record_key": "lung:NCT:NCT07631793",
     "title": "Phase I Clinical Trial of YKYY031 for Injection in Patients With Advanced Solid Tumors",
     "title_zh": "YKYY031 注射液治疗晚期实体瘤患者的 I 期临床试验"
+  },
+  {
+    "record_key": "lung:NCT:NCT07631871",
+    "title": "An Exploratory Study of Zanidatamab in HER2-positive Advanced Tumor After at Least One Line of Standard Therapy",
+    "title_zh": "Zanidatamab在HER2阳性晚期肿瘤中至少接受过一线标准治疗后的一项探索性研究"
   },
   {
     "record_key": "lung:NCT:NCT07670312",
@@ -1240,6 +1360,11 @@
     "title_zh": "MK-2750治疗晚期实体瘤参与者的临床试验 (MK-2750-002)"
   },
   {
+    "record_key": "lung:NCT:NCT07890324",
+    "title": "A Phase II Clinical Study Evaluating the Efficacy and Safety of SXRN Injection in Patients With Cancer Cachexia",
+    "title_zh": "SXRN 注射液在癌症恶病质患者中评估疗效和安全性的 II 期临床研究"
+  },
+  {
     "record_key": "lung:NCT:NCT07903415",
     "title": "A Study to Learn About the Study Medicine Called PF-08098488 in People With Advanced Solid Tumors.",
     "title_zh": "一项关于研究药物PF-08098488在晚期实体瘤患者中应用的研究。"
@@ -1253,6 +1378,11 @@
     "record_key": "lung:NCT:NCT07951892",
     "title": "A Study of a Breath Test to Detect Different Types of Cancer and Identify Where They Start",
     "title_zh": "一种用于检测不同类型癌症并确定其起始位置的呼气试验研究"
+  },
+  {
+    "record_key": "lung:NCT:NCT07969260",
+    "title": "A Pan-Cancer PET Imaging Study of Mesothelin (MSLN) Antigen Expression",
+    "title_zh": "MSLNs 抗原表达的泛癌种 PET 成像研究"
   },
   {
     "record_key": "lung:NCT:NCT07995429",
@@ -1340,9 +1470,19 @@
     "title_zh": "一项关于T-DXd用于治疗携带HER2激活突变实体瘤的研究"
   },
   {
+    "record_key": "ovarian:NCT:NCT04673448",
+    "title": "Niraparib and TSR-042 for the Treatment of BRCA-Mutated Unresectable or Metastatic Breast, Pancreas, Ovary, Fallopian Tube, or Primary Peritoneal Cancer",
+    "title_zh": "Niraparib和TSR-042治疗BRCA突变不可切除或转移性乳腺癌、胰腺癌、卵巢癌、输卵管癌或原发性腹膜癌"
+  },
+  {
     "record_key": "ovarian:NCT:NCT04851119",
     "title": "Tegavivint for the Treatment of Recurrent or Refractory Solid Tumors, Including Lymphomas and Desmoid Tumors",
     "title_zh": "Tegavivint用于治疗复发或难治性实体瘤，包括淋巴瘤和纤维瘤"
+  },
+  {
+    "record_key": "ovarian:NCT:NCT04895709",
+    "title": "A Study of BMS-986340 as Monotherapy and as Combination Therapy in Participants With Advanced Solid Tumors",
+    "title_zh": "BMS-986340 单药治疗及联合治疗治疗晚期实体瘤受试者的研究"
   },
   {
     "record_key": "ovarian:NCT:NCT04902872",
@@ -1430,6 +1570,11 @@
     "title_zh": "DETERMINE 试验治疗臂 04：曲妥珠单抗联合帕妥珠单抗治疗 HER2 扩增或激活突变的成人、儿童及青少年/年轻成人癌症患者"
   },
   {
+    "record_key": "ovarian:NCT:NCT05932862",
+    "title": "A Phase 1 Study of XL309 (ISM3091) Alone and in Combination in Participants With Advanced Solid Tumors",
+    "title_zh": "一项关于XL309 (ISM3091) 单药及联合治疗晚期实体瘤的1期研究"
+  },
+  {
     "record_key": "ovarian:NCT:NCT06154291",
     "title": "FIH XON7 in Advanced/Metastatic Solid Tumors",
     "title_zh": "FIH XON7在晚期/转移性实体瘤中的应用"
@@ -1470,9 +1615,19 @@
     "title_zh": "18F-成纤维细胞激活蛋白抑制剂 ([18F]FAPI-74) PET 成像用于癌症检测"
   },
   {
+    "record_key": "ovarian:NCT:NCT06545942",
+    "title": "Study of Orally Administered MOMA-313 in Participants With Advanced or Metastatic Solid Tumors",
+    "title_zh": "口服MOMA-313治疗晚期或转移性实体瘤的研究"
+  },
+  {
     "record_key": "ovarian:NCT:NCT06580002",
     "title": "Repurposing Riluzole for Cancer-Related Cognitive Impairment: A Pilot Trial",
     "title_zh": "重新利用利鲁唑治疗癌症相关认知障碍：一项试点试验"
+  },
+  {
+    "record_key": "ovarian:NCT:NCT06695845",
+    "title": "A Phase 2 Study of Zanidatamab in Patients With HER2-expressing Tumors",
+    "title_zh": "一项关于Zanidatamab治疗HER2表达肿瘤的2期研究"
   },
   {
     "record_key": "ovarian:NCT:NCT06710756",
@@ -1545,6 +1700,11 @@
     "title_zh": "AZD4956 单药及联合抗肿瘤药物在晚期/转移性同源重组缺陷实体瘤受试者中的研究"
   },
   {
+    "record_key": "ovarian:NCT:NCT07631871",
+    "title": "An Exploratory Study of Zanidatamab in HER2-positive Advanced Tumor After at Least One Line of Standard Therapy",
+    "title_zh": "Zanidatamab在HER2阳性晚期肿瘤中至少接受过一线标准治疗后的一项探索性研究"
+  },
+  {
     "record_key": "ovarian:NCT:NCT07670312",
     "title": "Evaluation of XYA02 in Patients With Advanced Solid Tumors",
     "title_zh": "XYA02在晚期实体瘤患者中的评估"
@@ -1578,6 +1738,11 @@
     "record_key": "ovarian:NCT:NCT07951892",
     "title": "A Study of a Breath Test to Detect Different Types of Cancer and Identify Where They Start",
     "title_zh": "一种用于检测不同类型癌症并确定其起始位置的呼气试验研究"
+  },
+  {
+    "record_key": "ovarian:NCT:NCT07969260",
+    "title": "A Pan-Cancer PET Imaging Study of Mesothelin (MSLN) Antigen Expression",
+    "title_zh": "MSLNs 抗原表达的泛癌种 PET 成像研究"
   },
   {
     "record_key": "ovarian:NCT:NCT07995429",
@@ -1725,6 +1890,11 @@
     "title_zh": "一项关于MK-3475（帕博利珠单抗）在晚期实体瘤受试者中的研究（MK-3475-158/KEYNOTE-158）"
   },
   {
+    "record_key": "pancreatic:NCT:NCT02632305",
+    "title": "A Study to See the Effects That a New Combination of the Three Drugs, Nab-paclitaxel, Gemcitabine, and Cisplatin Has on Biliary Tract Cancer",
+    "title_zh": "一项研究三种新组合药物Nab-paclitaxel、吉西他滨和顺铂对胆道癌影响的研究"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT02672527",
     "title": "Trial Comparing Trabectedin to the Best Supportive Care in Patients With Sarcoma",
     "title_zh": "曲贝替定对比最佳支持治疗治疗肉瘤患者的试验"
@@ -1758,6 +1928,11 @@
     "record_key": "pancreatic:NCT:NCT02917798",
     "title": "Evaluating an Alternative Clinical Genetics Cancer Care Delivery Model: A Pilot Study of Patient Outcomes",
     "title_zh": "评估替代临床遗传学癌症护理交付模式：患者结局的试点研究"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT02921022",
+    "title": "Study Of Gemcitabine, Nab-paclitaxel, PEGPH20 and Rivaroxaban for Advanced Pancreatic Adenocarcinoma",
+    "title_zh": "吉西他滨、白蛋白紫杉醇、PEGPH20和利伐沙班治疗晚期胰腺腺癌的研究"
   },
   {
     "record_key": "pancreatic:NCT:NCT03073785",
@@ -1795,6 +1970,11 @@
     "title_zh": "两种化疗方案加或不加贝伐珠单抗"
   },
   {
+    "record_key": "pancreatic:NCT:NCT03394365",
+    "title": "A Phase 3 Study of Tabelecleucel for Participants With Epstein-Barr Virus-Associated Post-Transplant Lymphoproliferative Disease After Failure With Rituximab or Rituximab and Chemotherapy",
+    "title_zh": "一项关于Tabelecleucel治疗EB病毒相关移植后淋巴增殖性疾病（在利妥昔单抗或利妥昔单抗联合化疗失败后）的3期研究"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT03440450",
     "title": "A Phase 1 Dose-escalation Study of FF-10832 for Treatment of Solid Tumors Including Biliary Tract Cancer",
     "title_zh": "FF-10832治疗实体瘤包括胆道癌的1期剂量递增研究"
@@ -1818,6 +1998,11 @@
     "record_key": "pancreatic:NCT:NCT03711890",
     "title": "Ultra-High Resolution Optical Coherence Tomography in Detecting Micrometer Sized Early Stage Pancreatic Cancer in Participants With Pancreatic Cancer",
     "title_zh": "超高分辨率光学相干断层扫描在检测参与者胰腺癌微米级早期阶段中的研究"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT03716531",
+    "title": "Electron Beam Intraoperative Radiation Therapy Following Chemoradiation in Patients With Pancreatic Cancer With Vascular Involvement",
+    "title_zh": "胰腺癌伴血管侵犯患者在放化疗后行电子束术中放疗"
   },
   {
     "record_key": "pancreatic:NCT:NCT03816163",
@@ -1880,6 +2065,11 @@
     "title_zh": "一项评估AB680在胃肠道恶性肿瘤受试者中的安全性和耐受性的研究"
   },
   {
+    "record_key": "pancreatic:NCT:NCT04111172",
+    "title": "A Vaccine (Ad5.F35-hGCC-PADRE) for the Treatment of Gastrointestinal Adenocarcinoma",
+    "title_zh": "Ad5.F35-hGCC-PADRE 疫苗治疗胃肠道腺癌"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT04115163",
     "title": "Biologically Optimized Infusion Schedule of Gemcitabine and Nab-Paclitaxel for the Treatment of Metastatic Pancreatic Cancer",
     "title_zh": "用于治疗转移性胰腺癌的吉西他滨与白蛋白紫杉醇生物优化输注方案"
@@ -1915,9 +2105,19 @@
     "title_zh": "胰腺癌风险队列研究"
   },
   {
+    "record_key": "pancreatic:NCT:NCT04275557",
+    "title": "Using Radiogenomics to Predict Malignant Potential of Intraductal Papillary Mucinous Neoplasms of the Pancreas",
+    "title_zh": "利用放射组学预测胰腺导管内乳头状黏液性肿瘤的恶性潜能"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT04281290",
     "title": "Electrochemotherapy of Posterior Resection Surface for Lowering Disease Recurrence Rate in Pancreatic Cancer (PanECT Study)",
     "title_zh": "PanECT研究：胰腺癌术后切除面电化学治疗降低疾病复发率"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT04291651",
+    "title": "UCSF PANC Cyst Registry",
+    "title_zh": "UCSF PANC囊肿登记"
   },
   {
     "record_key": "pancreatic:NCT:NCT04370574",
@@ -1990,6 +2190,11 @@
     "title_zh": "胰腺癌早期检测计划"
   },
   {
+    "record_key": "pancreatic:NCT:NCT04673448",
+    "title": "Niraparib and TSR-042 for the Treatment of BRCA-Mutated Unresectable or Metastatic Breast, Pancreas, Ovary, Fallopian Tube, or Primary Peritoneal Cancer",
+    "title_zh": "Niraparib和TSR-042治疗BRCA突变不可切除或转移性乳腺癌、胰腺癌、卵巢癌、输卵管癌或原发性腹膜癌"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT04752696",
     "title": "Onvansertib in Combination With Nanoliposomal Irinotecan, Leucovorin, and Fluorouracil for Second-Line Treatment of Participants With Metastatic Pancreatic Ductal Adenocarcinoma",
     "title_zh": "Onvansertib联合纳米脂质体伊立替康、亚叶酸钙和氟尿嘧啶治疗转移性胰腺导管腺癌二线参与者"
@@ -2028,6 +2233,11 @@
     "record_key": "pancreatic:NCT:NCT04888312",
     "title": "Safety and Efficacy of Mitazalimab in Combination With Chemotherapy in Pancreatic Cancer Patients",
     "title_zh": "Mitazalimab联合化疗在胰腺癌患者中的安全性和有效性"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT04895709",
+    "title": "A Study of BMS-986340 as Monotherapy and as Combination Therapy in Participants With Advanced Solid Tumors",
+    "title_zh": "BMS-986340 单药治疗及联合治疗治疗晚期实体瘤受试者的研究"
   },
   {
     "record_key": "pancreatic:NCT:NCT04902872",
@@ -2365,6 +2575,11 @@
     "title_zh": "耳穴按压改善II-IV期胃癌、食管癌和胰腺癌患者食欲和体重的可行性"
   },
   {
+    "record_key": "pancreatic:NCT:NCT05932862",
+    "title": "A Phase 1 Study of XL309 (ISM3091) Alone and in Combination in Participants With Advanced Solid Tumors",
+    "title_zh": "一项关于XL309 (ISM3091) 单药及联合治疗晚期实体瘤的1期研究"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT05968326",
     "title": "A Study of the Efficacy and Safety of Adjuvant Autogene Cevumeran Plus Atezolizumab and mFOLFIRINOX Versus mFOLFIRINOX Alone in Participants With Resected PDAC",
     "title_zh": "一项评估辅助 Autogene Cevumeran 联合 Atezolizumab 和 mFOLFIRINOX 与单用 mFOLFIRINOX 在 PDAC 患者中疗效和安全性的研究"
@@ -2378,6 +2593,11 @@
     "record_key": "pancreatic:NCT:NCT06026943",
     "title": "Alpha Radiation Emitters for the Treatment of Pancreatic Cancer for the Treatment of Locally Advanced Pancreatic Cancer",
     "title_zh": "用于治疗局部晚期胰腺癌的α辐射发射体"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT06030622",
+    "title": "Phase 2A Pilot C3 Trial of Recurrent/Refractory Metastatic Advanced Pancreatic Cancer",
+    "title_zh": "C3 期 2A 期试点试验：复发/难治性转移性晚期胰腺癌"
   },
   {
     "record_key": "pancreatic:NCT:NCT06043713",
@@ -2520,6 +2740,11 @@
     "title_zh": "YL211在晚期实体瘤患者中的安全性、耐受性、药代动力学和疗效"
   },
   {
+    "record_key": "pancreatic:NCT:NCT06384417",
+    "title": "Using an End-of-life Conversation Game to Engage Patients With Cancer in Advance Care Planning: Phase 2",
+    "title_zh": "使用临终对话游戏让癌症患者参与预先护理计划：第2阶段"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT06385925",
     "title": "A Study of TSN1611 Treating Patients With Advanced Solid Tumors Harboring KRAS G12D Mutation",
     "title_zh": "一项关于TSN1611治疗携带KRAS G12D突变晚期实体瘤患者的研究"
@@ -2558,6 +2783,11 @@
     "record_key": "pancreatic:NCT:NCT06436976",
     "title": "The Effect of Probiotics ATG-F4 in Cancer Patients",
     "title_zh": "益生菌ATG-F4对癌症患者的影响"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT06453590",
+    "title": "Treatment of Distal Malignant Biliary Obstruction by Uncovered, Partially Covered, or Fully Covered Metal Stents",
+    "title_zh": "通过未覆盖、部分覆盖或完全覆盖金属支架治疗远端恶性胆道梗阻"
   },
   {
     "record_key": "pancreatic:NCT:NCT06464965",
@@ -2605,6 +2835,11 @@
     "title_zh": "影像学检查能否替代运动试验作为手术适应性的预测指标？"
   },
   {
+    "record_key": "pancreatic:NCT:NCT06545942",
+    "title": "Study of Orally Administered MOMA-313 in Participants With Advanced or Metastatic Solid Tumors",
+    "title_zh": "口服MOMA-313治疗晚期或转移性实体瘤的研究"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT06562192",
     "title": "Phase I Study of [177Lu]Lu-NNS309 in Patients With Pancreatic, Lung, Breast and Colorectal Cancers",
     "title_zh": "177Lu-NNS309在胰腺、肺、乳腺和结直肠癌患者中的I期研究"
@@ -2628,6 +2863,16 @@
     "record_key": "pancreatic:NCT:NCT06645808",
     "title": "PET-imaging of Two Vartumabs in Patients With Solid Tumors",
     "title_zh": "两种 Vartumab 在实体瘤患者中的 PET 成像研究"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT06646055",
+    "title": "AK112 and Cadonilimab Combined With Chemotherapy for 1L Treatment of Metastatic Pancreatic Cancer",
+    "title_zh": "AK112 与 Cadonilimab 联合化疗用于 1L 治疗转移性胰腺癌"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT06695845",
+    "title": "A Phase 2 Study of Zanidatamab in Patients With HER2-expressing Tumors",
+    "title_zh": "一项关于Zanidatamab治疗HER2表达肿瘤的2期研究"
   },
   {
     "record_key": "pancreatic:NCT:NCT06698458",
@@ -2728,6 +2973,11 @@
     "record_key": "pancreatic:NCT:NCT06981273",
     "title": "Robotic vs Open Pancreatoduodenectomy",
     "title_zh": "机器人与开腹胰十二指肠切除术"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT07024615",
+    "title": "A Study of ASP2138 Given Before Surgery, Then Chemotherapy After Surgery, in People With Pancreatic Ductal Cancer",
+    "title_zh": "一项关于ASP2138术前给药、术后化疗治疗胰腺导管癌的研究"
   },
   {
     "record_key": "pancreatic:NCT:NCT07049055",
@@ -3035,6 +3285,11 @@
     "title_zh": "一项I期研究，评估L19IL2联合Ruxolitinib在晚期实体瘤患者中的安全性和疗效"
   },
   {
+    "record_key": "pancreatic:NCT:NCT07594067",
+    "title": "TCR1188-ABC Cells in KRAS-mutated Cancers",
+    "title_zh": "TCR1188-ABC细胞在KRAS突变癌症中的应用"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT07605819",
     "title": "Pancreatic Cancer Screening Using the Enzeavour Assay in Japan",
     "title_zh": "日本使用Enzeavour Assay进行胰腺癌筛查"
@@ -3070,6 +3325,11 @@
     "title_zh": "YKYY031 注射液治疗晚期实体瘤患者的 I 期临床试验"
   },
   {
+    "record_key": "pancreatic:NCT:NCT07631871",
+    "title": "An Exploratory Study of Zanidatamab in HER2-positive Advanced Tumor After at Least One Line of Standard Therapy",
+    "title_zh": "Zanidatamab在HER2阳性晚期肿瘤中至少接受过一线标准治疗后的一项探索性研究"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT07632131",
     "title": "Preventive Narrative Exposure Intervention for PTSD in ICU Patients After Cardiopulmonary Bypass Cardiac Surgery",
     "title_zh": "心脏搭桥术后 ICU 患者 PTSD 的预防性叙事暴露干预"
@@ -3088,6 +3348,11 @@
     "record_key": "pancreatic:NCT:NCT07653594",
     "title": "TRANScriptional Pathways Of Surgical Pain Modulated by Music Therapy Exposure (TRANSPOSE)",
     "title_zh": "音乐疗法暴露调节手术疼痛通路的转录途径（TRANSPOSE）"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT07660627",
+    "title": "Determining Minimal Residual Disease Using ctDNA Deep Sequencing",
+    "title_zh": "利用ctDNA深度测序确定微小残留病"
   },
   {
     "record_key": "pancreatic:NCT:NCT07670312",
@@ -3118,6 +3383,11 @@
     "record_key": "pancreatic:NCT:NCT07695532",
     "title": "A Clinical Risk Score to Stratify High-risk PanNETs",
     "title_zh": "用于分层高危胰腺神经内分泌肿瘤的临床风险评分"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT07696572",
+    "title": "EUS Procedures Using RIVOS™ EUS Access Device",
+    "title_zh": "使用RIVOS™ EUS介入装置的EUS程序"
   },
   {
     "record_key": "pancreatic:NCT:NCT07702955",
@@ -3310,6 +3580,11 @@
     "title_zh": "一项评估GDC-7035与抗癌疗法在KRAS G12D突变型不可切除晚期或转移性结直肠癌或胰腺导管腺癌受试者中安全性和活性的研究"
   },
   {
+    "record_key": "pancreatic:NCT:NCT07871019",
+    "title": "CT Radiomics and Deep Learning-Based Non-Invasive Model for Tracing Primary Sites of Adenocarcinoma Liver Metastases: Automatic Differentiation of Multiple Primary Digestive Tumors",
+    "title_zh": "基于 CT 放射组学与深度学习的非侵入性模型追踪腺癌肝转移原发灶：自动区分多原发消化系统肿瘤"
+  },
+  {
     "record_key": "pancreatic:NCT:NCT07875582",
     "title": "Diagnostic Utility of Protein Biomarkers in Pancreatic Ductal Adenocarcinoma",
     "title_zh": "胰腺导管腺癌蛋白生物标志物的诊断价值"
@@ -3333,6 +3608,11 @@
     "record_key": "pancreatic:NCT:NCT07889180",
     "title": "European Appleby Registry for Pancreatic Cancer",
     "title_zh": "欧洲 Appleby 胰腺癌注册登记"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT07890324",
+    "title": "A Phase II Clinical Study Evaluating the Efficacy and Safety of SXRN Injection in Patients With Cancer Cachexia",
+    "title_zh": "SXRN 注射液在癌症恶病质患者中评估疗效和安全性的 II 期临床研究"
   },
   {
     "record_key": "pancreatic:NCT:NCT07898683",
@@ -3418,6 +3698,11 @@
     "record_key": "pancreatic:NCT:NCT07968610",
     "title": "Deep Learning-based Prediction of KRAS Core (Canonical) Driver Gene Alterations From Digital Histopathology Slides in Pancreatic Cancer",
     "title_zh": "基于深度学习的胰腺癌数字组织病理学切片KRAS核心（经典）驱动基因改变预测"
+  },
+  {
+    "record_key": "pancreatic:NCT:NCT07969260",
+    "title": "A Pan-Cancer PET Imaging Study of Mesothelin (MSLN) Antigen Expression",
+    "title_zh": "MSLNs 抗原表达的泛癌种 PET 成像研究"
   },
   {
     "record_key": "pancreatic:NCT:NCT07972614",
